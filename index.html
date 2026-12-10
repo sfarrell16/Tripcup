@@ -108,6 +108,95 @@
       border: 2px solid #c9cfc7;
     }
 
+    /* ---------- Edit trip / back to scoring ---------- */
+    /* The button stays stuck to the top of the screen while editing,
+       so "Done" is always one tap away */
+    #edit-toggle {
+      position: sticky;
+      top: 8px;
+      z-index: 10;
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 16px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 14px;
+      border: 2px solid #1d2a1f;
+      background: white;
+      color: #1d2a1f;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    body.editing #edit-toggle {
+      background: #1d2a1f;
+      color: white;
+    }
+
+    /* Scoring view: hide everything that's only needed for setup */
+    body.playing .target-row,
+    body.playing #roster,
+    body.playing #add-round,
+    body.playing #start-over {
+      display: none;
+    }
+
+    /* Scoring view: team names look like titles, not boxes to type in */
+    body.playing .team input {
+      background: none;
+      border-color: transparent;
+    }
+
+    body.playing .team label {
+      display: none;
+    }
+
+    /* Scoring view: the round's name and format as a simple heading */
+    .round-title {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .round-format {
+      font-size: 14px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    /* A finished round folds up to one line with its score */
+    .round-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 15px;
+    }
+
+    .round-summary button {
+      min-height: 40px;
+      padding: 0 12px;
+      font-size: 14px;
+      border-radius: 10px;
+      border: 0;
+      background: white;
+      color: #1d2a1f;
+    }
+
+    /* Scoring view: "Simmo & CP3  v  Bolding & Mike" */
+    .player-names {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .player-names .names-a { flex: 1; color: #1f4e9c; text-align: left; }
+    .player-names .names-b { flex: 1; color: #b3261e; text-align: right; }
+    .player-names .vs { color: #6b6f69; font-weight: normal; font-size: 13px; }
+
     /* ---------- The matches list ---------- */
     /* ---------- Rounds ---------- */
     .round {
@@ -501,6 +590,8 @@
   <div id="cup-status"></div>
 
   <!-- The captain sets this before the trip, since matches get added day by day -->
+  <button id="edit-toggle"></button>
+
   <label class="target-row">
     Points to win the cup
     <input id="points-to-win" type="text" inputmode="decimal" maxlength="5">
@@ -878,10 +969,43 @@
     // Which rounds have their stroke index boxes open (remembered while the page is open)
     const openStrokeIndex = new Set();
 
+    // ---------- Edit view vs scoring view ----------
+    // "editing" shows all the setup boxes. Otherwise the page is a tidy scoring view.
+    // This is a setting for this phone only, so it's saved separately from the trip.
+    const VIEW_KEY = "tripcup-view";
+    let editing = false;
+
+    // Rounds the user has opened up again after they finished (remembered while the page is open)
+    const openFinishedRounds = new Set();
+
+    function roundFinished(round) {
+      return round.matches.every(function (match) { return matchInfo(match).finished; });
+    }
+
+    // Points each team won in one round, e.g. { a: 2.5, b: 1.5 }
+    function roundPoints(round) {
+      const points = { a: 0, b: 0 };
+      for (const match of round.matches) {
+        const result = matchInfo(match).result;
+        if (result === "a") points.a = points.a + 1;
+        if (result === "b") points.b = points.b + 1;
+        if (result === "halved") { points.a = points.a + 0.5; points.b = points.b + 0.5; }
+      }
+      return points;
+    }
+
     // ---------- Drawing the page ----------
     // Redraw every round and match from the "rounds" data.
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawTrip() {
+      // The page's look switches between the two views with one class on <body>
+      document.body.classList.toggle("editing", editing);
+      document.body.classList.toggle("playing", !editing);
+      document.getElementById("edit-toggle").textContent =
+        editing ? "✓ Done — back to scoring" : "✏️ Edit trip setup";
+      teamAInput.readOnly = !editing;
+      teamBInput.readOnly = !editing;
+
       drawRoster();
       roundsBox.innerHTML = "";
       liveLines = [];
@@ -891,10 +1015,19 @@
 
         const section = document.createElement("div");
         section.className = "round";
-        section.appendChild(makeRoundHeader(r));
 
-        for (let i = 0; i < round.matches.length; i++) {
-          section.appendChild(makeMatchCard(round, round.matches[i], i));
+        if (editing) {
+          section.appendChild(makeRoundHeader(r));
+        } else {
+          section.appendChild(makeRoundTitle(round));
+        }
+
+        // In the scoring view a finished round stays folded up unless it's been opened
+        const folded = !editing && roundFinished(round) && !openFinishedRounds.has(round);
+        if (!folded) {
+          for (let i = 0; i < round.matches.length; i++) {
+            section.appendChild(makeMatchCard(round, round.matches[i], i));
+          }
         }
 
         roundsBox.appendChild(section);
@@ -902,6 +1035,57 @@
 
       drawTotals();
       saveTrip();   // every change redraws the page, so this saves after every tap
+    }
+
+    // Scoring view: the round's name and format, and its score once it's finished.
+    function makeRoundTitle(round) {
+      const header = document.createElement("div");
+      header.className = "round-header";
+
+      const title = document.createElement("div");
+      title.className = "round-title";
+      title.textContent = round.name || "Round";
+      header.appendChild(title);
+
+      const format = document.createElement("div");
+      format.className = "round-format";
+      format.textContent = round.format + " · " + round.matches.length +
+        (round.matches.length === 1 ? " match" : " matches");
+      header.appendChild(format);
+
+      if (roundFinished(round)) {
+        const points = roundPoints(round);
+        const summary = document.createElement("div");
+        summary.className = "round-summary";
+
+        const score = document.createElement("span");
+        score.textContent = "Final: " + nameA() + " " + formatPoints(points.a) +
+          " – " + formatPoints(points.b) + " " + nameB();
+        summary.appendChild(score);
+
+        const isOpen = openFinishedRounds.has(round);
+        const toggle = document.createElement("button");
+        toggle.textContent = isOpen ? "Hide matches" : "Show matches";
+        toggle.addEventListener("click", function () {
+          if (isOpen) openFinishedRounds.delete(round);
+          else openFinishedRounds.add(round);
+          drawTrip();
+        });
+        summary.appendChild(toggle);
+        header.appendChild(summary);
+      }
+
+      return header;
+    }
+
+    // Scoring view: the players as text, e.g. "Simmo & CP3"
+    function sideNames(round, match, side) {
+      const names = [];
+      for (let k = 0; k < playersPerSide(round); k++) {
+        const name = playerName(side, match[side][k]);
+        if (name) names.push(name);
+      }
+      return names.join(" & ");
     }
 
     // The dark bar at the top of a round: name, format, number of matches, remove.
@@ -1066,42 +1250,30 @@
       title.textContent = "Match " + (i + 1);
       card.appendChild(title);
 
-      // Player pickers: Team A on the left, Team B on the right.
-      // Singles has one player a side; the other formats have two.
-      const playerBoxes = document.createElement("div");
-      playerBoxes.className = "players";
-      for (const side of ["a", "b"]) {
-        const column = document.createElement("div");
-        column.className = "side side-" + side;
-        for (let slot = 0; slot < playersPerSide(round); slot++) {
-          if (pairSharesShots(round)) {
-            column.appendChild(makePlayerPicker(round, match, side, slot));
-          } else {
-            // Each player has their own shots box next to their name
-            const row = document.createElement("div");
-            row.className = "pick-row";
-            row.appendChild(makePlayerPicker(round, match, side, slot));
-            row.appendChild(makeShotsBox(round, match, side, slot));
-            column.appendChild(row);
-          }
+      if (editing) {
+        appendPlayerSetup(card, round, match);
+      } else {
+        // Scoring view: just the names, e.g. "Simmo & CP3  v  Bolding & Mike"
+        const namesA = sideNames(round, match, "a");
+        const namesB = sideNames(round, match, "b");
+        if (namesA || namesB) {
+          const line = document.createElement("div");
+          line.className = "player-names";
+          const a = document.createElement("span");
+          a.className = "names-a";
+          a.textContent = namesA || nameA();
+          const vs = document.createElement("span");
+          vs.className = "vs";
+          vs.textContent = "v";
+          const b = document.createElement("span");
+          b.className = "names-b";
+          b.textContent = namesB || nameB();
+          line.appendChild(a);
+          line.appendChild(vs);
+          line.appendChild(b);
+          card.appendChild(line);
         }
-        if (pairSharesShots(round)) {
-          // The pair shares one shots box
-          const pairRow = document.createElement("label");
-          pairRow.className = "team-shots";
-          pairRow.textContent = "Shots";
-          pairRow.appendChild(makeShotsBox(round, match, side, 0));
-          column.appendChild(pairRow);
-        }
-        playerBoxes.appendChild(column);
       }
-      card.appendChild(playerBoxes);
-
-      const handicaps = document.createElement("div");
-      handicaps.className = "hcp-line";
-      handicaps.textContent = handicapText(round, match);
-      liveLines.push({ element: handicaps, text: function () { return handicapText(round, match); } });
-      card.appendChild(handicaps);
 
       const status = document.createElement("div");
       status.className = "match-status";
@@ -1141,6 +1313,46 @@
       card.appendChild(undo);
 
       return card;
+    }
+
+    // Edit view: the player dropdowns, shots boxes and handicaps line for a match.
+    function appendPlayerSetup(card, round, match) {
+      // Player pickers: Team A on the left, Team B on the right.
+      // Singles has one player a side; the other formats have two.
+      const playerBoxes = document.createElement("div");
+      playerBoxes.className = "players";
+      for (const side of ["a", "b"]) {
+        const column = document.createElement("div");
+        column.className = "side side-" + side;
+        for (let slot = 0; slot < playersPerSide(round); slot++) {
+          if (pairSharesShots(round)) {
+            column.appendChild(makePlayerPicker(round, match, side, slot));
+          } else {
+            // Each player has their own shots box next to their name
+            const row = document.createElement("div");
+            row.className = "pick-row";
+            row.appendChild(makePlayerPicker(round, match, side, slot));
+            row.appendChild(makeShotsBox(round, match, side, slot));
+            column.appendChild(row);
+          }
+        }
+        if (pairSharesShots(round)) {
+          // The pair shares one shots box
+          const pairRow = document.createElement("label");
+          pairRow.className = "team-shots";
+          pairRow.textContent = "Shots";
+          pairRow.appendChild(makeShotsBox(round, match, side, 0));
+          column.appendChild(pairRow);
+        }
+        playerBoxes.appendChild(column);
+      }
+      card.appendChild(playerBoxes);
+
+      const handicaps = document.createElement("div");
+      handicaps.className = "hcp-line";
+      handicaps.textContent = handicapText(round, match);
+      liveLines.push({ element: handicaps, text: function () { return handicapText(round, match); } });
+      card.appendChild(handicaps);
     }
 
     // Build one player dropdown for a match: side "a" or "b", slot 0 or 1.
@@ -1390,6 +1602,14 @@
     }
 
     // ---------- Buttons and boxes outside the rounds ----------
+    // Switch between the edit view and the scoring view
+    document.getElementById("edit-toggle").addEventListener("click", function () {
+      editing = !editing;
+      localStorage.setItem(VIEW_KEY, editing ? "edit" : "play");
+      drawTrip();
+      window.scrollTo(0, 0);
+    });
+
     // Typing a points target just recalculates the totals (no redraw, so the keyboard stays open)
     pointsToWinInput.addEventListener("input", function () {
       drawTotals();
@@ -1418,10 +1638,19 @@
       teamAInput.value = "Team A";
       teamBInput.value = "Team B";
       pointsToWinInput.value = "";
+      editing = true;   // a fresh trip starts in the edit view
+      localStorage.setItem(VIEW_KEY, "edit");
       drawTrip();
     });
 
     loadTrip();
+    // Open in the edit view on a brand-new trip (nothing saved yet), otherwise in the scoring view
+    const savedView = localStorage.getItem(VIEW_KEY);
+    if (savedView) {
+      editing = savedView === "edit";
+    } else {
+      editing = localStorage.getItem(SAVE_KEY) === null;
+    }
     drawTrip();
   </script>
 </body>

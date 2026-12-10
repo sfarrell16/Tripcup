@@ -54,7 +54,7 @@ Build in this order. Check items off as they're done.
 - [x] Running total at the top
 - [x] Turn on GitHub Pages so it opens on my phone (https://sfarrell16.github.io/Tripcup/)
 - [x] Save scores so they survive a page refresh
-- [ ] Player list, and assign players to each match
+- [x] Player list, and assign players to each match (typed into each match for now; a team roster to pick from comes with Phase 2 pairings)
 
 ### Phase 2 — Trip setup
 - [ ] Rounds/days, each with a format (e.g., four-ball, foursomes/alt shot,

@@ -164,6 +164,29 @@
     .match.won-b     { background: #f8e4e2; }
     .match.finished  { background: #ecedeb; }
 
+    /* Player name boxes on each match, side by side */
+    .players {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .players input {
+      flex: 1;
+      min-width: 0;            /* lets the two boxes shrink to fit a narrow phone */
+      min-height: 44px;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      font-size: 16px;         /* 16px stops iPhones zooming in when you tap the box */
+      text-align: center;
+      border-radius: 10px;
+      border: 2px solid;
+      background: white;
+    }
+
+    .players input.players-a { border-color: #1f4e9c; color: #1f4e9c; }
+    .players input.players-b { border-color: #b3261e; color: #b3261e; }
+
     /* "Start over" sits at the bottom, small and out of the way */
     #start-over {
       display: block;
@@ -202,7 +225,7 @@
   <!-- The match cards get added in here by the JavaScript below -->
   <div id="matches"></div>
 
-  <button id="start-over">Start over (clear all scores)</button>
+  <button id="start-over">Start over (clear everything)</button>
 
   <script>
     // How many matches to show. Change this number to show more or fewer.
@@ -217,6 +240,12 @@
     const holes = [];
     for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
       holes.push("");
+    }
+
+    // The players in each match, e.g. { a: "Simpson / CP3", b: "Bolding / Mike" }
+    const players = [];
+    for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
+      players.push({ a: "", b: "" });
     }
 
     const teamAInput = document.getElementById("team-a-name");
@@ -234,7 +263,8 @@
       const trip = {
         teamA: teamAInput.value,
         teamB: teamBInput.value,
-        holes: holes
+        holes: holes,
+        players: players
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
     }
@@ -251,6 +281,13 @@
         if (Array.isArray(trip.holes)) {
           for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
             if (typeof trip.holes[i] === "string") holes[i] = trip.holes[i];
+          }
+        }
+        if (Array.isArray(trip.players)) {
+          for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
+            const saved = trip.players[i];
+            if (saved && typeof saved.a === "string") players[i].a = saved.a;
+            if (saved && typeof saved.b === "string") players[i].b = saved.b;
           }
         }
       } catch (error) {
@@ -325,6 +362,12 @@
         title.textContent = "Match " + (i + 1);
         card.appendChild(title);
 
+        const playerBoxes = document.createElement("div");
+        playerBoxes.className = "players";
+        playerBoxes.appendChild(makePlayerBox(i, "a", nameA()));
+        playerBoxes.appendChild(makePlayerBox(i, "b", nameB()));
+        card.appendChild(playerBoxes);
+
         const status = document.createElement("div");
         status.className = "match-status";
         if (m.lead > 0) status.classList.add("leading-a");
@@ -358,6 +401,23 @@
 
       drawTotals();
       saveTrip();   // every change redraws the page, so this saves after every tap
+    }
+
+    // Build one player name box for match "i", side "a" or "b".
+    function makePlayerBox(i, side, teamName) {
+      const box = document.createElement("input");
+      box.type = "text";
+      box.className = "players-" + side;
+      box.value = players[i][side];
+      box.placeholder = teamName + " players";
+      box.maxLength = 40;
+      box.addEventListener("input", function () {
+        players[i][side] = box.value;
+        // Just save, don't redraw: redrawing would rebuild this box mid-typing
+        // and close the phone keyboard.
+        saveTrip();
+      });
+      return box;
     }
 
     // Build one hole button: tapping it adds a letter for the next hole.
@@ -423,11 +483,12 @@
     teamAInput.addEventListener("input", drawMatches);
     teamBInput.addEventListener("input", drawMatches);
 
-    // Start over: wipe all scores and team names, after checking first
+    // Start over: wipe all scores, players and team names, after checking first
     document.getElementById("start-over").addEventListener("click", function () {
-      if (!confirm("Clear all scores and team names? This can't be undone.")) return;
+      if (!confirm("Clear all scores, players and team names? This can't be undone.")) return;
       for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
         holes[i] = "";
+        players[i] = { a: "", b: "" };
       }
       teamAInput.value = "Team A";
       teamBInput.value = "Team B";

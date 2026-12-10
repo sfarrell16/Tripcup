@@ -42,7 +42,9 @@ It's a side project and a possible small business later.
 - Each match is won by Team A, won by Team B, or halved.
 - Win = 1 point, halve = 0.5 points, loss = 0.
 - Running team totals show at the top of the screen.
-- Show "points needed to win the cup" (e.g., half of total points + 0.5).
+- Show "points needed to win the cup". The captain types the target before the
+  trip (matches get set day by day, so the total isn't known up front). If left
+  blank, it's worked out as half of the matches set up so far + 0.5.
 
 ## Roadmap
 

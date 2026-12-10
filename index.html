@@ -163,6 +163,19 @@
     .match.won-a     { background: #e3ebf8; }
     .match.won-b     { background: #f8e4e2; }
     .match.finished  { background: #ecedeb; }
+
+    /* "Start over" sits at the bottom, small and out of the way */
+    #start-over {
+      display: block;
+      margin: 24px auto 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      font-size: 14px;
+      border-radius: 10px;
+      border: 2px solid #b3261e;
+      background: white;
+      color: #b3261e;
+    }
   </style>
 </head>
 
@@ -189,6 +202,8 @@
   <!-- The match cards get added in here by the JavaScript below -->
   <div id="matches"></div>
 
+  <button id="start-over">Start over (clear all scores)</button>
+
   <script>
     // How many matches to show. Change this number to show more or fewer.
     const NUMBER_OF_MATCHES = 6;
@@ -207,6 +222,41 @@
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
     const matchesBox = document.getElementById("matches");
+
+    // ---------- Saving ----------
+    // The browser has a small private storage area for each website, called localStorage.
+    // It's like a hidden sheet in the workbook: it stays put when the page is refreshed
+    // or the phone is locked. It only lives on this phone, in this browser.
+    const SAVE_KEY = "tripcup";
+
+    // Save the team names and every match's holes.
+    function saveTrip() {
+      const trip = {
+        teamA: teamAInput.value,
+        teamB: teamBInput.value,
+        holes: holes
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
+    }
+
+    // Load whatever was saved last time (if anything) back into the page.
+    function loadTrip() {
+      const saved = localStorage.getItem(SAVE_KEY);
+      if (!saved) return;   // nothing saved yet: first visit
+
+      try {
+        const trip = JSON.parse(saved);
+        if (typeof trip.teamA === "string") teamAInput.value = trip.teamA;
+        if (typeof trip.teamB === "string") teamBInput.value = trip.teamB;
+        if (Array.isArray(trip.holes)) {
+          for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
+            if (typeof trip.holes[i] === "string") holes[i] = trip.holes[i];
+          }
+        }
+      } catch (error) {
+        // If the saved data is damaged, ignore it and start fresh rather than crash
+      }
+    }
 
     function nameA() { return teamAInput.value || "Team A"; }
     function nameB() { return teamBInput.value || "Team B"; }
@@ -307,6 +357,7 @@
       }
 
       drawTotals();
+      saveTrip();   // every change redraws the page, so this saves after every tap
     }
 
     // Build one hole button: tapping it adds a letter for the next hole.
@@ -372,6 +423,18 @@
     teamAInput.addEventListener("input", drawMatches);
     teamBInput.addEventListener("input", drawMatches);
 
+    // Start over: wipe all scores and team names, after checking first
+    document.getElementById("start-over").addEventListener("click", function () {
+      if (!confirm("Clear all scores and team names? This can't be undone.")) return;
+      for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
+        holes[i] = "";
+      }
+      teamAInput.value = "Team A";
+      teamBInput.value = "Team B";
+      drawMatches();
+    });
+
+    loadTrip();
     drawMatches();
   </script>
 </body>

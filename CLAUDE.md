@@ -61,7 +61,7 @@ Build in this order. Check items off as they're done.
       scramble, singles)
 - [ ] Captain picks pairings per round
 - [ ] Handicaps entered manually per player; apply strokes in matches
-- [ ] Hole-by-hole match play scoring ("2 up thru 7")
+- [x] Hole-by-hole match play scoring ("2 up thru 7") — done early, before Phase 1 saving
 
 ### Phase 3 — Share it with the group
 - [ ] One shared trip that every player's phone sees live

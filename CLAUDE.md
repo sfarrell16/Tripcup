@@ -69,7 +69,7 @@ Build in this order. Check items off as they're done.
 - [ ] One shared trip that every player's phone sees live
 - [ ] Simple join link or trip code (no complicated accounts)
 - [x] Leaderboard and match status screen (built early; shows this phone's data until sharing is set up)
-- [ ] Trip history / results page
+- [x] Trip history / results page (saved on each phone; Finish trip & save to history)
 
 ### Later ideas
 - [ ] GHIN handicap lookup (need to confirm whether USGA/GHIN allows API

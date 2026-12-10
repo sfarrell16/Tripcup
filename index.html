@@ -15,6 +15,11 @@
       --team-a-light: #e3ebf8;   /* a pale version, for finished-match backgrounds */
       --team-b: #b3261e;         /* Team B's colour (red to start) */
       --team-b-light: #f8e4e2;
+
+      /* TripCup's own colours, used for everything that isn't a team colour */
+      --accent: #1d5c3a;         /* deep fairway green: round headers, Hole labels, main buttons */
+      --accent-light: #e2efe6;   /* pale green: "+ Add" buttons */
+      --field: #eef1ec;          /* light grey-green fill for boxes you type in, instead of outlines */
     }
 
     /* ---------- Page basics ---------- */
@@ -115,7 +120,8 @@
       font-size: 16px;
       text-align: center;
       border-radius: 10px;
-      border: 2px solid #c9cfc7;
+      border: 2px solid transparent;
+      background: var(--field);
     }
 
     /* ---------- Edit trip / back to scoring ---------- */
@@ -132,14 +138,14 @@
       font-size: 16px;
       font-weight: bold;
       border-radius: 14px;
-      border: 2px solid #1d2a1f;
+      border: 2px solid var(--accent);
       background: white;
-      color: #1d2a1f;
+      color: var(--accent);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
 
     body.editing #edit-toggle {
-      background: #1d2a1f;
+      background: var(--accent);
       color: white;
     }
 
@@ -345,7 +351,7 @@
 
     /* Dark bar at the top of each round with its name, format and number of matches */
     .round-header {
-      background: #1d2a1f;
+      background: var(--accent);
       color: white;
       border-radius: 14px;
       padding: 12px;
@@ -396,7 +402,7 @@
       border-radius: 10px;
       border: 0;
       background: white;
-      color: #1d2a1f;
+      color: var(--accent);
     }
 
     .stepper button:disabled { opacity: 0.4; }
@@ -428,9 +434,9 @@
       font-size: 16px;
       font-weight: bold;
       border-radius: 14px;
-      border: 2px dashed #6b6f69;
-      background: none;
-      color: #1d2a1f;
+      border: 0;
+      background: var(--accent-light);
+      color: var(--accent);
     }
 
     .match {
@@ -453,7 +459,7 @@
     .hole-label {
       padding: 4px 12px;
       border-radius: 999px;
-      background: #1d2a1f;
+      background: var(--accent);
       color: white;
       font-size: 15px;
     }
@@ -470,7 +476,7 @@
       font-size: 16px;
       font-weight: bold;
       border-radius: 10px;
-      border: 2px solid #c9cfc7;
+      border: 0;
       background: white;
       color: #1d2a1f;
       overflow: hidden;
@@ -480,9 +486,9 @@
     }
 
     /* Hole buttons are filled with each team's colour */
-    .result-buttons button.hole-a      { background: var(--team-a); border-color: var(--team-a); color: white; }
-    .result-buttons button.hole-b      { background: var(--team-b); border-color: var(--team-b); color: white; }
-    .result-buttons button.hole-halved { background: #6b6f69; border-color: #6b6f69; color: white; }
+    .result-buttons button.hole-a      { background: var(--team-a); color: white; }
+    .result-buttons button.hole-b      { background: var(--team-b); color: white; }
+    .result-buttons button.hole-halved { background: #6b6f69; color: white; }
 
     /* The Undo button: smaller and plain, so it isn't tapped by accident */
     .undo {
@@ -492,8 +498,8 @@
       padding: 0 20px;
       font-size: 14px;
       border-radius: 10px;
-      border: 2px solid #c9cfc7;
-      background: white;
+      border: 0;
+      background: var(--field);
       color: #4a5548;
     }
 
@@ -564,7 +570,8 @@
       font-size: 16px;
       text-align: center;
       border-radius: 10px;
-      border: 2px solid #c9cfc7;
+      border: 2px solid transparent;
+      background: var(--field);
       padding: 0 2px;
     }
 
@@ -686,7 +693,8 @@
       padding: 6px 10px;
       font-size: 16px;
       border-radius: 10px;
-      border: 2px solid #c9cfc7;
+      border: 2px solid transparent;
+      background: var(--field);
     }
 
     .roster-row button {
@@ -694,8 +702,8 @@
       min-height: 44px;
       font-size: 20px;
       border-radius: 10px;
-      border: 2px solid #c9cfc7;
-      background: white;
+      border: 0;
+      background: var(--field);
       color: #6b6f69;
     }
 
@@ -705,9 +713,9 @@
       font-size: 15px;
       font-weight: bold;
       border-radius: 10px;
-      border: 2px dashed #c9cfc7;
-      background: none;
-      color: #1d2a1f;
+      border: 0;
+      background: var(--accent-light);
+      color: var(--accent);
     }
 
     /* "Start over" sits at the bottom, small and out of the way */
@@ -721,7 +729,7 @@
       font-weight: bold;
       border-radius: 14px;
       border: 0;
-      background: #1d2a1f;
+      background: var(--accent);
       color: white;
     }
 
@@ -816,7 +824,7 @@
 
     .history-detail .board-row {
       box-shadow: none;
-      border: 1px solid #e3e6e1;
+      background: var(--field);
     }
 
     .delete-history {
@@ -841,6 +849,14 @@
       border: 2px solid #b3261e;
       background: white;
       color: #b3261e;
+    }
+    /* Filled boxes show a green outline only while you're typing in them */
+    .target-row input:focus,
+    .shots:focus,
+    .roster-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: white;
     }
   </style>
 </head>

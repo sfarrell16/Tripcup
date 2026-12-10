@@ -162,9 +162,11 @@
     }
 
     #tabs button {
-      flex: 1;
+      flex: 1 1 auto;          /* each tab is as wide as its label, sharing out any spare room */
+      min-width: 0;
       min-height: 44px;
-      font-size: 15px;
+      padding: 0 2px;
+      font-size: 14px;
       font-weight: bold;
       border: 0;
       border-radius: 10px;
@@ -685,6 +687,47 @@
 
     body.playing #finish-trip { display: none; }
 
+    /* ---------- Help ---------- */
+    #help {
+      margin-top: 16px;
+      line-height: 1.5;
+    }
+
+    #help section {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      padding: 4px 14px 12px;
+      margin-bottom: 12px;
+    }
+
+    #help h3 {
+      margin: 12px 0 6px;
+      font-size: 17px;
+    }
+
+    #help ol, #help ul {
+      margin: 0;
+      padding-left: 22px;
+    }
+
+    #help li {
+      margin-bottom: 6px;
+    }
+
+    /* Little pill showing a button's name, e.g. [✏️ Edit trip setup] */
+    #help .btn-name {
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: #e3e6e1;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    #help .blue { color: #1f4e9c; font-weight: bold; }
+    #help .red { color: #b3261e; font-weight: bold; }
+
     /* ---------- History ---------- */
     .history-empty {
       margin-top: 24px;
@@ -791,6 +834,7 @@
     <button id="tab-matches">Matches</button>
     <button id="tab-board">Leaderboard</button>
     <button id="tab-history">History</button>
+    <button id="tab-help">Help</button>
   </div>
 
   <label class="target-row">
@@ -803,6 +847,63 @@
 
   <!-- The rounds and their match cards get added in here by the JavaScript below -->
   <div id="rounds"></div>
+
+  <!-- The Help tab: plain instructions, shown instead of the matches when Help is tapped -->
+  <div id="help" hidden>
+    <section>
+      <h3>1. Set up the trip (captain, once)</h3>
+      <ol>
+        <li>Tap <span class="btn-name">✏️ Edit trip setup</span>.</li>
+        <li>Tap each team name at the top and type your teams' names.</li>
+        <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
+        <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Handicaps are optional, just for reference.</li>
+        <li>For each round: type its name (like "Day 1 AM"), pick the format, and use <b>–</b> and <b>+</b> to set how many matches. Tap <span class="btn-name">+ Add round</span> for more days.</li>
+        <li>Open <b>Stroke index</b> and copy the "Handicap" or "SI" row from the scorecard (1 = hardest hole).</li>
+        <li>In each match, pick the players and type how many <b>shots</b> each gets (leave blank for none).</li>
+        <li>Tap <span class="btn-name">✓ Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h3>2. Scoring on the course</h3>
+      <ol>
+        <li>On the <b>Matches</b> tab, find your match. The <b>Hole</b> label shows which hole you're scoring.</li>
+        <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
+        <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
+        <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
+        <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h3>3. Leaderboard</h3>
+      <ul>
+        <li>Every match on one screen. The side that's ahead is filled in its colour: <span class="blue">blue</span> or <span class="red">red</span>.</li>
+        <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
+        <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
+        <li>Tap a match to jump to it and score it.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h3>4. When the trip is over</h3>
+      <ol>
+        <li>Tap <span class="btn-name">✏️ Edit trip setup</span>, scroll to the bottom and tap <span class="btn-name">🏁 Finish trip &amp; save to history</span>.</li>
+        <li>Give it a name. It's saved on the <b>History</b> tab.</li>
+        <li>Choose whether to start a new trip. It keeps your teams and players.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h3>Good to know</h3>
+      <ul>
+        <li>Everything saves by itself on this phone, even if you close the page.</li>
+        <li>Scores are on <b>this phone only</b> for now. Sharing live scores with the group is coming later.</li>
+        <li>Add TripCup to your home screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+        <li><span class="btn-name">Start over</span> (bottom of Edit trip setup) clears the current trip. Your History is kept.</li>
+      </ul>
+    </section>
+  </div>
 
   <button id="add-round">+ Add round</button>
 
@@ -1215,9 +1316,12 @@
 
       const showBoard = !editing && screen === "leaderboard";
       const showHistory = !editing && screen === "history";
-      document.getElementById("tab-matches").classList.toggle("active", !showBoard && !showHistory);
+      const showHelp = !editing && screen === "help";
+      document.getElementById("tab-matches").classList.toggle("active", !showBoard && !showHistory && !showHelp);
       document.getElementById("tab-board").classList.toggle("active", showBoard);
       document.getElementById("tab-history").classList.toggle("active", showHistory);
+      document.getElementById("tab-help").classList.toggle("active", showHelp);
+      document.getElementById("help").hidden = !showHelp;
 
       drawRoster();
       roundsBox.innerHTML = "";
@@ -1232,6 +1336,13 @@
 
       if (showHistory) {
         drawHistory();
+        drawTotals();
+        saveTrip();
+        return;
+      }
+
+      if (showHelp) {
+        // The help text is already written in the page; it was just un-hidden above
         drawTotals();
         saveTrip();
         return;
@@ -2093,7 +2204,7 @@
         status.textContent = "🏆 " + nameB() + " win the cup!";
         status.className = "winner";
       } else {
-        status.textContent = formatPoints(pointsToWin) + " points needed to win the cup";
+        status.textContent = formatPoints(pointsToWin) + (pointsToWin === 1 ? " point" : " points") + " needed to win the cup";
         status.className = "";
       }
     }
@@ -2129,6 +2240,10 @@
 
     document.getElementById("tab-history").addEventListener("click", function () {
       screen = "history";
+      drawTrip();
+    });
+    document.getElementById("tab-help").addEventListener("click", function () {
+      screen = "help";
       drawTrip();
     });
 

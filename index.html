@@ -88,9 +88,99 @@
     }
 
     /* ---------- The matches list ---------- */
-    h2 {
-      margin: 28px 0 12px;
+    /* ---------- Rounds ---------- */
+    .round {
+      margin-top: 28px;
+    }
+
+    /* Dark bar at the top of each round with its name, format and number of matches */
+    .round-header {
+      background: #1d2a1f;
+      color: white;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .round-name {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
       font-size: 20px;
+      font-weight: bold;
+      color: white;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+    }
+
+    .round-settings {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .round-settings select {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      font-size: 16px;
+      border-radius: 10px;
+      padding: 0 8px;
+    }
+
+    /* The  [–] 4 [+]  control for number of matches */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    .stepper button {
+      width: 44px;
+      height: 44px;
+      font-size: 22px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 0;
+      background: white;
+      color: #1d2a1f;
+    }
+
+    .stepper button:disabled { opacity: 0.4; }
+
+    .stepper .count {
+      min-width: 24px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .remove-round {
+      display: block;
+      margin: 10px 0 0 auto;
+      min-height: 36px;
+      padding: 0 4px;
+      font-size: 13px;
+      border: 0;
+      background: none;
+      color: #ffb4ab;
+      text-decoration: underline;
+    }
+
+    #add-round {
+      display: block;
+      width: 100%;
+      min-height: 52px;
+      margin-top: 16px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 14px;
+      border: 2px dashed #6b6f69;
+      background: none;
+      color: #1d2a1f;
     }
 
     .match {
@@ -221,36 +311,60 @@
 
   <div id="cup-status"></div>
 
-  <h2>Matches</h2>
-  <!-- The match cards get added in here by the JavaScript below -->
-  <div id="matches"></div>
+  <!-- The rounds and their match cards get added in here by the JavaScript below -->
+  <div id="rounds"></div>
+
+  <button id="add-round">+ Add round</button>
 
   <button id="start-over">Start over (clear everything)</button>
 
   <script>
-    // How many matches to show. Change this number to show more or fewer.
-    const NUMBER_OF_MATCHES = 6;
-
     // How many holes in a match.
     const HOLES_PER_MATCH = 18;
 
-    // Each match's holes, stored as a string of letters, one letter per hole:
-    //   "A" = Team A won the hole, "B" = Team B won it, "H" = halved.
-    // So "AAHB" means 4 holes played. Like typing results across a row in Excel.
-    const holes = [];
-    for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-      holes.push("");
+    // The formats a round can be played in. All are scored as match play.
+    const FORMATS = ["Four-ball", "Foursomes", "Scramble", "Singles"];
+
+    // Limits for the number of matches in one round.
+    const MIN_MATCHES = 1;
+    const MAX_MATCHES = 12;
+
+    // ---------- The trip's data ----------
+    // The whole trip is a list of rounds. Each round has a name, a format and a list of matches.
+    // Each match has:
+    //   holes: a string of letters, one per hole: "A" = Team A won it, "B" = Team B, "H" = halved.
+    //          So "AAHB" means 4 holes played. Like typing results across a row in Excel.
+    //   a, b:  the players on each side, e.g. "Simpson / CP3"
+    //
+    // Example:
+    //   [ { name: "Day 1 AM", format: "Four-ball", matches: [ { holes: "AAH", a: "...", b: "..." }, ... ] } ]
+    let rounds = [];
+
+    function newMatch() {
+      return { holes: "", a: "", b: "" };
     }
 
-    // The players in each match, e.g. { a: "Simpson / CP3", b: "Bolding / Mike" }
-    const players = [];
-    for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-      players.push({ a: "", b: "" });
+    function newRound(name, format, numberOfMatches) {
+      const round = { name: name, format: format, matches: [] };
+      for (let i = 0; i < numberOfMatches; i++) {
+        round.matches.push(newMatch());
+      }
+      return round;
+    }
+
+    // What a brand-new trip looks like
+    function startingRounds() {
+      return [newRound("Round 1", "Four-ball", 4)];
+    }
+
+    // Has anything been entered in this match yet?
+    function matchHasData(match) {
+      return match.holes !== "" || match.a !== "" || match.b !== "";
     }
 
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
-    const matchesBox = document.getElementById("matches");
+    const roundsBox = document.getElementById("rounds");
 
     // ---------- Saving ----------
     // The browser has a small private storage area for each website, called localStorage.
@@ -258,19 +372,29 @@
     // or the phone is locked. It only lives on this phone, in this browser.
     const SAVE_KEY = "tripcup";
 
-    // Save the team names and every match's holes.
+    // Save the team names and all the rounds.
     function saveTrip() {
       const trip = {
         teamA: teamAInput.value,
         teamB: teamBInput.value,
-        holes: holes,
-        players: players
+        rounds: rounds
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
     }
 
+    // Turn whatever was saved for one match into a clean match (ignoring anything odd).
+    function cleanMatch(saved) {
+      const match = newMatch();
+      if (saved && typeof saved.holes === "string") match.holes = saved.holes;
+      if (saved && typeof saved.a === "string") match.a = saved.a;
+      if (saved && typeof saved.b === "string") match.b = saved.b;
+      return match;
+    }
+
     // Load whatever was saved last time (if anything) back into the page.
     function loadTrip() {
+      rounds = startingRounds();
+
       const saved = localStorage.getItem(SAVE_KEY);
       if (!saved) return;   // nothing saved yet: first visit
 
@@ -278,35 +402,50 @@
         const trip = JSON.parse(saved);
         if (typeof trip.teamA === "string") teamAInput.value = trip.teamA;
         if (typeof trip.teamB === "string") teamBInput.value = trip.teamB;
-        if (Array.isArray(trip.holes)) {
-          for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-            if (typeof trip.holes[i] === "string") holes[i] = trip.holes[i];
+
+        if (Array.isArray(trip.rounds) && trip.rounds.length > 0) {
+          // Saved by this version: a list of rounds
+          rounds = trip.rounds.map(function (savedRound) {
+            const round = newRound("Round", "Four-ball", 0);
+            if (typeof savedRound.name === "string") round.name = savedRound.name;
+            if (FORMATS.includes(savedRound.format)) round.format = savedRound.format;
+            if (Array.isArray(savedRound.matches)) round.matches = savedRound.matches.map(cleanMatch);
+            if (round.matches.length < MIN_MATCHES) round.matches.push(newMatch());
+            return round;
+          });
+        } else if (Array.isArray(trip.holes)) {
+          // Saved by the older version (one list of matches, no rounds):
+          // move those matches into "Round 1" so nothing is lost.
+          const round = newRound("Round 1", "Four-ball", 0);
+          for (let i = 0; i < trip.holes.length; i++) {
+            const oldPlayers = Array.isArray(trip.players) ? trip.players[i] : null;
+            round.matches.push(cleanMatch({
+              holes: trip.holes[i],
+              a: oldPlayers ? oldPlayers.a : "",
+              b: oldPlayers ? oldPlayers.b : ""
+            }));
           }
-        }
-        if (Array.isArray(trip.players)) {
-          for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-            const saved = trip.players[i];
-            if (saved && typeof saved.a === "string") players[i].a = saved.a;
-            if (saved && typeof saved.b === "string") players[i].b = saved.b;
-          }
+          if (round.matches.length > 0) rounds = [round];
         }
       } catch (error) {
         // If the saved data is damaged, ignore it and start fresh rather than crash
+        rounds = startingRounds();
       }
     }
 
     function nameA() { return teamAInput.value || "Team A"; }
     function nameB() { return teamBInput.value || "Team B"; }
 
+    // ---------- Match play maths ----------
     // Work out everything about one match from its string of holes.
     // lead is positive when Team A is ahead, negative when Team B is ahead.
-    function matchInfo(i) {
+    function matchInfo(match) {
       let lead = 0;
-      for (const letter of holes[i]) {
+      for (const letter of match.holes) {
         if (letter === "A") lead = lead + 1;
         if (letter === "B") lead = lead - 1;
       }
-      const played = holes[i].length;
+      const played = match.holes.length;
       const left = HOLES_PER_MATCH - played;
 
       // The match is over when one team is ahead by more holes than are left,
@@ -324,8 +463,8 @@
     }
 
     // The words shown on each match, e.g. "Eagles 2 UP thru 5" or "Team A wins 3 & 2".
-    function statusText(i) {
-      const m = matchInfo(i);
+    function statusText(match) {
+      const m = matchInfo(match);
       const leader = m.lead > 0 ? nameA() : nameB();
       const margin = Math.abs(m.lead);
 
@@ -343,76 +482,191 @@
       return text;
     }
 
-    // Redraw the whole matches list from the "holes" list.
+    // ---------- Drawing the page ----------
+    // Redraw every round and match from the "rounds" data.
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
-    function drawMatches() {
-      matchesBox.innerHTML = "";
+    function drawTrip() {
+      roundsBox.innerHTML = "";
 
-      for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-        const m = matchInfo(i);
+      for (let r = 0; r < rounds.length; r++) {
+        const round = rounds[r];
 
-        const card = document.createElement("div");
-        card.className = "match";
-        if (m.result === "a") card.classList.add("won-a");
-        if (m.result === "b") card.classList.add("won-b");
-        if (m.result === "halved") card.classList.add("finished");
+        const section = document.createElement("div");
+        section.className = "round";
+        section.appendChild(makeRoundHeader(r));
 
-        const title = document.createElement("div");
-        title.className = "match-title";
-        title.textContent = "Match " + (i + 1);
-        card.appendChild(title);
-
-        const playerBoxes = document.createElement("div");
-        playerBoxes.className = "players";
-        playerBoxes.appendChild(makePlayerBox(i, "a", nameA()));
-        playerBoxes.appendChild(makePlayerBox(i, "b", nameB()));
-        card.appendChild(playerBoxes);
-
-        const status = document.createElement("div");
-        status.className = "match-status";
-        if (m.lead > 0) status.classList.add("leading-a");
-        if (m.lead < 0) status.classList.add("leading-b");
-        status.textContent = statusText(i);
-        card.appendChild(status);
-
-        // Only show the hole buttons while the match is still being played
-        if (!m.finished) {
-          const buttons = document.createElement("div");
-          buttons.className = "result-buttons";
-          buttons.appendChild(makeHoleButton(i, "A", nameA(), "hole-a"));
-          buttons.appendChild(makeHoleButton(i, "H", "Halved", "hole-halved"));
-          buttons.appendChild(makeHoleButton(i, "B", nameB(), "hole-b"));
-          card.appendChild(buttons);
+        for (let i = 0; i < round.matches.length; i++) {
+          section.appendChild(makeMatchCard(round, round.matches[i], i));
         }
 
-        // Undo takes back the last hole (and re-opens a finished match)
-        const undo = document.createElement("button");
-        undo.className = "undo";
-        undo.textContent = "Undo last hole";
-        undo.disabled = m.played === 0;
-        undo.addEventListener("click", function () {
-          holes[i] = holes[i].slice(0, -1);   // drop the last letter
-          drawMatches();
-        });
-        card.appendChild(undo);
-
-        matchesBox.appendChild(card);
+        roundsBox.appendChild(section);
       }
 
       drawTotals();
       saveTrip();   // every change redraws the page, so this saves after every tap
     }
 
-    // Build one player name box for match "i", side "a" or "b".
-    function makePlayerBox(i, side, teamName) {
+    // The dark bar at the top of a round: name, format, number of matches, remove.
+    function makeRoundHeader(r) {
+      const round = rounds[r];
+
+      const header = document.createElement("div");
+      header.className = "round-header";
+
+      // Round name, e.g. "Day 1 AM"
+      const nameBox = document.createElement("input");
+      nameBox.type = "text";
+      nameBox.className = "round-name";
+      nameBox.value = round.name;
+      nameBox.placeholder = "Round name";
+      nameBox.maxLength = 30;
+      nameBox.addEventListener("input", function () {
+        round.name = nameBox.value;
+        saveTrip();   // save only; redrawing would close the phone keyboard
+      });
+      header.appendChild(nameBox);
+
+      const settings = document.createElement("div");
+      settings.className = "round-settings";
+
+      // Format dropdown, like a data-validation list in Excel
+      const formatBox = document.createElement("select");
+      for (const format of FORMATS) {
+        const option = document.createElement("option");
+        option.value = format;
+        option.textContent = format;
+        formatBox.appendChild(option);
+      }
+      formatBox.value = round.format;
+      formatBox.addEventListener("change", function () {
+        round.format = formatBox.value;
+        drawTrip();   // redraw so the player boxes say "player" or "players"
+      });
+      settings.appendChild(formatBox);
+
+      // [–] 4 [+] for how many matches are in this round
+      const stepper = document.createElement("div");
+      stepper.className = "stepper";
+
+      const minus = document.createElement("button");
+      minus.textContent = "–";
+      minus.setAttribute("aria-label", "One fewer match");
+      minus.disabled = round.matches.length <= MIN_MATCHES;
+      minus.addEventListener("click", function () {
+        const last = round.matches[round.matches.length - 1];
+        if (matchHasData(last) &&
+            !confirm("Match " + round.matches.length + " has scores or players. Remove it?")) return;
+        round.matches.pop();
+        drawTrip();
+      });
+
+      const count = document.createElement("span");
+      count.className = "count";
+      count.textContent = round.matches.length;
+
+      const plus = document.createElement("button");
+      plus.textContent = "+";
+      plus.setAttribute("aria-label", "One more match");
+      plus.disabled = round.matches.length >= MAX_MATCHES;
+      plus.addEventListener("click", function () {
+        round.matches.push(newMatch());
+        drawTrip();
+      });
+
+      const label = document.createElement("span");
+      label.textContent = "Matches";
+
+      stepper.appendChild(label);
+      stepper.appendChild(minus);
+      stepper.appendChild(count);
+      stepper.appendChild(plus);
+      settings.appendChild(stepper);
+      header.appendChild(settings);
+
+      // Only offer "Remove round" when there's more than one round
+      if (rounds.length > 1) {
+        const remove = document.createElement("button");
+        remove.className = "remove-round";
+        remove.textContent = "Remove this round";
+        remove.addEventListener("click", function () {
+          const hasData = round.matches.some(matchHasData);
+          const question = hasData
+            ? "Remove \"" + (round.name || "this round") + "\" and all its scores?"
+            : "Remove \"" + (round.name || "this round") + "\"?";
+          if (!confirm(question)) return;
+          rounds.splice(r, 1);   // take this round out of the list
+          drawTrip();
+        });
+        header.appendChild(remove);
+      }
+
+      return header;
+    }
+
+    // One match card: players, status, hole buttons and undo.
+    function makeMatchCard(round, match, i) {
+      const m = matchInfo(match);
+
+      const card = document.createElement("div");
+      card.className = "match";
+      if (m.result === "a") card.classList.add("won-a");
+      if (m.result === "b") card.classList.add("won-b");
+      if (m.result === "halved") card.classList.add("finished");
+
+      const title = document.createElement("div");
+      title.className = "match-title";
+      title.textContent = "Match " + (i + 1);
+      card.appendChild(title);
+
+      // Singles has one player a side; the other formats have two
+      const word = round.format === "Singles" ? " player" : " players";
+      const playerBoxes = document.createElement("div");
+      playerBoxes.className = "players";
+      playerBoxes.appendChild(makePlayerBox(match, "a", nameA() + word));
+      playerBoxes.appendChild(makePlayerBox(match, "b", nameB() + word));
+      card.appendChild(playerBoxes);
+
+      const status = document.createElement("div");
+      status.className = "match-status";
+      if (m.lead > 0) status.classList.add("leading-a");
+      if (m.lead < 0) status.classList.add("leading-b");
+      status.textContent = statusText(match);
+      card.appendChild(status);
+
+      // Only show the hole buttons while the match is still being played
+      if (!m.finished) {
+        const buttons = document.createElement("div");
+        buttons.className = "result-buttons";
+        buttons.appendChild(makeHoleButton(match, "A", nameA(), "hole-a"));
+        buttons.appendChild(makeHoleButton(match, "H", "Halved", "hole-halved"));
+        buttons.appendChild(makeHoleButton(match, "B", nameB(), "hole-b"));
+        card.appendChild(buttons);
+      }
+
+      // Undo takes back the last hole (and re-opens a finished match)
+      const undo = document.createElement("button");
+      undo.className = "undo";
+      undo.textContent = "Undo last hole";
+      undo.disabled = m.played === 0;
+      undo.addEventListener("click", function () {
+        match.holes = match.holes.slice(0, -1);   // drop the last letter
+        drawTrip();
+      });
+      card.appendChild(undo);
+
+      return card;
+    }
+
+    // Build one player name box for a match, side "a" or "b".
+    function makePlayerBox(match, side, hint) {
       const box = document.createElement("input");
       box.type = "text";
       box.className = "players-" + side;
-      box.value = players[i][side];
-      box.placeholder = teamName + " players";
+      box.value = match[side];
+      box.placeholder = hint;
       box.maxLength = 40;
       box.addEventListener("input", function () {
-        players[i][side] = box.value;
+        match[side] = box.value;
         // Just save, don't redraw: redrawing would rebuild this box mid-typing
         // and close the phone keyboard.
         saveTrip();
@@ -421,33 +675,38 @@
     }
 
     // Build one hole button: tapping it adds a letter for the next hole.
-    function makeHoleButton(i, letter, label, colourClass) {
+    function makeHoleButton(match, letter, label, colourClass) {
       const button = document.createElement("button");
       button.textContent = label;
       button.className = colourClass;
       button.addEventListener("click", function () {
-        holes[i] = holes[i] + letter;
-        drawMatches();
+        match.holes = match.holes + letter;
+        drawTrip();
       });
       return button;
     }
 
-    // Add up the points and show them at the top.
+    // ---------- Team totals ----------
+    // Add up the points across every round and show them at the top.
     // Like a SUMIF in Excel: win = 1 point, halved = ½ point to each team.
     // Only finished matches count.
     function drawTotals() {
       let pointsA = 0;
       let pointsB = 0;
+      let totalMatches = 0;
 
-      for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-        const result = matchInfo(i).result;
-        if (result === "a") {
-          pointsA = pointsA + 1;
-        } else if (result === "b") {
-          pointsB = pointsB + 1;
-        } else if (result === "halved") {
-          pointsA = pointsA + 0.5;
-          pointsB = pointsB + 0.5;
+      for (const round of rounds) {
+        for (const match of round.matches) {
+          totalMatches = totalMatches + 1;
+          const result = matchInfo(match).result;
+          if (result === "a") {
+            pointsA = pointsA + 1;
+          } else if (result === "b") {
+            pointsB = pointsB + 1;
+          } else if (result === "halved") {
+            pointsA = pointsA + 0.5;
+            pointsB = pointsB + 0.5;
+          }
         }
       }
 
@@ -455,7 +714,7 @@
       document.getElementById("team-b-points").textContent = formatPoints(pointsB);
 
       // To win the cup you need more than half the points: half of the total + ½
-      const pointsToWin = NUMBER_OF_MATCHES / 2 + 0.5;
+      const pointsToWin = totalMatches / 2 + 0.5;
       const status = document.getElementById("cup-status");
 
       if (pointsA >= pointsToWin) {
@@ -479,24 +738,29 @@
       return String(points);
     }
 
+    // ---------- Buttons and boxes outside the rounds ----------
     // When a team name changes, redraw so the buttons show the new name
-    teamAInput.addEventListener("input", drawMatches);
-    teamBInput.addEventListener("input", drawMatches);
+    teamAInput.addEventListener("input", drawTrip);
+    teamBInput.addEventListener("input", drawTrip);
 
-    // Start over: wipe all scores, players and team names, after checking first
+    // Add a round: copies the last round's format and number of matches
+    document.getElementById("add-round").addEventListener("click", function () {
+      const last = rounds[rounds.length - 1];
+      rounds.push(newRound("Round " + (rounds.length + 1), last.format, last.matches.length));
+      drawTrip();
+    });
+
+    // Start over: wipe all rounds, scores, players and team names, after checking first
     document.getElementById("start-over").addEventListener("click", function () {
-      if (!confirm("Clear all scores, players and team names? This can't be undone.")) return;
-      for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-        holes[i] = "";
-        players[i] = { a: "", b: "" };
-      }
+      if (!confirm("Clear all rounds, scores, players and team names? This can't be undone.")) return;
+      rounds = startingRounds();
       teamAInput.value = "Team A";
       teamBInput.value = "Team B";
-      drawMatches();
+      drawTrip();
     });
 
     loadTrip();
-    drawMatches();
+    drawTrip();
   </script>
 </body>
 </html>

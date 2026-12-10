@@ -52,7 +52,7 @@ Build in this order. Check items off as they're done.
 - [x] Two teams with editable names
 - [x] List of matches; tap Team A, Team B or Halved
 - [x] Running total at the top
-- [ ] Turn on GitHub Pages so it opens on my phone
+- [x] Turn on GitHub Pages so it opens on my phone (https://sfarrell16.github.io/Tripcup/)
 - [ ] Save scores so they survive a page refresh
 - [ ] Player list, and assign players to each match
 

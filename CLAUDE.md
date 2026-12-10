@@ -59,7 +59,7 @@ Build in this order. Check items off as they're done.
 ### Phase 2 — Trip setup
 - [x] Rounds/days, each with a format (e.g., four-ball, foursomes/alt shot,
       scramble, singles) — set up on screen; all formats scored as match play
-- [ ] Captain picks pairings per round
+- [x] Captain picks pairings per round (team rosters + player dropdowns on each match)
 - [ ] Handicaps entered manually per player; apply strokes in matches
 - [x] Hole-by-hole match play scoring ("2 up thru 7") — done early, before Phase 1 saving
 

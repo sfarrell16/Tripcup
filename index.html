@@ -164,7 +164,7 @@
     #tabs button {
       flex: 1;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       border: 0;
       border-radius: 10px;
@@ -669,6 +669,87 @@
     }
 
     /* "Start over" sits at the bottom, small and out of the way */
+    /* "Finish trip & save to history" */
+    #finish-trip {
+      display: block;
+      width: 100%;
+      min-height: 52px;
+      margin-top: 24px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 14px;
+      border: 0;
+      background: #1d2a1f;
+      color: white;
+    }
+
+    body.playing #finish-trip { display: none; }
+
+    /* ---------- History ---------- */
+    .history-empty {
+      margin-top: 24px;
+      text-align: center;
+      color: #6b6f69;
+      line-height: 1.5;
+    }
+
+    .history-trip {
+      margin-top: 12px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    /* The tappable top of each past trip: name, date and final score */
+    .history-head {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      background: none;
+      text-align: left;
+      color: #1d2a1f;
+      font-size: 15px;
+    }
+
+    .history-name {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .history-date {
+      font-size: 13px;
+      color: #6b6f69;
+      margin-top: 2px;
+    }
+
+    .history-score {
+      margin-top: 6px;
+      font-weight: bold;
+    }
+
+    .history-detail {
+      padding: 0 12px 12px;
+    }
+
+    .history-detail .board-row {
+      box-shadow: none;
+      border: 1px solid #e3e6e1;
+    }
+
+    .delete-history {
+      display: block;
+      margin: 10px 0 0 auto;
+      min-height: 36px;
+      padding: 0 4px;
+      font-size: 13px;
+      border: 0;
+      background: none;
+      color: #b3261e;
+      text-decoration: underline;
+    }
+
     #start-over {
       display: block;
       margin: 24px auto 8px;
@@ -709,6 +790,7 @@
   <div id="tabs">
     <button id="tab-matches">Matches</button>
     <button id="tab-board">Leaderboard</button>
+    <button id="tab-history">History</button>
   </div>
 
   <label class="target-row">
@@ -723,6 +805,8 @@
   <div id="rounds"></div>
 
   <button id="add-round">+ Add round</button>
+
+  <button id="finish-trip">🏁 Finish trip &amp; save to history</button>
 
   <button id="start-over">Start over (clear everything)</button>
 
@@ -1130,8 +1214,10 @@
       teamBInput.readOnly = !editing;
 
       const showBoard = !editing && screen === "leaderboard";
-      document.getElementById("tab-matches").classList.toggle("active", !showBoard);
+      const showHistory = !editing && screen === "history";
+      document.getElementById("tab-matches").classList.toggle("active", !showBoard && !showHistory);
       document.getElementById("tab-board").classList.toggle("active", showBoard);
+      document.getElementById("tab-history").classList.toggle("active", showHistory);
 
       drawRoster();
       roundsBox.innerHTML = "";
@@ -1139,6 +1225,13 @@
 
       if (showBoard) {
         drawLeaderboard();
+        drawTotals();
+        saveTrip();
+        return;
+      }
+
+      if (showHistory) {
+        drawHistory();
         drawTotals();
         saveTrip();
         return;
@@ -1272,6 +1365,168 @@
         if (card) card.scrollIntoView({ block: "center" });
       });
       return row;
+    }
+
+    // ---------- Trip history ----------
+    // Finished trips are kept in their own spot in localStorage, separate from the current trip,
+    // so "Start over" never touches them. Each one is a snapshot: names and results written out
+    // as plain text, so it reads the same even after the roster changes.
+    const HISTORY_KEY = "tripcup-history";
+
+    // Past trips the user has opened up to see the details (remembered while the page is open)
+    const openHistory = new Set();
+
+    function loadHistory() {
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (error) {
+        return [];   // damaged: start with no history rather than crash
+      }
+    }
+
+    function saveHistory(list) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    }
+
+    // Take a snapshot of the current trip for the history list
+    function snapshotTrip(name) {
+      const score = cupScore();
+      return {
+        id: "t" + Date.now(),
+        name: name,
+        savedOn: new Date().toISOString().slice(0, 10),   // e.g. "2026-12-10"
+        teamA: nameA(),
+        teamB: nameB(),
+        pointsA: score.a,
+        pointsB: score.b,
+        target: score.target,
+        winner: score.winner,
+        rounds: rounds.map(function (round) {
+          return {
+            name: round.name || "Round",
+            format: round.format,
+            matches: round.matches.map(function (match) {
+              const m = matchInfo(match);
+              return {
+                a: sideNames(round, match, "a") || nameA(),
+                b: sideNames(round, match, "b") || nameB(),
+                status: shortStatus(match),
+                lead: m.lead
+              };
+            })
+          };
+        })
+      };
+    }
+
+    // Turn "2026-12-10" into "10 Dec 2026"
+    function prettyDate(isoDate) {
+      const date = new Date(isoDate + "T12:00:00");
+      if (isNaN(date)) return "";
+      return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    function drawHistory() {
+      const history = loadHistory();
+
+      if (history.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "history-empty";
+        empty.textContent = "No past trips yet. When a trip is over, tap ✏️ Edit trip setup, " +
+          "then 🏁 Finish trip & save to history at the bottom.";
+        roundsBox.appendChild(empty);
+        return;
+      }
+
+      // Newest first
+      for (const trip of history.slice().reverse()) {
+        roundsBox.appendChild(makeHistoryCard(trip));
+      }
+    }
+
+    function makeHistoryCard(trip) {
+      const card = document.createElement("div");
+      card.className = "history-trip";
+      const isOpen = openHistory.has(trip.id);
+
+      // Top part: tap to open or close the details
+      const head = document.createElement("button");
+      head.className = "history-head";
+      head.setAttribute("aria-expanded", isOpen ? "true" : "false");
+
+      const name = document.createElement("div");
+      name.className = "history-name";
+      name.textContent = (trip.winner ? "🏆 " : "") + trip.name;
+      head.appendChild(name);
+
+      const date = document.createElement("div");
+      date.className = "history-date";
+      date.textContent = prettyDate(trip.savedOn);
+      head.appendChild(date);
+
+      const score = document.createElement("div");
+      score.className = "history-score";
+      let text = trip.teamA + " " + formatPoints(trip.pointsA) + " – " + formatPoints(trip.pointsB) + " " + trip.teamB;
+      if (trip.winner === "a") text = text + " · " + trip.teamA + " won";
+      if (trip.winner === "b") text = text + " · " + trip.teamB + " won";
+      score.textContent = text;
+      head.appendChild(score);
+
+      head.addEventListener("click", function () {
+        if (isOpen) openHistory.delete(trip.id);
+        else openHistory.add(trip.id);
+        drawTrip();
+      });
+      card.appendChild(head);
+
+      // Details: every round and match result, using the leaderboard's row style
+      if (isOpen) {
+        const detail = document.createElement("div");
+        detail.className = "history-detail";
+        for (const round of trip.rounds) {
+          const section = document.createElement("div");
+          section.className = "board-round";
+          const heading = document.createElement("h3");
+          heading.textContent = round.name + " ";
+          const format = document.createElement("span");
+          format.textContent = round.format;
+          heading.appendChild(format);
+          section.appendChild(heading);
+
+          for (const match of round.matches) {
+            const row = document.createElement("div");
+            row.className = "board-row done";
+            const a = document.createElement("span");
+            a.className = "cell cell-a" + (match.lead > 0 ? " ahead" : "");
+            a.textContent = match.a;
+            const status = document.createElement("span");
+            status.className = "cell cell-status";
+            status.textContent = match.status;
+            const b = document.createElement("span");
+            b.className = "cell cell-b" + (match.lead < 0 ? " ahead" : "");
+            b.textContent = match.b;
+            row.appendChild(a);
+            row.appendChild(status);
+            row.appendChild(b);
+            section.appendChild(row);
+          }
+          detail.appendChild(section);
+        }
+
+        const remove = document.createElement("button");
+        remove.className = "delete-history";
+        remove.textContent = "Delete this trip from history";
+        remove.addEventListener("click", function () {
+          if (!confirm("Delete \"" + trip.name + "\" from history? This can't be undone.")) return;
+          saveHistory(loadHistory().filter(function (t) { return t.id !== trip.id; }));
+          drawTrip();
+        });
+        detail.appendChild(remove);
+        card.appendChild(detail);
+      }
+
+      return card;
     }
 
     // Scoring view: the round's name and format, and its score once it's finished.
@@ -1784,7 +2039,9 @@
     // Add up the points across every round and show them at the top.
     // Like a SUMIF in Excel: win = 1 point, halved = ½ point to each team.
     // Only finished matches count.
-    function drawTotals() {
+    // The cup score: each team's points and the target to win.
+    // Used by the score at the top and when saving a trip to history.
+    function cupScore() {
       let pointsA = 0;
       let pointsB = 0;
       let totalMatches = 0;
@@ -1804,15 +2061,29 @@
         }
       }
 
-      document.getElementById("team-a-points").textContent = formatPoints(pointsA);
-      document.getElementById("team-b-points").textContent = formatPoints(pointsB);
-
       // If the captain typed a target, use it. Otherwise work it out from the matches
       // set up so far: more than half the points, i.e. half of the total + ½.
       const autoTarget = totalMatches / 2 + 0.5;
-      pointsToWinInput.placeholder = "Auto: " + formatPoints(autoTarget);
       const typedTarget = readPoints(pointsToWinInput.value);
-      const pointsToWin = typedTarget !== null ? typedTarget : autoTarget;
+      const target = typedTarget !== null ? typedTarget : autoTarget;
+
+      let winner = "";
+      if (pointsA >= target) winner = "a";
+      else if (pointsB >= target) winner = "b";
+
+      return { a: pointsA, b: pointsB, target: target, autoTarget: autoTarget, winner: winner };
+    }
+
+    // Show the score at the top of the page
+    function drawTotals() {
+      const score = cupScore();
+      const pointsA = score.a;
+      const pointsB = score.b;
+      const pointsToWin = score.target;
+
+      document.getElementById("team-a-points").textContent = formatPoints(pointsA);
+      document.getElementById("team-b-points").textContent = formatPoints(pointsB);
+      pointsToWinInput.placeholder = "Auto: " + formatPoints(score.autoTarget);
       const status = document.getElementById("cup-status");
 
       if (pointsA >= pointsToWin) {
@@ -1854,6 +2125,35 @@
     document.getElementById("tab-board").addEventListener("click", function () {
       screen = "leaderboard";
       drawTrip();
+    });
+
+    document.getElementById("tab-history").addEventListener("click", function () {
+      screen = "history";
+      drawTrip();
+    });
+
+    // Finish trip: save a snapshot to history, then offer to start the next trip
+    document.getElementById("finish-trip").addEventListener("click", function () {
+      const year = new Date().getFullYear();
+      const name = prompt("Name this trip for the history page:", nameA() + " v " + nameB() + " " + year);
+      if (name === null) return;   // tapped Cancel
+      const history = loadHistory();
+      const snapshot = snapshotTrip(name.trim() || "Trip " + year);
+      history.push(snapshot);
+      saveHistory(history);
+
+      if (confirm("Saved to history! Start a new trip now?\n\n" +
+          "This keeps the team names and players, and clears the rounds, scores and points target.")) {
+        rounds = startingRounds();
+        pointsToWinInput.value = "";
+      }
+      // Show the history page with the new trip opened up
+      openHistory.add(snapshot.id);
+      editing = false;
+      localStorage.setItem(VIEW_KEY, "play");
+      screen = "history";
+      drawTrip();
+      window.scrollTo(0, 0);
     });
 
     // Switch between the edit view and the scoring view

@@ -944,6 +944,36 @@
       color: var(--accent);
     }
 
+    /* Skins: one picker for the hole being played, and a running count */
+    .skins-count {
+      margin-top: 6px;
+      font-size: 14px;
+      color: #4a5548;
+    }
+
+    .skins-count b.team-a { color: var(--team-a); }
+    .skins-count b.team-b { color: var(--team-b); }
+
+    .skins-holes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .skins-holes span {
+      min-width: 28px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      text-align: center;
+      font-size: 12px;
+      background: var(--field);
+      color: #6b6f69;
+    }
+
+    .skins-holes span.team-a { background: var(--team-a); color: white; font-weight: bold; }
+    .skins-holes span.team-b { background: var(--team-b); color: white; font-weight: bold; }
+
     /* Leaderboard: side game winners and the tally */
     .side-results {
       margin-top: 20px;
@@ -1071,6 +1101,7 @@
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the Leaderboard.</li>
+        <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
       </ol>
     </section>
@@ -1187,7 +1218,9 @@
       // strokeIndex: the course's difficulty ranking for each hole (1 = hardest).
       // Shots are given on the hardest holes first. Empty until the captain fills it in.
       // contests: the round's side games, e.g. { id, type: "ctp", name: "", hole: "7", winner: "a:p1" }
-      const round = { name: name, format: format, strokeIndex: [], matches: [], contests: [] };
+      // skins: null when skins are off, otherwise one entry per hole played:
+      //   "tie" (no skin, it carries over) or the winner, e.g. "a:p1"
+      const round = { name: name, format: format, strokeIndex: [], matches: [], contests: [], skins: null };
       for (let i = 0; i < numberOfMatches; i++) {
         round.matches.push(newMatch());
       }
@@ -1314,6 +1347,11 @@
             }
             if (Array.isArray(savedRound.matches)) round.matches = savedRound.matches.map(cleanMatch);
             if (Array.isArray(savedRound.contests)) round.contests = savedRound.contests.map(cleanContest).filter(Boolean);
+            if (Array.isArray(savedRound.skins)) {
+              round.skins = savedRound.skins.slice(0, HOLES_PER_MATCH).map(function (v) {
+                return typeof v === "string" && winnerName(v) ? v : "tie";
+              });
+            }
             if (round.matches.length < MIN_MATCHES) round.matches.push(newMatch());
             return round;
           });
@@ -1683,7 +1721,7 @@
 
     // The side games card for a round: set up in the edit view, pick winners in either view
     function makeSideGames(round) {
-      if (!editing && round.contests.length === 0) return null;
+      if (!editing && round.contests.length === 0 && !round.skins) return null;
 
       const card = document.createElement("div");
       card.className = "side-games";
@@ -1765,10 +1803,21 @@
         card.appendChild(block);
       }
 
+      if (round.skins) card.appendChild(makeSkins(round));
+
       // Edit view: buttons to add contests
       if (editing) {
         const adds = document.createElement("div");
         adds.className = "add-contests";
+        if (!round.skins) {
+          const addSkins = document.createElement("button");
+          addSkins.textContent = "+ Skins";
+          addSkins.addEventListener("click", function () {
+            round.skins = [];
+            drawTrip();
+          });
+          adds.appendChild(addSkins);
+        }
         for (const type of ["ctp", "ld", "custom"]) {
           const add = document.createElement("button");
           add.textContent = "+ " + (type === "custom" ? "Custom" : CONTEST_TYPES[type]);
@@ -1815,19 +1864,151 @@
       return picker;
     }
 
+    // ---------- Skins ----------
+    // Works like a running total in Excel: go down the holes in order.
+    // A tie adds one to the "carry"; a win takes 1 skin plus everything carried.
+    function skinsTally(round) {
+      const won = {};   // winner key -> skins, e.g. { "a:p1": 3 }
+      let carry = 0;
+      for (const result of round.skins) {
+        if (result === "tie") {
+          carry++;
+        } else {
+          won[result] = (won[result] || 0) + 1 + carry;
+          carry = 0;
+        }
+      }
+      return { won: won, carry: carry };
+    }
+
+    // e.g. "Simmo 3 · Mike 1", biggest first
+    function skinsSummary(won) {
+      return Object.keys(won)
+        .sort(function (x, y) { return won[y] - won[x]; })
+        .map(function (key) { return winnerName(key) + " " + won[key]; })
+        .join(" · ");
+    }
+
+    // The skins block inside a round's side games card
+    function makeSkins(round) {
+      const block = document.createElement("div");
+      block.className = "contest";
+      const holesPlayed = round.skins.length;
+      const tally = skinsTally(round);
+
+      const row = document.createElement("div");
+      row.className = "contest-row";
+      const label = document.createElement("div");
+      label.className = "contest-label";
+      label.style.flex = "1";
+      label.style.marginBottom = "0";
+      if (holesPlayed >= HOLES_PER_MATCH) {
+        label.textContent = "Skins · all " + HOLES_PER_MATCH + " holes done";
+      } else {
+        const worth = 1 + tally.carry;
+        label.textContent = "Skins · Hole " + (holesPlayed + 1) + (worth > 1 ? " · worth " + worth : "");
+      }
+      row.appendChild(label);
+
+      if (editing) {
+        const remove = document.createElement("button");
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Remove skins");
+        remove.addEventListener("click", function () {
+          if (holesPlayed && !confirm("Turn off skins for this round? The " + holesPlayed + " holes entered will be lost.")) return;
+          round.skins = null;
+          drawTrip();
+        });
+        row.appendChild(remove);
+      }
+      block.appendChild(row);
+
+      // Pick who won the skin on the hole being played
+      if (holesPlayed < HOLES_PER_MATCH) {
+        const pickRow = document.createElement("div");
+        pickRow.className = "contest-row";
+        pickRow.style.marginTop = "6px";
+        const picker = document.createElement("select");
+        picker.setAttribute("aria-label", "Skin winner, hole " + (holesPlayed + 1));
+        const none = document.createElement("option");
+        none.value = "";
+        none.textContent = "Who won the skin?";
+        picker.appendChild(none);
+        const tie = document.createElement("option");
+        tie.value = "tie";
+        tie.textContent = "No skin (tie, carries over)";
+        picker.appendChild(tie);
+        for (const side of ["a", "b"]) {
+          const group = document.createElement("optgroup");
+          group.label = side === "a" ? nameA() : nameB();
+          for (const player of roster[side]) {
+            const option = document.createElement("option");
+            option.value = side + ":" + player.id;
+            option.textContent = "💰 " + (player.name || "Unnamed player");
+            group.appendChild(option);
+          }
+          picker.appendChild(group);
+        }
+        picker.addEventListener("change", function () {
+          if (!picker.value) return;
+          round.skins.push(picker.value);
+          drawTrip();
+        });
+        pickRow.appendChild(picker);
+        block.appendChild(pickRow);
+      }
+
+      // Hole by hole: number and who won it (initials), coloured by team
+      if (holesPlayed) {
+        const holes = document.createElement("div");
+        holes.className = "skins-holes";
+        round.skins.forEach(function (result, i) {
+          const chip = document.createElement("span");
+          if (result === "tie") {
+            chip.textContent = (i + 1) + " –";
+          } else {
+            chip.className = "team-" + result.slice(0, 1);
+            chip.textContent = (i + 1) + " " + winnerName(result).slice(0, 3);
+          }
+          holes.appendChild(chip);
+        });
+        block.appendChild(holes);
+
+        const count = document.createElement("div");
+        count.className = "skins-count";
+        const summary = skinsSummary(tally.won);
+        count.textContent = (summary || "No skins won yet") + (tally.carry ? " · " + tally.carry + " carrying" : "");
+        block.appendChild(count);
+
+        const undo = document.createElement("button");
+        undo.className = "undo";
+        undo.textContent = "Undo last skin";
+        undo.addEventListener("click", function () {
+          round.skins.pop();
+          drawTrip();
+        });
+        block.appendChild(undo);
+      }
+
+      return block;
+    }
+
     // Leaderboard: every contest's winner, then wins per player
     function drawSideResults() {
       const all = [];
       for (const round of rounds) {
         for (const contest of round.contests) all.push({ round: round, contest: contest });
       }
-      if (all.length === 0) return;
+      const skinRounds = rounds.filter(function (round) { return round.skins; });
+      if (all.length === 0 && skinRounds.length === 0) return;
 
       const section = document.createElement("div");
       section.className = "side-results";
       const heading = document.createElement("h3");
       heading.textContent = "Side games";
       section.appendChild(heading);
+
+      if (all.length === 0) heading.remove();
 
       const tally = {};   // winner key -> number of wins, like a COUNTIF
       for (const item of all) {
@@ -1864,6 +2045,52 @@
           count.textContent = tally[key] + (tally[key] === 1 ? " win" : " wins");
           line.appendChild(who);
           line.appendChild(count);
+          section.appendChild(line);
+        }
+      }
+
+      // Skins: total per player across every round, then any skins still carrying
+      if (skinRounds.length) {
+        const skinsHeading = document.createElement("h3");
+        skinsHeading.textContent = "Skins";
+        if (all.length) skinsHeading.style.marginTop = "16px";
+        section.appendChild(skinsHeading);
+
+        const totals = {};
+        for (const round of skinRounds) {
+          const won = skinsTally(round).won;
+          for (const key in won) totals[key] = (totals[key] || 0) + won[key];
+        }
+        const players = Object.keys(totals).sort(function (x, y) { return totals[y] - totals[x]; });
+        for (const key of players) {
+          const line = document.createElement("div");
+          line.className = "side-line";
+          const who = document.createElement("b");
+          who.textContent = winnerName(key);
+          who.className = "team-" + key.slice(0, 1);
+          const count = document.createElement("span");
+          count.textContent = totals[key] + (totals[key] === 1 ? " skin" : " skins");
+          line.appendChild(who);
+          line.appendChild(count);
+          section.appendChild(line);
+        }
+        for (const round of skinRounds) {
+          const t = skinsTally(round);
+          if (round.skins.length === 0 || t.carry === 0) continue;
+          const line = document.createElement("div");
+          line.className = "side-line";
+          const what = document.createElement("span");
+          what.textContent = (rounds.length > 1 ? (round.name || "Round") + ": " : "") + "Still carrying to the next hole";
+          const count = document.createElement("span");
+          count.textContent = t.carry + (t.carry === 1 ? " skin" : " skins");
+          line.appendChild(what);
+          line.appendChild(count);
+          section.appendChild(line);
+        }
+        if (players.length === 0 && !skinRounds.some(function (r) { return skinsTally(r).carry; })) {
+          const line = document.createElement("div");
+          line.className = "side-line";
+          line.textContent = "No skins played yet";
           section.appendChild(line);
         }
       }
@@ -2026,7 +2253,9 @@
             }),
             contests: round.contests.map(function (contest) {
               return { label: contestLabel(contest), winner: winnerName(contest.winner) };
-            })
+            }),
+            // e.g. "Simmo 3 · Mike 1", or "" when skins were off
+            skins: round.skins ? skinsSummary(skinsTally(round).won) || "No skins won" : ""
           };
         })
       };
@@ -2136,6 +2365,19 @@
             what.textContent = "🏅 " + contest.label;
             const who = document.createElement("b");
             who.textContent = contest.winner || "–";
+            line.appendChild(what);
+            line.appendChild(who);
+            section.appendChild(line);
+          }
+          if (round.skins) {
+            const line = document.createElement("div");
+            line.className = "side-line";
+            line.style.background = "var(--field)";
+            line.style.boxShadow = "none";
+            const what = document.createElement("span");
+            what.textContent = "💰 Skins";
+            const who = document.createElement("b");
+            who.textContent = round.skins;
             line.appendChild(what);
             line.appendChild(who);
             section.appendChild(line);
@@ -2633,6 +2875,10 @@
             for (const contest of round.contests) {
               if (contest.winner === side + ":" + player.id) contest.winner = "";
             }
+            // Skins they'd won become ties (so they carry over to the next winner)
+            if (round.skins) {
+              round.skins = round.skins.map(function (r) { return r === side + ":" + player.id ? "tie" : r; });
+            }
           }
           drawTrip();
         });
@@ -2823,6 +3069,7 @@
         copy.hole = c.hole;
         return copy;
       });
+      round.skins = last.skins ? [] : null;   // skins on if they were on last round
       rounds.push(round);
       drawTrip();
     });

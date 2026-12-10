@@ -122,6 +122,22 @@
       color: #1d2a1f;
     }
 
+    /* Share button under the status line: scoring view only */
+    #share-score {
+      display: block;
+      margin: 10px auto 0;
+      min-height: 44px;
+      padding: 0 20px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 999px;
+      border: 0;
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    body.editing #share-score { display: none; }
+
     /* "Points to win the cup: [ 8½ ]" setting under the status line */
     .target-row {
       display: flex;
@@ -1084,6 +1100,7 @@
   </div>
 
   <div id="cup-status"></div>
+  <button id="share-score">📤 Share the score</button>
 
   <!-- The captain sets this before the trip, since matches get added day by day -->
   <button id="edit-toggle"></button>
@@ -1144,6 +1161,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
+        <li>Tap <span class="btn-name">📤 Share the score</span> under the team scores to send the latest score and every match's status to your group chat.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
     </section>
@@ -3097,6 +3115,61 @@
         status.className = "";
       }
     }
+
+    // ---------- Share the score ----------
+    // Write the score out as a text message for the group chat, e.g.
+    //   ⛳ Myrtle Beach 2027
+    //   Stars 6½ – 4½ Eagles
+    //   Stars need 2 more (8½ to win)
+    // then a line for every match that has started.
+    function scoreMessage() {
+      const score = cupScore();
+      const lines = [];
+      lines.push("⛳ " + (tripNameInput.value.trim() || "TripCup"));
+      lines.push(nameA() + " " + formatPoints(score.a) + " – " + formatPoints(score.b) + " " + nameB());
+
+      if (score.winner) {
+        lines.push("🏆 " + (score.winner === "a" ? nameA() : nameB()) + " win the cup!");
+      } else {
+        const needA = score.target - score.a;
+        const needB = score.target - score.b;
+        const leader = needA <= needB ? nameA() : nameB();
+        const need = Math.min(needA, needB);
+        lines.push(leader + " need " + formatPoints(need) + " more (" + formatPoints(score.target) + " to win)");
+      }
+
+      for (const round of rounds) {
+        const started = round.matches.filter(function (match) { return match.holes.length > 0; });
+        if (started.length === 0) continue;
+        lines.push("");
+        lines.push((round.name || "Round") + " (" + round.format + ")");
+        for (const match of started) {
+          const a = sideNames(round, match, "a") || nameA();
+          const b = sideNames(round, match, "b") || nameB();
+          lines.push("• " + a + " v " + b + ": " + statusText(match));
+        }
+      }
+      return lines.join("\n");
+    }
+
+    document.getElementById("share-score").addEventListener("click", function () {
+      const text = scoreMessage();
+      // Phones have a built-in share sheet (Messages, WhatsApp...). Use it if there is one.
+      if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});   // tapping Cancel is fine
+        return;
+      }
+      // No share sheet (e.g. some laptops): copy it so it can be pasted instead
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          alert("Score copied. Paste it into your group chat.");
+        }, function () {
+          prompt("Copy this and paste it into your group chat:", text);
+        });
+      } else {
+        prompt("Copy this and paste it into your group chat:", text);
+      }
+    });
 
     // Read a typed points number like "8.5", "8½" or "8 1/2". Returns null if it isn't one.
     function readPoints(text) {

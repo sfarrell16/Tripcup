@@ -254,28 +254,99 @@
     .match.won-b     { background: #f8e4e2; }
     .match.finished  { background: #ecedeb; }
 
-    /* Player name boxes on each match, side by side */
+    /* Player pickers on each match: Team A's on the left, Team B's on the right */
     .players {
       display: flex;
       gap: 8px;
       margin-bottom: 10px;
     }
 
-    .players input {
+    .players .side {
       flex: 1;
-      min-width: 0;            /* lets the two boxes shrink to fit a narrow phone */
+      min-width: 0;            /* lets the two sides shrink to fit a narrow phone */
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .players select {
+      width: 100%;
       min-height: 44px;
-      box-sizing: border-box;
-      padding: 6px 8px;
-      font-size: 16px;         /* 16px stops iPhones zooming in when you tap the box */
-      text-align: center;
+      font-size: 16px;         /* 16px stops iPhones zooming in when you tap it */
       border-radius: 10px;
       border: 2px solid;
       background: white;
+      padding: 0 6px;
     }
 
-    .players input.players-a { border-color: #1f4e9c; color: #1f4e9c; }
-    .players input.players-b { border-color: #b3261e; color: #b3261e; }
+    .players .side-a select { border-color: #1f4e9c; color: #1f4e9c; }
+    .players .side-b select { border-color: #b3261e; color: #b3261e; }
+
+    /* ---------- Team rosters ---------- */
+    #roster {
+      margin-top: 20px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* The tappable "Players" heading that opens and closes the rosters */
+    #roster summary {
+      padding: 14px 12px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .roster-body {
+      padding: 0 12px 12px;
+    }
+
+    .roster-team h3 {
+      margin: 12px 0 8px;
+      font-size: 16px;
+    }
+
+    .roster-team-a h3 { color: #1f4e9c; }
+    .roster-team-b h3 { color: #b3261e; }
+
+    .roster-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .roster-row input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 2px solid #c9cfc7;
+    }
+
+    .roster-row button {
+      width: 44px;
+      min-height: 44px;
+      font-size: 20px;
+      border-radius: 10px;
+      border: 2px solid #c9cfc7;
+      background: white;
+      color: #6b6f69;
+    }
+
+    .add-player {
+      width: 100%;
+      min-height: 44px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 2px dashed #c9cfc7;
+      background: none;
+      color: #1d2a1f;
+    }
 
     /* "Start over" sits at the bottom, small and out of the way */
     #start-over {
@@ -311,6 +382,9 @@
 
   <div id="cup-status"></div>
 
+  <!-- The team rosters (lists of players) get added in here by the JavaScript below -->
+  <details id="roster"></details>
+
   <!-- The rounds and their match cards get added in here by the JavaScript below -->
   <div id="rounds"></div>
 
@@ -334,14 +408,52 @@
     // Each match has:
     //   holes: a string of letters, one per hole: "A" = Team A won it, "B" = Team B, "H" = halved.
     //          So "AAHB" means 4 holes played. Like typing results across a row in Excel.
-    //   a, b:  the players on each side, e.g. "Simpson / CP3"
+    //   a, b:  the players picked for each side, as two player IDs (see roster below).
+    //          "" means nobody picked yet. Singles only uses the first one.
     //
     // Example:
-    //   [ { name: "Day 1 AM", format: "Four-ball", matches: [ { holes: "AAH", a: "...", b: "..." }, ... ] } ]
+    //   [ { name: "Day 1 AM", format: "Four-ball", matches: [ { holes: "AAH", a: ["p1", "p2"], b: ["p7", ""] }, ... ] } ]
     let rounds = [];
 
+    // Each team's list of players. Every player gets a short ID that never changes,
+    // like a row number in a lookup table. Matches store the ID, not the name,
+    // so fixing a typo in a name fixes it everywhere.
+    //   { a: [ { id: "p1", name: "Simpson" }, ... ], b: [ ... ] }
+    let roster = { a: [], b: [] };
+
+    // Is the "Players" section open? (remembered while the page is open)
+    let rosterOpen = false;
+
     function newMatch() {
-      return { holes: "", a: "", b: "" };
+      return { holes: "", a: ["", ""], b: ["", ""] };
+    }
+
+    // How many players a side has in this round's format
+    function playersPerSide(round) {
+      return round.format === "Singles" ? 1 : 2;
+    }
+
+    // Make a new, unique player ID, e.g. "p4k9x2"
+    function newPlayerId() {
+      return "p" + Math.random().toString(36).slice(2, 8);
+    }
+
+    // Look up a player's name from their ID (like VLOOKUP)
+    function playerName(side, id) {
+      const player = roster[side].find(function (p) { return p.id === id; });
+      if (!player) return "";
+      return player.name || "Unnamed player";
+    }
+
+    // Find a player by name, or add them to the roster if they're new. Returns their ID.
+    function findOrAddPlayer(side, name) {
+      const existing = roster[side].find(function (p) {
+        return p.name.toLowerCase() === name.toLowerCase();
+      });
+      if (existing) return existing.id;
+      const player = { id: newPlayerId(), name: name };
+      roster[side].push(player);
+      return player.id;
     }
 
     function newRound(name, format, numberOfMatches) {
@@ -359,12 +471,13 @@
 
     // Has anything been entered in this match yet?
     function matchHasData(match) {
-      return match.holes !== "" || match.a !== "" || match.b !== "";
+      return match.holes !== "" || match.a.some(Boolean) || match.b.some(Boolean);
     }
 
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
     const roundsBox = document.getElementById("rounds");
+    const rosterBox = document.getElementById("roster");
 
     // ---------- Saving ----------
     // The browser has a small private storage area for each website, called localStorage.
@@ -377,6 +490,7 @@
       const trip = {
         teamA: teamAInput.value,
         teamB: teamBInput.value,
+        roster: roster,
         rounds: rounds
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
@@ -385,15 +499,42 @@
     // Turn whatever was saved for one match into a clean match (ignoring anything odd).
     function cleanMatch(saved) {
       const match = newMatch();
-      if (saved && typeof saved.holes === "string") match.holes = saved.holes;
-      if (saved && typeof saved.a === "string") match.a = saved.a;
-      if (saved && typeof saved.b === "string") match.b = saved.b;
+      if (!saved) return match;
+      if (typeof saved.holes === "string") match.holes = saved.holes;
+      match.a = cleanPicks("a", saved.a);
+      match.b = cleanPicks("b", saved.b);
       return match;
+    }
+
+    // One side's picked players. Older versions saved typed names like "Simpson / CP3":
+    // those get split up and added to the roster, so the names aren't lost.
+    function cleanPicks(side, saved) {
+      const picks = ["", ""];
+      if (Array.isArray(saved)) {
+        for (let k = 0; k < 2; k++) {
+          if (typeof saved[k] === "string" && playerName(side, saved[k])) picks[k] = saved[k];
+        }
+      } else if (typeof saved === "string" && saved.trim() !== "") {
+        const names = saved.split(/\/|&|,| and /).map(function (n) { return n.trim(); }).filter(Boolean);
+        for (let k = 0; k < Math.min(names.length, 2); k++) {
+          picks[k] = findOrAddPlayer(side, names[k]);
+        }
+      }
+      return picks;
+    }
+
+    // One team's saved roster, cleaned up
+    function cleanRoster(saved) {
+      if (!Array.isArray(saved)) return [];
+      return saved
+        .filter(function (p) { return p && typeof p.id === "string" && typeof p.name === "string"; })
+        .map(function (p) { return { id: p.id, name: p.name }; });
     }
 
     // Load whatever was saved last time (if anything) back into the page.
     function loadTrip() {
       rounds = startingRounds();
+      roster = { a: [], b: [] };
 
       const saved = localStorage.getItem(SAVE_KEY);
       if (!saved) return;   // nothing saved yet: first visit
@@ -402,6 +543,9 @@
         const trip = JSON.parse(saved);
         if (typeof trip.teamA === "string") teamAInput.value = trip.teamA;
         if (typeof trip.teamB === "string") teamBInput.value = trip.teamB;
+        if (trip.roster) {
+          roster = { a: cleanRoster(trip.roster.a), b: cleanRoster(trip.roster.b) };
+        }
 
         if (Array.isArray(trip.rounds) && trip.rounds.length > 0) {
           // Saved by this version: a list of rounds
@@ -430,7 +574,11 @@
       } catch (error) {
         // If the saved data is damaged, ignore it and start fresh rather than crash
         rounds = startingRounds();
+        roster = { a: [], b: [] };
       }
+
+      // Open the Players section on a brand-new trip, so the captain starts there
+      rosterOpen = roster.a.length === 0 && roster.b.length === 0;
     }
 
     function nameA() { return teamAInput.value || "Team A"; }
@@ -486,6 +634,7 @@
     // Redraw every round and match from the "rounds" data.
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawTrip() {
+      drawRoster();
       roundsBox.innerHTML = "";
 
       for (let r = 0; r < rounds.length; r++) {
@@ -618,12 +767,18 @@
       title.textContent = "Match " + (i + 1);
       card.appendChild(title);
 
-      // Singles has one player a side; the other formats have two
-      const word = round.format === "Singles" ? " player" : " players";
+      // Player pickers: Team A on the left, Team B on the right.
+      // Singles has one player a side; the other formats have two.
       const playerBoxes = document.createElement("div");
       playerBoxes.className = "players";
-      playerBoxes.appendChild(makePlayerBox(match, "a", nameA() + word));
-      playerBoxes.appendChild(makePlayerBox(match, "b", nameB() + word));
+      for (const side of ["a", "b"]) {
+        const column = document.createElement("div");
+        column.className = "side side-" + side;
+        for (let slot = 0; slot < playersPerSide(round); slot++) {
+          column.appendChild(makePlayerPicker(round, match, side, slot));
+        }
+        playerBoxes.appendChild(column);
+      }
       card.appendChild(playerBoxes);
 
       const status = document.createElement("div");
@@ -657,21 +812,133 @@
       return card;
     }
 
-    // Build one player name box for a match, side "a" or "b".
-    function makePlayerBox(match, side, hint) {
-      const box = document.createElement("input");
-      box.type = "text";
-      box.className = "players-" + side;
-      box.value = match[side];
-      box.placeholder = hint;
-      box.maxLength = 40;
-      box.addEventListener("input", function () {
-        match[side] = box.value;
-        // Just save, don't redraw: redrawing would rebuild this box mid-typing
-        // and close the phone keyboard.
-        saveTrip();
+    // Build one player dropdown for a match: side "a" or "b", slot 0 or 1.
+    // Players already picked elsewhere in this round are greyed out,
+    // so nobody gets put in two matches in the same round.
+    function makePlayerPicker(round, match, side, slot) {
+      const picker = document.createElement("select");
+      picker.setAttribute("aria-label", (side === "a" ? nameA() : nameB()) + " player " + (slot + 1));
+
+      // Who is already playing in this round (apart from this exact spot)?
+      const taken = [];
+      for (const other of round.matches) {
+        for (let k = 0; k < playersPerSide(round); k++) {
+          if (other === match && k === slot) continue;
+          if (other[side][k]) taken.push(other[side][k]);
+        }
+      }
+
+      const blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = roster[side].length === 0 ? "Add players above" : "Pick player";
+      picker.appendChild(blank);
+
+      for (const player of roster[side]) {
+        const option = document.createElement("option");
+        option.value = player.id;
+        option.dataset.playerId = player.id;
+        option.textContent = player.name || "Unnamed player";
+        option.disabled = taken.includes(player.id);
+        picker.appendChild(option);
+      }
+
+      picker.value = match[side][slot];
+      picker.addEventListener("change", function () {
+        match[side][slot] = picker.value;
+        drawTrip();   // redraw so this player is greyed out in the other matches
       });
-      return box;
+      return picker;
+    }
+
+    // ---------- Team rosters ----------
+    // The "Players" section: a list of names for each team, with add and remove.
+    function drawRoster() {
+      rosterBox.innerHTML = "";
+      rosterBox.open = rosterOpen;
+
+      const summary = document.createElement("summary");
+      summary.textContent = "Players (" + roster.a.length + " v " + roster.b.length + ")";
+      rosterBox.appendChild(summary);
+
+      const body = document.createElement("div");
+      body.className = "roster-body";
+      body.appendChild(makeRosterTeam("a", nameA()));
+      body.appendChild(makeRosterTeam("b", nameB()));
+      rosterBox.appendChild(body);
+    }
+
+    rosterBox.addEventListener("toggle", function () {
+      rosterOpen = rosterBox.open;
+    });
+
+    function makeRosterTeam(side, teamName) {
+      const team = document.createElement("div");
+      team.className = "roster-team roster-team-" + side;
+
+      const heading = document.createElement("h3");
+      heading.textContent = teamName;
+      team.appendChild(heading);
+
+      for (const player of roster[side]) {
+        const row = document.createElement("div");
+        row.className = "roster-row";
+
+        const nameBox = document.createElement("input");
+        nameBox.type = "text";
+        nameBox.value = player.name;
+        nameBox.placeholder = "Player name";
+        nameBox.maxLength = 20;
+        nameBox.dataset.playerId = player.id;
+        nameBox.addEventListener("input", function () {
+          player.name = nameBox.value;
+          // Update this name in every match dropdown, without redrawing the page
+          // (redrawing would close the phone keyboard)
+          document.querySelectorAll("option[data-player-id='" + player.id + "']").forEach(function (option) {
+            option.textContent = player.name || "Unnamed player";
+          });
+          saveTrip();
+        });
+        row.appendChild(nameBox);
+
+        const remove = document.createElement("button");
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Remove " + (player.name || "player"));
+        remove.addEventListener("click", function () {
+          const inAMatch = rounds.some(function (round) {
+            return round.matches.some(function (match) { return match[side].includes(player.id); });
+          });
+          const who = player.name || "this player";
+          const question = inAMatch
+            ? "Remove " + who + "? They'll be taken out of their matches too."
+            : "Remove " + who + "?";
+          if (!confirm(question)) return;
+          roster[side] = roster[side].filter(function (p) { return p.id !== player.id; });
+          // Take them out of any match they were picked for
+          for (const round of rounds) {
+            for (const match of round.matches) {
+              match[side] = match[side].map(function (id) { return id === player.id ? "" : id; });
+            }
+          }
+          drawTrip();
+        });
+        row.appendChild(remove);
+
+        team.appendChild(row);
+      }
+
+      const add = document.createElement("button");
+      add.className = "add-player";
+      add.textContent = "+ Add player";
+      add.addEventListener("click", function () {
+        const player = { id: newPlayerId(), name: "" };
+        roster[side].push(player);
+        drawTrip();
+        // Put the cursor straight into the new name box
+        rosterBox.querySelector("input[data-player-id='" + player.id + "']").focus();
+      });
+      team.appendChild(add);
+
+      return team;
     }
 
     // Build one hole button: tapping it adds a letter for the next hole.
@@ -754,6 +1021,8 @@
     document.getElementById("start-over").addEventListener("click", function () {
       if (!confirm("Clear all rounds, scores, players and team names? This can't be undone.")) return;
       rounds = startingRounds();
+      roster = { a: [], b: [] };
+      rosterOpen = true;
       teamAInput.value = "Team A";
       teamBInput.value = "Team B";
       drawTrip();

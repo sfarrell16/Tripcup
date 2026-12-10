@@ -846,6 +846,130 @@
       background: var(--field);
     }
 
+    /* ---------- Side games ---------- */
+    .side-games {
+      background: white;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .side-games-title {
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .contest {
+      padding: 8px 0;
+      border-top: 1px solid #eef1ec;
+    }
+
+    .contest:first-of-type { border-top: 0; }
+
+    .contest-label {
+      font-weight: bold;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .contest-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .contest-row select {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background: var(--field);
+      padding: 0 8px;
+    }
+
+    /* A contest with a winner: the dropdown turns the winner's team colour */
+    .contest-row select.won-a { background: var(--team-a); color: white; font-weight: bold; }
+    .contest-row select.won-b { background: var(--team-b); color: white; font-weight: bold; }
+
+    .contest-row input {
+      min-width: 0;
+      min-height: 44px;
+      box-sizing: border-box;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background: var(--field);
+      padding: 0 8px;
+    }
+
+    .contest-row input.contest-name { flex: 1; }
+    .contest-row input.contest-hole { width: 64px; flex: none; text-align: center; }
+
+    .contest-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: white;
+    }
+
+    .contest-row button {
+      width: 44px;
+      min-height: 44px;
+      flex: none;
+      font-size: 20px;
+      border-radius: 10px;
+      border: 0;
+      background: var(--field);
+      color: #6b6f69;
+    }
+
+    .add-contests {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .add-contests button {
+      flex: 1 1 auto;
+      min-height: 44px;
+      padding: 0 10px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 0;
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    /* Leaderboard: side game winners and the tally */
+    .side-results {
+      margin-top: 20px;
+    }
+
+    .side-results h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    .side-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      font-size: 15px;
+    }
+
+    .side-line b { background: none; }
+    .side-line b.team-a { color: var(--team-a); }
+    .side-line b.team-b { color: var(--team-b); }
+
     .delete-history {
       display: block;
       margin: 10px 0 0 auto;
@@ -946,6 +1070,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
+        <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the Leaderboard.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
       </ol>
     </section>
@@ -1061,7 +1186,8 @@
     function newRound(name, format, numberOfMatches) {
       // strokeIndex: the course's difficulty ranking for each hole (1 = hardest).
       // Shots are given on the hardest holes first. Empty until the captain fills it in.
-      const round = { name: name, format: format, strokeIndex: [], matches: [] };
+      // contests: the round's side games, e.g. { id, type: "ctp", name: "", hole: "7", winner: "a:p1" }
+      const round = { name: name, format: format, strokeIndex: [], matches: [], contests: [] };
       for (let i = 0; i < numberOfMatches; i++) {
         round.matches.push(newMatch());
       }
@@ -1187,6 +1313,7 @@
               });
             }
             if (Array.isArray(savedRound.matches)) round.matches = savedRound.matches.map(cleanMatch);
+            if (Array.isArray(savedRound.contests)) round.contests = savedRound.contests.map(cleanContest).filter(Boolean);
             if (round.matches.length < MIN_MATCHES) round.matches.push(newMatch());
             return round;
           });
@@ -1506,11 +1633,242 @@
           }
         }
 
+        // Side games show even when a finished round is folded up,
+        // since winners often get picked after the matches end
+        const sideGames = makeSideGames(round);
+        if (sideGames) section.appendChild(sideGames);
+
         roundsBox.appendChild(section);
       }
 
       drawTotals();
       saveTrip();   // every change redraws the page, so this saves after every tap
+    }
+
+    // ---------- Side games ----------
+    const CONTEST_TYPES = {
+      ctp: "Closest to the pin",
+      ld: "Long drive",
+      custom: "Custom contest"
+    };
+
+    function newContest(type) {
+      return { id: "c" + Math.random().toString(36).slice(2, 8), type: type, name: "", hole: "", winner: "" };
+    }
+
+    // Turn whatever was saved for a contest into a clean one (or null if it's no good)
+    function cleanContest(saved) {
+      if (!saved || !CONTEST_TYPES[saved.type]) return null;
+      const contest = newContest(saved.type);
+      if (typeof saved.id === "string") contest.id = saved.id;
+      if (typeof saved.name === "string") contest.name = saved.name;
+      if (typeof saved.hole === "string") contest.hole = saved.hole;
+      if (typeof saved.winner === "string" && winnerName(saved.winner)) contest.winner = saved.winner;
+      return contest;
+    }
+
+    // e.g. "Closest to the pin · Hole 7" or "Longest putt"
+    function contestLabel(contest) {
+      const name = contest.type === "custom" ? (contest.name || "Custom contest") : CONTEST_TYPES[contest.type];
+      return contest.hole ? name + " · Hole " + contest.hole : name;
+    }
+
+    // Winners are stored as side + player ID, e.g. "a:p4k9x2", so we know their team
+    function winnerName(winner) {
+      if (!winner) return "";
+      const side = winner.slice(0, 1);
+      if (side !== "a" && side !== "b") return "";
+      return playerName(side, winner.slice(2));
+    }
+
+    // The side games card for a round: set up in the edit view, pick winners in either view
+    function makeSideGames(round) {
+      if (!editing && round.contests.length === 0) return null;
+
+      const card = document.createElement("div");
+      card.className = "side-games";
+
+      const title = document.createElement("div");
+      title.className = "side-games-title";
+      title.textContent = "Side games";
+      card.appendChild(title);
+
+      for (const contest of round.contests) {
+        const block = document.createElement("div");
+        block.className = "contest";
+
+        const row = document.createElement("div");
+        row.className = "contest-row";
+
+        if (editing) {
+          // Custom contests get a name box; the others show their name as a label
+          if (contest.type === "custom") {
+            const nameBox = document.createElement("input");
+            nameBox.type = "text";
+            nameBox.className = "contest-name";
+            nameBox.placeholder = "Contest name";
+            nameBox.maxLength = 30;
+            nameBox.value = contest.name;
+            nameBox.addEventListener("input", function () {
+              contest.name = nameBox.value;
+              saveTrip();
+            });
+            row.appendChild(nameBox);
+          } else {
+            const label = document.createElement("div");
+            label.className = "contest-label";
+            label.style.flex = "1";
+            label.style.marginBottom = "0";
+            label.textContent = CONTEST_TYPES[contest.type];
+            row.appendChild(label);
+          }
+
+          const holeBox = document.createElement("input");
+          holeBox.type = "text";
+          holeBox.inputMode = "numeric";
+          holeBox.className = "contest-hole";
+          holeBox.placeholder = "Hole";
+          holeBox.maxLength = 2;
+          holeBox.value = contest.hole;
+          holeBox.setAttribute("aria-label", "Hole number");
+          holeBox.addEventListener("input", function () {
+            contest.hole = holeBox.value.trim();
+            saveTrip();
+          });
+          row.appendChild(holeBox);
+
+          const remove = document.createElement("button");
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "Remove " + contestLabel(contest));
+          remove.addEventListener("click", function () {
+            if (contest.winner && !confirm("Remove " + contestLabel(contest) + "? It has a winner.")) return;
+            round.contests = round.contests.filter(function (c) { return c !== contest; });
+            drawTrip();
+          });
+          row.appendChild(remove);
+          block.appendChild(row);
+
+          const winnerRow = document.createElement("div");
+          winnerRow.className = "contest-row";
+          winnerRow.style.marginTop = "6px";
+          winnerRow.appendChild(makeWinnerPicker(contest));
+          block.appendChild(winnerRow);
+        } else {
+          const label = document.createElement("div");
+          label.className = "contest-label";
+          label.textContent = contestLabel(contest);
+          block.appendChild(label);
+          row.appendChild(makeWinnerPicker(contest));
+          block.appendChild(row);
+        }
+
+        card.appendChild(block);
+      }
+
+      // Edit view: buttons to add contests
+      if (editing) {
+        const adds = document.createElement("div");
+        adds.className = "add-contests";
+        for (const type of ["ctp", "ld", "custom"]) {
+          const add = document.createElement("button");
+          add.textContent = "+ " + (type === "custom" ? "Custom" : CONTEST_TYPES[type]);
+          add.addEventListener("click", function () {
+            round.contests.push(newContest(type));
+            drawTrip();
+          });
+          adds.appendChild(add);
+        }
+        card.appendChild(adds);
+      }
+
+      return card;
+    }
+
+    // Dropdown of every player, grouped by team, to pick a contest's winner
+    function makeWinnerPicker(contest) {
+      const picker = document.createElement("select");
+      picker.setAttribute("aria-label", "Winner of " + contestLabel(contest));
+
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = "Pick winner";
+      picker.appendChild(none);
+
+      for (const side of ["a", "b"]) {
+        const group = document.createElement("optgroup");
+        group.label = side === "a" ? nameA() : nameB();
+        for (const player of roster[side]) {
+          const option = document.createElement("option");
+          option.value = side + ":" + player.id;
+          option.textContent = "🏅 " + (player.name || "Unnamed player");
+          group.appendChild(option);
+        }
+        picker.appendChild(group);
+      }
+
+      picker.value = contest.winner;
+      if (contest.winner) picker.classList.add("won-" + contest.winner.slice(0, 1));
+      picker.addEventListener("change", function () {
+        contest.winner = picker.value;
+        drawTrip();   // redraw so the colour and the leaderboard tally update
+      });
+      return picker;
+    }
+
+    // Leaderboard: every contest's winner, then wins per player
+    function drawSideResults() {
+      const all = [];
+      for (const round of rounds) {
+        for (const contest of round.contests) all.push({ round: round, contest: contest });
+      }
+      if (all.length === 0) return;
+
+      const section = document.createElement("div");
+      section.className = "side-results";
+      const heading = document.createElement("h3");
+      heading.textContent = "Side games";
+      section.appendChild(heading);
+
+      const tally = {};   // winner key -> number of wins, like a COUNTIF
+      for (const item of all) {
+        const line = document.createElement("div");
+        line.className = "side-line";
+        const what = document.createElement("span");
+        what.textContent = (rounds.length > 1 ? (item.round.name || "Round") + ": " : "") + contestLabel(item.contest);
+        const who = document.createElement("b");
+        if (item.contest.winner) {
+          who.textContent = winnerName(item.contest.winner);
+          who.className = "team-" + item.contest.winner.slice(0, 1);
+          tally[item.contest.winner] = (tally[item.contest.winner] || 0) + 1;
+        } else {
+          who.textContent = "–";
+        }
+        line.appendChild(what);
+        line.appendChild(who);
+        section.appendChild(line);
+      }
+
+      const winners = Object.keys(tally).sort(function (x, y) { return tally[y] - tally[x]; });
+      if (winners.length) {
+        const tallyHeading = document.createElement("h3");
+        tallyHeading.textContent = "Side game wins";
+        tallyHeading.style.marginTop = "16px";
+        section.appendChild(tallyHeading);
+        for (const key of winners) {
+          const line = document.createElement("div");
+          line.className = "side-line";
+          const who = document.createElement("b");
+          who.textContent = winnerName(key);
+          who.className = "team-" + key.slice(0, 1);
+          const count = document.createElement("span");
+          count.textContent = tally[key] + (tally[key] === 1 ? " win" : " wins");
+          line.appendChild(who);
+          line.appendChild(count);
+          section.appendChild(line);
+        }
+      }
+
+      roundsBox.appendChild(section);
     }
 
     // ---------- Leaderboard ----------
@@ -1576,6 +1934,8 @@
         }
         roundsBox.appendChild(section);
       }
+
+      drawSideResults();
     }
 
     // One leaderboard row. Tapping it jumps to that match's card to score it.
@@ -1663,6 +2023,9 @@
                 status: shortStatus(match),
                 lead: m.lead
               };
+            }),
+            contests: round.contests.map(function (contest) {
+              return { label: contestLabel(contest), winner: winnerName(contest.winner) };
             })
           };
         })
@@ -1761,6 +2124,21 @@
             row.appendChild(status);
             row.appendChild(b);
             section.appendChild(row);
+          }
+
+          // Side game winners (older history entries won't have any)
+          for (const contest of round.contests || []) {
+            const line = document.createElement("div");
+            line.className = "side-line";
+            line.style.background = "var(--field)";
+            line.style.boxShadow = "none";
+            const what = document.createElement("span");
+            what.textContent = "🏅 " + contest.label;
+            const who = document.createElement("b");
+            who.textContent = contest.winner || "–";
+            line.appendChild(what);
+            line.appendChild(who);
+            section.appendChild(line);
           }
           detail.appendChild(section);
         }
@@ -2251,6 +2629,10 @@
             for (const match of round.matches) {
               match[side] = match[side].map(function (id) { return id === player.id ? "" : id; });
             }
+            // ...and clear any side game they'd won
+            for (const contest of round.contests) {
+              if (contest.winner === side + ":" + player.id) contest.winner = "";
+            }
           }
           drawTrip();
         });
@@ -2434,6 +2816,13 @@
       const last = rounds[rounds.length - 1];
       const round = newRound("Round " + (rounds.length + 1), last.format, last.matches.length);
       round.strokeIndex = last.strokeIndex.slice();   // usually the same course; easy to change
+      // Same side games on the same holes, with no winners yet
+      round.contests = last.contests.map(function (c) {
+        const copy = newContest(c.type);
+        copy.name = c.name;
+        copy.hole = c.hole;
+        return copy;
+      });
       rounds.push(round);
       drawTrip();
     });

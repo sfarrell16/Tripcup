@@ -1,0 +1,84 @@
+# TripCup — Project Brief for Claude Code
+
+Claude Code reads this file automatically at the start of every session in this repo.
+Keep it updated as decisions get made.
+
+## What this is
+
+TripCup is a Ryder Cup-style team match tracker for buddy golf trips. The goal is
+"like Golf Genius, but better and much easier to use": a captain sets up two teams
+in minutes, players score from their phones, and everyone sees a live team score.
+
+It's a side project and a possible small business later.
+
+## About me (the builder)
+
+- I'm brand new to coding. I know Excel very well, but not code.
+- I'm building from my phone using Claude Code in the Claude app (cloud sessions),
+  and later in VS Code on a laptop.
+- I want to learn as I go, not just get finished code.
+
+## How to work with me
+
+- Make one small change per request, then stop so I can check it.
+- Explain what you changed and why in plain English. Excel analogies help.
+- Keep the code simple and readable over clever.
+- When something breaks, explain the error before fixing it.
+- Commit and push after each working change with a clear commit message.
+- Don't add frameworks, build tools or paid services unless I ask.
+- Ask before deleting or rewriting large pieces of existing code.
+
+## Tech approach (v1)
+
+- A single `index.html` file: plain HTML, CSS and JavaScript, no frameworks.
+- Mobile-first design. It must look and work great on a phone.
+- Hosted free on GitHub Pages (repo is public).
+- Data saved in the browser (localStorage) for now. Shared/live scoring across
+  phones comes later and will need a small backend.
+
+## Scoring rules (defaults)
+
+- Two teams, each with an editable name.
+- Each match is won by Team A, won by Team B, or halved.
+- Win = 1 point, halve = 0.5 points, loss = 0.
+- Running team totals show at the top of the screen.
+- Show "points needed to win the cup" (e.g., half of total points + 0.5).
+
+## Roadmap
+
+Build in this order. Check items off as they're done.
+
+### Phase 1 — Scoreboard (first project)
+- [ ] Two teams with editable names
+- [ ] List of matches; tap Team A, Team B or Halved
+- [ ] Running total at the top
+- [ ] Turn on GitHub Pages so it opens on my phone
+- [ ] Save scores so they survive a page refresh
+- [ ] Player list, and assign players to each match
+
+### Phase 2 — Trip setup
+- [ ] Rounds/days, each with a format (e.g., four-ball, foursomes/alt shot,
+      scramble, singles)
+- [ ] Captain picks pairings per round
+- [ ] Handicaps entered manually per player; apply strokes in matches
+- [ ] Hole-by-hole match play scoring ("2 up thru 7")
+
+### Phase 3 — Share it with the group
+- [ ] One shared trip that every player's phone sees live
+- [ ] Simple join link or trip code (no complicated accounts)
+- [ ] Leaderboard and match status screen
+- [ ] Trip history / results page
+
+### Later ideas
+- [ ] GHIN handicap lookup (need to confirm whether USGA/GHIN allows API
+      access for an app like this; manual entry until then)
+- [ ] Side games (skins, closest to the pin, long drive)
+- [ ] Course data / scorecards
+- [ ] Trophy, photos, trash talk feed
+
+## Product principles
+
+- Setup in under 5 minutes for the captain.
+- Players should never need instructions.
+- Big tap targets; usable outdoors with one hand.
+- Fewer features done well beats a Golf Genius feature list.

@@ -282,6 +282,96 @@
     .players .side-a select { border-color: #1f4e9c; color: #1f4e9c; }
     .players .side-b select { border-color: #b3261e; color: #b3261e; }
 
+    /* A player dropdown with its "shots" box next to it */
+    .pick-row {
+      display: flex;
+      gap: 4px;
+    }
+
+    .pick-row select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* The small box for how many shots (strokes) a player or pair gets */
+    .shots {
+      width: 46px;
+      flex: none;
+      min-height: 44px;
+      box-sizing: border-box;
+      font-size: 16px;
+      text-align: center;
+      border-radius: 10px;
+      border: 2px solid #c9cfc7;
+      padding: 0 2px;
+    }
+
+    .team-shots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 14px;
+      color: #4a5548;
+    }
+
+    /* "Handicaps: Simmo 12, CP3 8 · Bolding 15" */
+    .hcp-line {
+      text-align: center;
+      font-size: 13px;
+      color: #6b6f69;
+      margin: -4px 0 8px;
+    }
+
+    /* "Hole 6 (SI 4) · Simmo gets a shot" */
+    .shot-hint {
+      text-align: center;
+      font-size: 15px;
+      color: #4a5548;
+      margin-bottom: 10px;
+    }
+
+    /* Stroke index: 18 small boxes, 9 to a row */
+    .stroke-index {
+      margin-top: 10px;
+    }
+
+    .stroke-index summary {
+      font-size: 14px;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
+    .si-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .si-cell {
+      text-align: center;
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .si-cell input {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 40px;
+      font-size: 16px;
+      text-align: center;
+      border-radius: 8px;
+      border: 0;
+      padding: 0;
+    }
+
+    .si-help {
+      font-size: 12px;
+      opacity: 0.8;
+      margin: 6px 0 0;
+    }
+
     /* ---------- Team rosters ---------- */
     #roster {
       margin-top: 20px;
@@ -314,6 +404,13 @@
       display: flex;
       gap: 8px;
       margin-bottom: 8px;
+    }
+
+    .roster-row input.handicap {
+      flex: none;
+      width: 64px;
+      text-align: center;
+      padding: 6px 4px;
     }
 
     .roster-row input {
@@ -410,6 +507,8 @@
     //          So "AAHB" means 4 holes played. Like typing results across a row in Excel.
     //   a, b:  the players picked for each side, as two player IDs (see roster below).
     //          "" means nobody picked yet. Singles only uses the first one.
+    //   shots: how many shots (handicap strokes) the captain gave each player, e.g. { a: [0, 0], b: [3, 1] }.
+    //          In Foursomes and Scramble the pair shares one number: the first one.
     //
     // Example:
     //   [ { name: "Day 1 AM", format: "Four-ball", matches: [ { holes: "AAH", a: ["p1", "p2"], b: ["p7", ""] }, ... ] } ]
@@ -418,14 +517,20 @@
     // Each team's list of players. Every player gets a short ID that never changes,
     // like a row number in a lookup table. Matches store the ID, not the name,
     // so fixing a typo in a name fixes it everywhere.
-    //   { a: [ { id: "p1", name: "Simpson" }, ... ], b: [ ... ] }
+    //   { a: [ { id: "p1", name: "Simpson", handicap: "12" }, ... ], b: [ ... ] }
+    // The handicap is just for reference when the captain decides on shots.
     let roster = { a: [], b: [] };
 
     // Is the "Players" section open? (remembered while the page is open)
     let rosterOpen = false;
 
     function newMatch() {
-      return { holes: "", a: ["", ""], b: ["", ""] };
+      return { holes: "", a: ["", ""], b: ["", ""], shots: { a: [0, 0], b: [0, 0] } };
+    }
+
+    // In Foursomes and Scramble the pair plays one ball, so shots are given to the pair.
+    function pairSharesShots(round) {
+      return round.format === "Foursomes" || round.format === "Scramble";
     }
 
     // How many players a side has in this round's format
@@ -451,13 +556,15 @@
         return p.name.toLowerCase() === name.toLowerCase();
       });
       if (existing) return existing.id;
-      const player = { id: newPlayerId(), name: name };
+      const player = { id: newPlayerId(), name: name, handicap: "" };
       roster[side].push(player);
       return player.id;
     }
 
     function newRound(name, format, numberOfMatches) {
-      const round = { name: name, format: format, matches: [] };
+      // strokeIndex: the course's difficulty ranking for each hole (1 = hardest).
+      // Shots are given on the hardest holes first. Empty until the captain fills it in.
+      const round = { name: name, format: format, strokeIndex: [], matches: [] };
       for (let i = 0; i < numberOfMatches; i++) {
         round.matches.push(newMatch());
       }
@@ -503,6 +610,14 @@
       if (typeof saved.holes === "string") match.holes = saved.holes;
       match.a = cleanPicks("a", saved.a);
       match.b = cleanPicks("b", saved.b);
+      if (saved.shots) {
+        for (const side of ["a", "b"]) {
+          for (let k = 0; k < 2; k++) {
+            const n = Array.isArray(saved.shots[side]) ? Number(saved.shots[side][k]) : 0;
+            match.shots[side][k] = cleanShots(n);
+          }
+        }
+      }
       return match;
     }
 
@@ -528,7 +643,15 @@
       if (!Array.isArray(saved)) return [];
       return saved
         .filter(function (p) { return p && typeof p.id === "string" && typeof p.name === "string"; })
-        .map(function (p) { return { id: p.id, name: p.name }; });
+        .map(function (p) {
+          return { id: p.id, name: p.name, handicap: typeof p.handicap === "string" ? p.handicap : "" };
+        });
+    }
+
+    // Shots must be a whole number from 0 to 54 (three a hole); anything else counts as 0.
+    function cleanShots(n) {
+      if (!Number.isFinite(n)) return 0;
+      return Math.max(0, Math.min(54, Math.round(n)));
     }
 
     // Load whatever was saved last time (if anything) back into the page.
@@ -553,6 +676,11 @@
             const round = newRound("Round", "Four-ball", 0);
             if (typeof savedRound.name === "string") round.name = savedRound.name;
             if (FORMATS.includes(savedRound.format)) round.format = savedRound.format;
+            if (Array.isArray(savedRound.strokeIndex)) {
+              round.strokeIndex = savedRound.strokeIndex.slice(0, HOLES_PER_MATCH).map(function (v) {
+                return typeof v === "string" ? v : "";
+              });
+            }
             if (Array.isArray(savedRound.matches)) round.matches = savedRound.matches.map(cleanMatch);
             if (round.matches.length < MIN_MATCHES) round.matches.push(newMatch());
             return round;
@@ -630,12 +758,103 @@
       return text;
     }
 
+    // ---------- Shots (handicap strokes) ----------
+    // Is the stroke index filled in properly? It needs every number from 1 to 18, once each.
+    function strokeIndexReady(round) {
+      const numbers = [];
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const n = Number(round.strokeIndex[h]);
+        if (!Number.isInteger(n) || n < 1 || n > HOLES_PER_MATCH || numbers.includes(n)) return false;
+        numbers.push(n);
+      }
+      return true;
+    }
+
+    // How many shots someone gets on a hole, given their total shots and the hole's stroke index.
+    // Example: 3 shots means one shot on the holes ranked 1, 2 and 3.
+    //          20 shots means one on every hole, plus a second on holes ranked 1 and 2.
+    function shotsOnHole(totalShots, holeIndex) {
+      const everyHole = Math.floor(totalShots / HOLES_PER_MATCH);
+      const extra = totalShots % HOLES_PER_MATCH;
+      return everyHole + (holeIndex <= extra ? 1 : 0);
+    }
+
+    // Who gets shots in this match, as a list of { name, shots }.
+    function shotReceivers(round, match) {
+      const list = [];
+      for (const side of ["a", "b"]) {
+        const teamName = side === "a" ? nameA() : nameB();
+        if (pairSharesShots(round)) {
+          list.push({ name: teamName, shots: match.shots[side][0] });
+        } else {
+          for (let k = 0; k < playersPerSide(round); k++) {
+            const who = playerName(side, match[side][k]) || (teamName + " player " + (k + 1));
+            list.push({ name: who, shots: match.shots[side][k] });
+          }
+        }
+      }
+      return list.filter(function (r) { return r.shots > 0; });
+    }
+
+    // The line under the match status, e.g. "Hole 6 (SI 4) · Simmo gets a shot"
+    function shotHintText(round, match) {
+      const m = matchInfo(match);
+      if (m.finished) return "";
+      const hole = m.played + 1;
+      const receivers = shotReceivers(round, match);
+      if (receivers.length === 0) return "Hole " + hole + " · no shots in this match";
+      if (!strokeIndexReady(round)) return "Hole " + hole + " · fill in the stroke index to see who gets a shot";
+
+      const holeIndex = Number(round.strokeIndex[hole - 1]);
+      const getting = [];
+      for (const r of receivers) {
+        const n = shotsOnHole(r.shots, holeIndex);
+        if (n === 1) getting.push(r.name + " gets a shot");
+        if (n > 1) getting.push(r.name + " gets " + n + " shots");
+      }
+      const start = "Hole " + hole + " (SI " + holeIndex + ") · ";
+      return start + (getting.length ? getting.join(", ") : "no shots");
+    }
+
+    // The handicaps of the players picked in a match, e.g. "Handicaps: Simmo 12, CP3 8 · Bolding 15".
+    // Shown to help the captain decide on shots. Empty if nobody has a handicap entered.
+    function handicapText(round, match) {
+      const sides = [];
+      let anyHandicap = false;
+      for (const side of ["a", "b"]) {
+        const parts = [];
+        for (let k = 0; k < playersPerSide(round); k++) {
+          const player = roster[side].find(function (p) { return p.id === match[side][k]; });
+          if (!player) continue;
+          if (player.handicap !== "") anyHandicap = true;
+          parts.push((player.name || "Unnamed") + " " + (player.handicap !== "" ? player.handicap : "–"));
+        }
+        if (parts.length) sides.push(parts.join(", "));
+      }
+      return anyHandicap ? "Handicaps: " + sides.join(" · ") : "";
+    }
+
+    // Lines of text on screen that depend on things being typed (shots, names, handicaps).
+    // They get updated while someone types, without redrawing the page
+    // (redrawing would close the phone keyboard).
+    let liveLines = [];
+
+    function refreshShotHints() {
+      for (const line of liveLines) {
+        line.element.textContent = line.text();
+      }
+    }
+
+    // Which rounds have their stroke index boxes open (remembered while the page is open)
+    const openStrokeIndex = new Set();
+
     // ---------- Drawing the page ----------
     // Redraw every round and match from the "rounds" data.
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawTrip() {
       drawRoster();
       roundsBox.innerHTML = "";
+      liveLines = [];
 
       for (let r = 0; r < rounds.length; r++) {
         const round = rounds[r];
@@ -731,6 +950,7 @@
       stepper.appendChild(plus);
       settings.appendChild(stepper);
       header.appendChild(settings);
+      header.appendChild(makeStrokeIndex(round));
 
       // Only offer "Remove round" when there's more than one round
       if (rounds.length > 1) {
@@ -750,6 +970,55 @@
       }
 
       return header;
+    }
+
+    // The stroke index boxes for a round: tap to open, then 18 boxes, 9 to a row.
+    function makeStrokeIndex(round) {
+      const box = document.createElement("details");
+      box.className = "stroke-index";
+      box.open = openStrokeIndex.has(round);
+      box.addEventListener("toggle", function () {
+        if (box.open) openStrokeIndex.add(round);
+        else openStrokeIndex.delete(round);
+      });
+
+      const summary = document.createElement("summary");
+      function updateSummary() {
+        summary.textContent = strokeIndexReady(round) ? "Stroke index ✓" : "Stroke index (not set)";
+      }
+      updateSummary();
+      box.appendChild(summary);
+
+      const grid = document.createElement("div");
+      grid.className = "si-grid";
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const cell = document.createElement("label");
+        cell.className = "si-cell";
+        cell.textContent = h + 1;   // the hole number, above its box
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.maxLength = 2;
+        input.value = round.strokeIndex[h] || "";
+        input.setAttribute("aria-label", "Stroke index for hole " + (h + 1));
+        input.addEventListener("input", function () {
+          round.strokeIndex[h] = input.value.trim();
+          updateSummary();
+          refreshShotHints();
+          saveTrip();
+        });
+        cell.appendChild(input);
+        grid.appendChild(cell);
+      }
+      box.appendChild(grid);
+
+      const help = document.createElement("p");
+      help.className = "si-help";
+      help.textContent = "From the scorecard's \"Handicap\" or \"SI\" row: 1 is the hardest hole, 18 the easiest.";
+      box.appendChild(help);
+
+      return box;
     }
 
     // One match card: players, status, hole buttons and undo.
@@ -775,11 +1044,34 @@
         const column = document.createElement("div");
         column.className = "side side-" + side;
         for (let slot = 0; slot < playersPerSide(round); slot++) {
-          column.appendChild(makePlayerPicker(round, match, side, slot));
+          if (pairSharesShots(round)) {
+            column.appendChild(makePlayerPicker(round, match, side, slot));
+          } else {
+            // Each player has their own shots box next to their name
+            const row = document.createElement("div");
+            row.className = "pick-row";
+            row.appendChild(makePlayerPicker(round, match, side, slot));
+            row.appendChild(makeShotsBox(round, match, side, slot));
+            column.appendChild(row);
+          }
+        }
+        if (pairSharesShots(round)) {
+          // The pair shares one shots box
+          const pairRow = document.createElement("label");
+          pairRow.className = "team-shots";
+          pairRow.textContent = "Shots";
+          pairRow.appendChild(makeShotsBox(round, match, side, 0));
+          column.appendChild(pairRow);
         }
         playerBoxes.appendChild(column);
       }
       card.appendChild(playerBoxes);
+
+      const handicaps = document.createElement("div");
+      handicaps.className = "hcp-line";
+      handicaps.textContent = handicapText(round, match);
+      liveLines.push({ element: handicaps, text: function () { return handicapText(round, match); } });
+      card.appendChild(handicaps);
 
       const status = document.createElement("div");
       status.className = "match-status";
@@ -787,6 +1079,15 @@
       if (m.lead < 0) status.classList.add("leading-b");
       status.textContent = statusText(match);
       card.appendChild(status);
+
+      // Which hole is next, and who gets a shot on it
+      if (!m.finished) {
+        const hint = document.createElement("div");
+        hint.className = "shot-hint";
+        hint.textContent = shotHintText(round, match);
+        liveLines.push({ element: hint, text: function () { return shotHintText(round, match); } });
+        card.appendChild(hint);
+      }
 
       // Only show the hole buttons while the match is still being played
       if (!m.finished) {
@@ -850,7 +1151,32 @@
       return picker;
     }
 
+    // The small box for how many shots a player (or pair) gets in this match.
+    function makeShotsBox(round, match, side, slot) {
+      const box = document.createElement("input");
+      box.type = "text";
+      box.inputMode = "numeric";
+      box.className = "shots";
+      box.maxLength = 2;
+      box.placeholder = "0";
+      box.value = match.shots[side][slot] || "";
+      box.setAttribute("aria-label", "Shots");
+      box.addEventListener("input", function () {
+        match.shots[side][slot] = cleanShots(Number(box.value || 0));
+        refreshShotHints();   // update the hint without redrawing (keeps the keyboard open)
+        saveTrip();
+      });
+      return box;
+    }
+
     // ---------- Team rosters ----------
+    // Update a player's name in every match dropdown, without redrawing the page
+    function refreshPickerLabels(player) {
+      document.querySelectorAll("option[data-player-id='" + player.id + "']").forEach(function (option) {
+        option.textContent = player.name || "Unnamed player";
+      });
+    }
+
     // The "Players" section: a list of names for each team, with add and remove.
     function drawRoster() {
       rosterBox.innerHTML = "";
@@ -893,12 +1219,27 @@
           player.name = nameBox.value;
           // Update this name in every match dropdown, without redrawing the page
           // (redrawing would close the phone keyboard)
-          document.querySelectorAll("option[data-player-id='" + player.id + "']").forEach(function (option) {
-            option.textContent = player.name || "Unnamed player";
-          });
+          refreshPickerLabels(player);
+          refreshShotHints();
           saveTrip();
         });
         row.appendChild(nameBox);
+
+        // Handicap, just for reference when deciding shots
+        const handicapBox = document.createElement("input");
+        handicapBox.type = "text";
+        handicapBox.inputMode = "decimal";
+        handicapBox.className = "handicap";
+        handicapBox.value = player.handicap;
+        handicapBox.placeholder = "Hcp";
+        handicapBox.maxLength = 5;
+        handicapBox.setAttribute("aria-label", "Handicap for " + (player.name || "player"));
+        handicapBox.addEventListener("input", function () {
+          player.handicap = handicapBox.value.trim();
+          refreshShotHints();   // updates the "Handicaps: ..." line on each match
+          saveTrip();
+        });
+        row.appendChild(handicapBox);
 
         const remove = document.createElement("button");
         remove.textContent = "×";
@@ -930,7 +1271,7 @@
       add.className = "add-player";
       add.textContent = "+ Add player";
       add.addEventListener("click", function () {
-        const player = { id: newPlayerId(), name: "" };
+        const player = { id: newPlayerId(), name: "", handicap: "" };
         roster[side].push(player);
         drawTrip();
         // Put the cursor straight into the new name box
@@ -1010,10 +1351,12 @@
     teamAInput.addEventListener("input", drawTrip);
     teamBInput.addEventListener("input", drawTrip);
 
-    // Add a round: copies the last round's format and number of matches
+    // Add a round: copies the last round's format, number of matches and stroke index
     document.getElementById("add-round").addEventListener("click", function () {
       const last = rounds[rounds.length - 1];
-      rounds.push(newRound("Round " + (rounds.length + 1), last.format, last.matches.length));
+      const round = newRound("Round " + (rounds.length + 1), last.format, last.matches.length);
+      round.strokeIndex = last.strokeIndex.slice();   // usually the same course; easy to change
+      rounds.push(round);
       drawTrip();
     });
 

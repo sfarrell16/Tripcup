@@ -60,7 +60,7 @@ Build in this order. Check items off as they're done.
 - [x] Rounds/days, each with a format (e.g., four-ball, foursomes/alt shot,
       scramble, singles) — set up on screen; all formats scored as match play
 - [x] Captain picks pairings per round (team rosters + player dropdowns on each match)
-- [ ] Handicaps entered manually per player; apply strokes in matches
+- [x] Handicaps entered manually per player; apply strokes in matches (captain types each match's shots; roster handicaps are for reference; stroke index per round)
 - [x] Hole-by-hole match play scoring ("2 up thru 7") — done early, before Phase 1 saving
 
 ### Phase 3 — Share it with the group

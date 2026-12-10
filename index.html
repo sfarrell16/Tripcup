@@ -37,6 +37,26 @@
       font-size: 32px;
     }
 
+    /* The trip name is a text box made to look like the heading */
+    #trip-name {
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      font: inherit;
+      color: inherit;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      padding: 2px 8px;
+    }
+
+    /* Edit view: it looks like a box you can type in */
+    body.editing #trip-name { background: var(--field); }
+    body.editing #trip-name:focus { outline: none; border-color: var(--accent); background: white; }
+
+    /* Scoring view: a blank name shows "TripCup" in normal heading colour */
+    body.playing #trip-name::placeholder { color: inherit; opacity: 1; }
+
     /* ---------- The two team cards, side by side ---------- */
     .teams {
       display: flex;
@@ -1035,7 +1055,7 @@
 </head>
 
 <body>
-  <h1>TripCup</h1>
+  <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"></h1>
 
   <div class="teams">
     <div class="team team-a">
@@ -1083,6 +1103,7 @@
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
         <li>Tap <span class="btn-name">✏️ Edit trip setup</span>.</li>
+        <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
         <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Handicaps are optional, just for reference.</li>
@@ -1237,6 +1258,14 @@
       return match.holes !== "" || match.a.some(Boolean) || match.b.some(Boolean);
     }
 
+    const tripNameInput = document.getElementById("trip-name");
+
+    // Name the browser tab after the trip, and shrink the heading for long names so it fits
+    function showTripName() {
+      const name = tripNameInput.value.trim();
+      document.title = name || "TripCup";
+      tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "24px" : "";
+    }
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
     const pointsToWinInput = document.getElementById("points-to-win");
@@ -1252,6 +1281,7 @@
     // Save the team names and all the rounds.
     function saveTrip() {
       const trip = {
+        tripName: tripNameInput.value,
         teamA: teamAInput.value,
         teamB: teamBInput.value,
         pointsToWin: pointsToWinInput.value,
@@ -1323,6 +1353,7 @@
 
       try {
         const trip = JSON.parse(saved);
+        if (typeof trip.tripName === "string") tripNameInput.value = trip.tripName;
         if (typeof trip.teamA === "string") teamAInput.value = trip.teamA;
         if (typeof trip.teamB === "string") teamBInput.value = trip.teamB;
         if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
@@ -1610,6 +1641,9 @@
         editing ? "✓ Done — back to scoring" : "✏️ Edit trip setup";
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
+      tripNameInput.readOnly = !editing;
+      tripNameInput.placeholder = editing ? "Trip name, e.g. Myrtle Beach 2027" : "TripCup";
+      showTripName();
 
       applyColours(document.documentElement, teamColours.a, teamColours.b);
       drawSwatches("a");
@@ -3018,7 +3052,8 @@
     // Finish trip: save a snapshot to history, then offer to start the next trip
     document.getElementById("finish-trip").addEventListener("click", function () {
       const year = new Date().getFullYear();
-      const name = prompt("Name this trip for the history page:", nameA() + " v " + nameB() + " " + year);
+      const suggested = tripNameInput.value.trim() || nameA() + " v " + nameB() + " " + year;
+      const name = prompt("Name this trip for the history page:", suggested);
       if (name === null) return;   // tapped Cancel
       const history = loadHistory();
       const snapshot = snapshotTrip(name.trim() || "Trip " + year);
@@ -3026,9 +3061,10 @@
       saveHistory(history);
 
       if (confirm("Saved to history! Start a new trip now?\n\n" +
-          "This keeps the team names and players, and clears the rounds, scores and points target.")) {
+          "This keeps the team names and players, and clears the trip name, rounds, scores and points target.")) {
         rounds = startingRounds();
         pointsToWinInput.value = "";
+        tripNameInput.value = "";
       }
       // Show the history page with the new trip opened up
       openHistory.add(snapshot.id);
@@ -3055,6 +3091,11 @@
 
     // When a team name changes, redraw so the buttons show the new name
     teamAInput.addEventListener("input", drawTrip);
+    // Trip name: just save and rename the tab; no redraw, so the keyboard stays open
+    tripNameInput.addEventListener("input", function () {
+      showTripName();
+      saveTrip();
+    });
     teamBInput.addEventListener("input", drawTrip);
 
     // Add a round: copies the last round's format, number of matches and stroke index
@@ -3076,10 +3117,11 @@
 
     // Start over: wipe all rounds, scores, players and team names, after checking first
     document.getElementById("start-over").addEventListener("click", function () {
-      if (!confirm("Clear all rounds, scores, players, team names and the points target? This can't be undone.")) return;
+      if (!confirm("Clear the trip name, all rounds, scores, players, team names and the points target? This can't be undone.")) return;
       rounds = startingRounds();
       roster = { a: [], b: [] };
       rosterOpen = true;
+      tripNameInput.value = "";
       teamAInput.value = "Team A";
       teamBInput.value = "Team B";
       pointsToWinInput.value = "";

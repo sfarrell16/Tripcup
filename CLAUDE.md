@@ -49,7 +49,7 @@ It's a side project and a possible small business later.
 Build in this order. Check items off as they're done.
 
 ### Phase 1 — Scoreboard (first project)
-- [ ] Two teams with editable names
+- [x] Two teams with editable names
 - [ ] List of matches; tap Team A, Team B or Halved
 - [ ] Running total at the top
 - [ ] Turn on GitHub Pages so it opens on my phone

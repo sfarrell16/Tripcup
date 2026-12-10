@@ -517,10 +517,29 @@
     .match-status.leading-a { color: var(--team-a); }
     .match-status.leading-b { color: var(--team-b); }
 
-    /* A finished match gets a light tint of the winner's colour */
-    .match.won-a     { background: var(--team-a-light); }
-    .match.won-b     { background: var(--team-b-light); }
-    .match.finished  { background: #ecedeb; }
+    /* A finished match gets a light tint of the winner's colour,
+       plus a thick stripe of that colour down the winner's side:
+       left edge for Team A, right edge for Team B.
+       (An "inset" shadow paints a stripe inside the card's edge without changing its size.) */
+    .match.won-a {
+      background: var(--team-a-light);
+      box-shadow: inset 10px 0 0 var(--team-a), 0 1px 3px rgba(0, 0, 0, 0.1);
+      padding-left: 22px;
+    }
+
+    .match.won-b {
+      background: var(--team-b-light);
+      box-shadow: inset -10px 0 0 var(--team-b), 0 1px 3px rgba(0, 0, 0, 0.1);
+      padding-right: 22px;
+    }
+
+    /* Halved: a thinner stripe of each team's colour, one on each side */
+    .match.finished {
+      background: #ecedeb;
+      box-shadow: inset 6px 0 0 var(--team-a), inset -6px 0 0 var(--team-b), 0 1px 3px rgba(0, 0, 0, 0.1);
+      padding-left: 18px;
+      padding-right: 18px;
+    }
 
     /* Player pickers on each match: Team A's on the left, Team B's on the right */
     .players {

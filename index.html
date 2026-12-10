@@ -64,6 +64,51 @@
       outline: none;
       border-color: white;
     }
+
+    /* ---------- The matches list ---------- */
+    h2 {
+      margin: 28px 0 12px;
+      font-size: 20px;
+    }
+
+    .match {
+      background: white;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .match-title {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    /* The three result buttons sit in a row */
+    .result-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .result-buttons button {
+      flex: 1;
+      min-height: 52px;          /* big enough to tap with a thumb */
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 2px solid #c9cfc7;
+      background: white;
+      color: #1d2a1f;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 6px;
+    }
+
+    /* When a button is the chosen result, fill it with that team's colour */
+    .result-buttons button.picked-a      { background: #1f4e9c; border-color: #1f4e9c; color: white; }
+    .result-buttons button.picked-b      { background: #b3261e; border-color: #b3261e; color: white; }
+    .result-buttons button.picked-halved { background: #6b6f69; border-color: #6b6f69; color: white; }
   </style>
 </head>
 
@@ -81,5 +126,79 @@
       <input id="team-b-name" type="text" value="Team B" maxlength="20">
     </div>
   </div>
+
+  <h2>Matches</h2>
+  <!-- The match cards get added in here by the JavaScript below -->
+  <div id="matches"></div>
+
+  <script>
+    // How many matches to show. Change this number to show more or fewer.
+    const NUMBER_OF_MATCHES = 6;
+
+    // The result of each match: "a", "b", "halved", or "" (not played yet).
+    // Like a column in Excel with one row per match.
+    const results = [];
+    for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
+      results.push("");
+    }
+
+    const teamAInput = document.getElementById("team-a-name");
+    const teamBInput = document.getElementById("team-b-name");
+    const matchesBox = document.getElementById("matches");
+
+    // Redraw the whole matches list from the "results" list.
+    // Think of it like Excel recalculating: the data changes, then the screen catches up.
+    function drawMatches() {
+      matchesBox.innerHTML = "";
+
+      for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
+        const card = document.createElement("div");
+        card.className = "match";
+
+        const title = document.createElement("div");
+        title.className = "match-title";
+        title.textContent = "Match " + (i + 1);
+        card.appendChild(title);
+
+        const buttons = document.createElement("div");
+        buttons.className = "result-buttons";
+        buttons.appendChild(makeButton(i, "a", teamAInput.value || "Team A"));
+        buttons.appendChild(makeButton(i, "halved", "Halved"));
+        buttons.appendChild(makeButton(i, "b", teamBInput.value || "Team B"));
+        card.appendChild(buttons);
+
+        matchesBox.appendChild(card);
+      }
+    }
+
+    // Build one result button for match number "i".
+    function makeButton(i, choice, label) {
+      const button = document.createElement("button");
+      button.textContent = label;
+
+      // Colour the button if it's the chosen result for this match
+      if (results[i] === choice) {
+        button.classList.add("picked-" + choice);
+      }
+
+      button.addEventListener("click", function () {
+        // Tapping the chosen result again clears it, so mistakes are easy to undo
+        if (results[i] === choice) {
+          results[i] = "";
+        } else {
+          results[i] = choice;
+        }
+        drawMatches();
+      });
+
+      return button;
+    }
+
+    // When a team name changes, redraw so the buttons show the new name
+    teamAInput.addEventListener("input", drawMatches);
+    teamBInput.addEventListener("input", drawMatches);
+
+    drawMatches();
+  </script>
 </body>
 </html>

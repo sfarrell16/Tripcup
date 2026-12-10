@@ -50,7 +50,7 @@ Build in this order. Check items off as they're done.
 
 ### Phase 1 — Scoreboard (first project)
 - [x] Two teams with editable names
-- [ ] List of matches; tap Team A, Team B or Halved
+- [x] List of matches; tap Team A, Team B or Halved
 - [ ] Running total at the top
 - [ ] Turn on GitHub Pages so it opens on my phone
 - [ ] Save scores so they survive a page refresh

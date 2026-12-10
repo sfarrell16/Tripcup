@@ -399,9 +399,21 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
+    /* "Match 1" on the left, the "Hole 6" label on the right */
     .match-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font-weight: bold;
       margin-bottom: 10px;
+    }
+
+    .hole-label {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #1d2a1f;
+      color: white;
+      font-size: 15px;
     }
 
     /* The three result buttons sit in a row */
@@ -531,13 +543,16 @@
       margin: -4px 0 8px;
     }
 
-    /* "Hole 6 (SI 4) · Simmo gets a shot" */
+    /* "SI 4 · Simmo gets a shot" */
     .shot-hint {
       text-align: center;
       font-size: 15px;
       color: #4a5548;
       margin-bottom: 10px;
     }
+
+    /* No shots in the match: hide the empty line */
+    .shot-hint:empty { display: none; }
 
     /* Stroke index: 18 small boxes, 9 to a row */
     .stroke-index {
@@ -1021,14 +1036,15 @@
       return list.filter(function (r) { return r.shots > 0; });
     }
 
-    // The line under the match status, e.g. "Hole 6 (SI 4) · Simmo gets a shot"
+    // The line under the match status, e.g. "SI 4 · Simmo gets a shot"
+    // (The hole number itself is shown in the "Hole 6" label at the top of the card.)
     function shotHintText(round, match) {
       const m = matchInfo(match);
       if (m.finished) return "";
       const hole = m.played + 1;
       const receivers = shotReceivers(round, match);
-      if (receivers.length === 0) return "Hole " + hole + " · no shots in this match";
-      if (!strokeIndexReady(round)) return "Hole " + hole + " · fill in the stroke index to see who gets a shot";
+      if (receivers.length === 0) return "";   // nobody gets shots: no line at all
+      if (!strokeIndexReady(round)) return "Fill in the stroke index to see who gets a shot";
 
       const holeIndex = Number(round.strokeIndex[hole - 1]);
       const getting = [];
@@ -1037,8 +1053,8 @@
         if (n === 1) getting.push(r.name + " gets a shot");
         if (n > 1) getting.push(r.name + " gets " + n + " shots");
       }
-      const start = "Hole " + hole + " (SI " + holeIndex + ") · ";
-      return start + (getting.length ? getting.join(", ") : "no shots");
+      const start = "SI " + holeIndex + " · ";
+      return start + (getting.length ? getting.join(", ") : "no shots on this hole");
     }
 
     // The handicaps of the players picked in a match, e.g. "Handicaps: Simmo 12, CP3 8 · Bolding 15".
@@ -1469,6 +1485,13 @@
       const title = document.createElement("div");
       title.className = "match-title";
       title.textContent = "Match " + (i + 1);
+      // While the match is going, show which hole is being scored next
+      if (!m.finished) {
+        const holeLabel = document.createElement("span");
+        holeLabel.className = "hole-label";
+        holeLabel.textContent = "Hole " + (m.played + 1);
+        title.appendChild(holeLabel);
+      }
       card.appendChild(title);
 
       if (editing) {

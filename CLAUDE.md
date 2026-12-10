@@ -68,7 +68,7 @@ Build in this order. Check items off as they're done.
 ### Phase 3 — Share it with the group
 - [ ] One shared trip that every player's phone sees live
 - [ ] Simple join link or trip code (no complicated accounts)
-- [x] Leaderboard and match status screen (built early; shows this phone's data until sharing is set up)
+- [x] Leaderboard and match status screen (built early; shows this phone's data until sharing is set up; includes player Won-Lost-Halved records)
 - [x] Trip history / results page (saved on each phone; Finish trip & save to history)
 
 ### Later ideas

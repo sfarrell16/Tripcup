@@ -1017,6 +1017,16 @@
     }
 
     .side-line b { background: none; }
+
+    /* Player records: the small grey key under the heading, and the record on the right */
+    .records-key {
+      margin: -4px 0 8px;
+      font-size: 13px;
+      color: #6b6f69;
+    }
+
+    .side-line .record { color: #4a5548; white-space: nowrap; }
+    .side-line .record b { color: #1d2a1f; }
     .side-line b.team-a { color: var(--team-a); }
     .side-line b.team-b { color: var(--team-b); }
 
@@ -1134,6 +1144,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
+        <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
     </section>
 
@@ -2196,7 +2207,83 @@
         roundsBox.appendChild(section);
       }
 
+      drawPlayerRecords();
       drawSideResults();
+    }
+
+    // ---------- Player records ----------
+    // Each player's won-lost-halved record from finished matches, like the Ryder Cup's "3-1-0".
+    // Every player in a pair gets the result, so a four-ball win counts as a win for both.
+    // Works like a COUNTIFS over every finished match, once per player.
+    function playerRecords() {
+      const records = {};   // "a:p1" -> { won, lost, halved, points }
+      for (const side of ["a", "b"]) {
+        for (const player of roster[side]) {
+          records[side + ":" + player.id] = { won: 0, lost: 0, halved: 0, points: 0 };
+        }
+      }
+      for (const round of rounds) {
+        for (const match of round.matches) {
+          const m = matchInfo(match);
+          if (!m.finished) continue;
+          for (const side of ["a", "b"]) {
+            for (let k = 0; k < playersPerSide(round); k++) {
+              const record = records[side + ":" + match[side][k]];
+              if (!record) continue;   // no player picked in this spot
+              if (m.result === "halved") { record.halved++; record.points += 0.5; }
+              else if (m.result === side) { record.won++; record.points += 1; }
+              else record.lost++;
+            }
+          }
+        }
+      }
+      return records;
+    }
+
+    function drawPlayerRecords() {
+      if (roster.a.length + roster.b.length === 0) return;
+      const records = playerRecords();
+
+      const section = document.createElement("div");
+      section.className = "side-results";
+      const heading = document.createElement("h3");
+      heading.textContent = "Player records";
+      section.appendChild(heading);
+      const key = document.createElement("div");
+      key.className = "records-key";
+      key.textContent = "Won-Lost-Halved, from finished matches";
+      section.appendChild(key);
+
+      for (const side of ["a", "b"]) {
+        // Most points first; if level, fewer matches played first
+        const players = roster[side].slice().sort(function (x, y) {
+          const rx = records[side + ":" + x.id], ry = records[side + ":" + y.id];
+          const playedX = rx.won + rx.lost + rx.halved, playedY = ry.won + ry.lost + ry.halved;
+          return ry.points - rx.points || playedX - playedY;
+        });
+        for (const player of players) {
+          const r = records[side + ":" + player.id];
+          const line = document.createElement("div");
+          line.className = "side-line";
+          const who = document.createElement("b");
+          who.className = "team-" + side;
+          who.textContent = player.name || "Unnamed player";
+          const record = document.createElement("span");
+          record.className = "record";
+          if (r.won + r.lost + r.halved === 0) {
+            record.textContent = "No matches yet";
+          } else {
+            record.textContent = r.won + "-" + r.lost + "-" + r.halved + " · ";
+            const pts = document.createElement("b");
+            pts.textContent = formatPoints(r.points) + (r.points <= 1 ? " pt" : " pts");
+            record.appendChild(pts);
+          }
+          line.appendChild(who);
+          line.appendChild(record);
+          section.appendChild(line);
+        }
+      }
+      roundsBox.appendChild(section);
     }
 
     // One leaderboard row. Tapping it jumps to that match's card to score it.

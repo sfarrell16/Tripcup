@@ -52,7 +52,7 @@ Build in this order. Check items off as they're done.
 - [x] Two teams with editable names
 - [x] List of matches; tap Team A, Team B or Halved
 - [x] Running total at the top
-- [ ] Turn on GitHub Pages so it opens on my phone
+- [x] Turn on GitHub Pages so it opens on my phone (https://sfarrell16.github.io/Tripcup/)
 - [ ] Save scores so they survive a page refresh
 - [ ] Player list, and assign players to each match
 
@@ -61,7 +61,7 @@ Build in this order. Check items off as they're done.
       scramble, singles)
 - [ ] Captain picks pairings per round
 - [ ] Handicaps entered manually per player; apply strokes in matches
-- [ ] Hole-by-hole match play scoring ("2 up thru 7")
+- [x] Hole-by-hole match play scoring ("2 up thru 7") — done early, before Phase 1 saving
 
 ### Phase 3 — Share it with the group
 - [ ] One shared trip that every player's phone sees live

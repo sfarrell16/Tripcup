@@ -127,10 +127,42 @@
       padding: 0 6px;
     }
 
-    /* When a button is the chosen result, fill it with that team's colour */
-    .result-buttons button.picked-a      { background: #1f4e9c; border-color: #1f4e9c; color: white; }
-    .result-buttons button.picked-b      { background: #b3261e; border-color: #b3261e; color: white; }
-    .result-buttons button.picked-halved { background: #6b6f69; border-color: #6b6f69; color: white; }
+    /* Hole buttons are filled with each team's colour */
+    .result-buttons button.hole-a      { background: #1f4e9c; border-color: #1f4e9c; color: white; }
+    .result-buttons button.hole-b      { background: #b3261e; border-color: #b3261e; color: white; }
+    .result-buttons button.hole-halved { background: #6b6f69; border-color: #6b6f69; color: white; }
+
+    /* The Undo button: smaller and plain, so it isn't tapped by accident */
+    .undo {
+      display: block;
+      margin: 8px auto 0;
+      min-height: 40px;
+      padding: 0 20px;
+      font-size: 14px;
+      border-radius: 10px;
+      border: 2px solid #c9cfc7;
+      background: white;
+      color: #4a5548;
+    }
+
+    .undo:disabled { opacity: 0.4; }
+
+    /* The match status line: "Eagles 2 UP thru 5" */
+    .match-status {
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #4a5548;
+    }
+
+    .match-status.leading-a { color: #1f4e9c; }
+    .match-status.leading-b { color: #b3261e; }
+
+    /* A finished match gets a light tint of the winner's colour */
+    .match.won-a     { background: #e3ebf8; }
+    .match.won-b     { background: #f8e4e2; }
+    .match.finished  { background: #ecedeb; }
   </style>
 </head>
 
@@ -161,37 +193,115 @@
     // How many matches to show. Change this number to show more or fewer.
     const NUMBER_OF_MATCHES = 6;
 
-    // The result of each match: "a", "b", "halved", or "" (not played yet).
-    // Like a column in Excel with one row per match.
-    const results = [];
+    // How many holes in a match.
+    const HOLES_PER_MATCH = 18;
+
+    // Each match's holes, stored as a string of letters, one letter per hole:
+    //   "A" = Team A won the hole, "B" = Team B won it, "H" = halved.
+    // So "AAHB" means 4 holes played. Like typing results across a row in Excel.
+    const holes = [];
     for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-      results.push("");
+      holes.push("");
     }
 
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
     const matchesBox = document.getElementById("matches");
 
-    // Redraw the whole matches list from the "results" list.
+    function nameA() { return teamAInput.value || "Team A"; }
+    function nameB() { return teamBInput.value || "Team B"; }
+
+    // Work out everything about one match from its string of holes.
+    // lead is positive when Team A is ahead, negative when Team B is ahead.
+    function matchInfo(i) {
+      let lead = 0;
+      for (const letter of holes[i]) {
+        if (letter === "A") lead = lead + 1;
+        if (letter === "B") lead = lead - 1;
+      }
+      const played = holes[i].length;
+      const left = HOLES_PER_MATCH - played;
+
+      // The match is over when one team is ahead by more holes than are left,
+      // or when every hole has been played.
+      const finished = Math.abs(lead) > left || left === 0;
+
+      let result = "";            // "a", "b", "halved", or "" if still going
+      if (finished) {
+        if (lead > 0) result = "a";
+        else if (lead < 0) result = "b";
+        else result = "halved";
+      }
+
+      return { lead: lead, played: played, left: left, finished: finished, result: result };
+    }
+
+    // The words shown on each match, e.g. "Eagles 2 UP thru 5" or "Team A wins 3 & 2".
+    function statusText(i) {
+      const m = matchInfo(i);
+      const leader = m.lead > 0 ? nameA() : nameB();
+      const margin = Math.abs(m.lead);
+
+      if (m.finished) {
+        if (m.result === "halved") return "Match halved";
+        if (m.left === 0) return leader + " wins " + margin + " UP";
+        return leader + " wins " + margin + " & " + m.left;
+      }
+      if (m.played === 0) return "Not started";
+      if (m.lead === 0) return "All square thru " + m.played;
+
+      let text = leader + " " + margin + " UP thru " + m.played;
+      // Dormie: ahead by exactly as many holes as are left, so they can't lose
+      if (margin === m.left) text = text + " (dormie)";
+      return text;
+    }
+
+    // Redraw the whole matches list from the "holes" list.
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawMatches() {
       matchesBox.innerHTML = "";
 
       for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
+        const m = matchInfo(i);
+
         const card = document.createElement("div");
         card.className = "match";
+        if (m.result === "a") card.classList.add("won-a");
+        if (m.result === "b") card.classList.add("won-b");
+        if (m.result === "halved") card.classList.add("finished");
 
         const title = document.createElement("div");
         title.className = "match-title";
         title.textContent = "Match " + (i + 1);
         card.appendChild(title);
 
-        const buttons = document.createElement("div");
-        buttons.className = "result-buttons";
-        buttons.appendChild(makeButton(i, "a", teamAInput.value || "Team A"));
-        buttons.appendChild(makeButton(i, "halved", "Halved"));
-        buttons.appendChild(makeButton(i, "b", teamBInput.value || "Team B"));
-        card.appendChild(buttons);
+        const status = document.createElement("div");
+        status.className = "match-status";
+        if (m.lead > 0) status.classList.add("leading-a");
+        if (m.lead < 0) status.classList.add("leading-b");
+        status.textContent = statusText(i);
+        card.appendChild(status);
+
+        // Only show the hole buttons while the match is still being played
+        if (!m.finished) {
+          const buttons = document.createElement("div");
+          buttons.className = "result-buttons";
+          buttons.appendChild(makeHoleButton(i, "A", nameA(), "hole-a"));
+          buttons.appendChild(makeHoleButton(i, "H", "Halved", "hole-halved"));
+          buttons.appendChild(makeHoleButton(i, "B", nameB(), "hole-b"));
+          card.appendChild(buttons);
+        }
+
+        // Undo takes back the last hole (and re-opens a finished match)
+        const undo = document.createElement("button");
+        undo.className = "undo";
+        undo.textContent = "Undo last hole";
+        undo.disabled = m.played === 0;
+        undo.addEventListener("click", function () {
+          holes[i] = holes[i].slice(0, -1);   // drop the last letter
+          drawMatches();
+        });
+        card.appendChild(undo);
 
         matchesBox.appendChild(card);
       }
@@ -199,18 +309,32 @@
       drawTotals();
     }
 
+    // Build one hole button: tapping it adds a letter for the next hole.
+    function makeHoleButton(i, letter, label, colourClass) {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.className = colourClass;
+      button.addEventListener("click", function () {
+        holes[i] = holes[i] + letter;
+        drawMatches();
+      });
+      return button;
+    }
+
     // Add up the points and show them at the top.
     // Like a SUMIF in Excel: win = 1 point, halved = ½ point to each team.
+    // Only finished matches count.
     function drawTotals() {
       let pointsA = 0;
       let pointsB = 0;
 
       for (let i = 0; i < NUMBER_OF_MATCHES; i++) {
-        if (results[i] === "a") {
+        const result = matchInfo(i).result;
+        if (result === "a") {
           pointsA = pointsA + 1;
-        } else if (results[i] === "b") {
+        } else if (result === "b") {
           pointsB = pointsB + 1;
-        } else if (results[i] === "halved") {
+        } else if (result === "halved") {
           pointsA = pointsA + 0.5;
           pointsB = pointsB + 0.5;
         }
@@ -221,15 +345,13 @@
 
       // To win the cup you need more than half the points: half of the total + ½
       const pointsToWin = NUMBER_OF_MATCHES / 2 + 0.5;
-      const nameA = teamAInput.value || "Team A";
-      const nameB = teamBInput.value || "Team B";
       const status = document.getElementById("cup-status");
 
       if (pointsA >= pointsToWin) {
-        status.textContent = "🏆 " + nameA + " win the cup!";
+        status.textContent = "🏆 " + nameA() + " win the cup!";
         status.className = "winner";
       } else if (pointsB >= pointsToWin) {
-        status.textContent = "🏆 " + nameB + " win the cup!";
+        status.textContent = "🏆 " + nameB() + " win the cup!";
         status.className = "winner";
       } else {
         status.textContent = formatPoints(pointsToWin) + " points needed to win the cup";
@@ -244,29 +366,6 @@
         return (whole === 0 ? "" : whole) + "½";
       }
       return String(points);
-    }
-
-    // Build one result button for match number "i".
-    function makeButton(i, choice, label) {
-      const button = document.createElement("button");
-      button.textContent = label;
-
-      // Colour the button if it's the chosen result for this match
-      if (results[i] === choice) {
-        button.classList.add("picked-" + choice);
-      }
-
-      button.addEventListener("click", function () {
-        // Tapping the chosen result again clears it, so mistakes are easy to undo
-        if (results[i] === choice) {
-          results[i] = "";
-        } else {
-          results[i] = choice;
-        }
-        drawMatches();
-      });
-
-      return button;
     }
 
     // When a team name changes, redraw so the buttons show the new name

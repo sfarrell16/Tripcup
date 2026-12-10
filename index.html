@@ -7,6 +7,16 @@
   <title>TripCup</title>
 
   <style>
+    /* ---------- Team colours ---------- */
+    /* Every team-coloured thing on the page uses these four "named cells".
+       The JavaScript changes them when the captain picks new colours. */
+    :root {
+      --team-a: #1f4e9c;         /* Team A's colour (navy to start) */
+      --team-a-light: #e3ebf8;   /* a pale version, for finished-match backgrounds */
+      --team-b: #b3261e;         /* Team B's colour (red to start) */
+      --team-b-light: #f8e4e2;
+    }
+
     /* ---------- Page basics ---------- */
     body {
       margin: 0;
@@ -36,8 +46,8 @@
       text-align: center;
     }
 
-    .team-a { background: #1f4e9c; }   /* blue */
-    .team-b { background: #b3261e; }   /* red  */
+    .team-a { background: var(--team-a); }
+    .team-b { background: var(--team-b); }
 
     .team label {
       display: block;
@@ -141,6 +151,36 @@
       display: none;
     }
 
+    /* The row of colour dots under each team name (edit view only) */
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .swatches button {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.6);
+    }
+
+    /* The team's current colour gets a thick white ring */
+    .swatches button.chosen {
+      border: 4px solid white;
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+    }
+
+    /* The other team's colour can't be picked */
+    .swatches button:disabled {
+      opacity: 0.25;
+    }
+
+    body.playing .swatches { display: none; }
+
     /* Scoring view: team names look like titles, not boxes to type in */
     body.playing .team input {
       background: none;
@@ -233,12 +273,12 @@
       font-weight: bold;
     }
 
-    .board-row .cell-a { color: #1f4e9c; }
-    .board-row .cell-b { color: #b3261e; justify-content: flex-end; text-align: right; }
+    .board-row .cell-a { color: var(--team-a); }
+    .board-row .cell-b { color: var(--team-b); justify-content: flex-end; text-align: right; }
 
     /* The leading (or winning) side's cell fills with its team colour */
-    .board-row .cell-a.ahead { background: #1f4e9c; color: white; }
-    .board-row .cell-b.ahead { background: #b3261e; color: white; }
+    .board-row .cell-a.ahead { background: var(--team-a); color: white; }
+    .board-row .cell-b.ahead { background: var(--team-b); color: white; }
 
     .board-row .cell-status {
       justify-content: center;
@@ -293,8 +333,8 @@
       font-size: 15px;
     }
 
-    .player-names .names-a { flex: 1; color: #1f4e9c; text-align: left; }
-    .player-names .names-b { flex: 1; color: #b3261e; text-align: right; }
+    .player-names .names-a { flex: 1; color: var(--team-a); text-align: left; }
+    .player-names .names-b { flex: 1; color: var(--team-b); text-align: right; }
     .player-names .vs { color: #6b6f69; font-weight: normal; font-size: 13px; }
 
     /* ---------- The matches list ---------- */
@@ -440,8 +480,8 @@
     }
 
     /* Hole buttons are filled with each team's colour */
-    .result-buttons button.hole-a      { background: #1f4e9c; border-color: #1f4e9c; color: white; }
-    .result-buttons button.hole-b      { background: #b3261e; border-color: #b3261e; color: white; }
+    .result-buttons button.hole-a      { background: var(--team-a); border-color: var(--team-a); color: white; }
+    .result-buttons button.hole-b      { background: var(--team-b); border-color: var(--team-b); color: white; }
     .result-buttons button.hole-halved { background: #6b6f69; border-color: #6b6f69; color: white; }
 
     /* The Undo button: smaller and plain, so it isn't tapped by accident */
@@ -468,12 +508,12 @@
       color: #4a5548;
     }
 
-    .match-status.leading-a { color: #1f4e9c; }
-    .match-status.leading-b { color: #b3261e; }
+    .match-status.leading-a { color: var(--team-a); }
+    .match-status.leading-b { color: var(--team-b); }
 
     /* A finished match gets a light tint of the winner's colour */
-    .match.won-a     { background: #e3ebf8; }
-    .match.won-b     { background: #f8e4e2; }
+    .match.won-a     { background: var(--team-a-light); }
+    .match.won-b     { background: var(--team-b-light); }
     .match.finished  { background: #ecedeb; }
 
     /* Player pickers on each match: Team A's on the left, Team B's on the right */
@@ -501,8 +541,8 @@
       padding: 0 6px;
     }
 
-    .players .side-a select { border-color: #1f4e9c; color: #1f4e9c; }
-    .players .side-b select { border-color: #b3261e; color: #b3261e; }
+    .players .side-a select { border-color: var(--team-a); color: var(--team-a); }
+    .players .side-b select { border-color: var(--team-b); color: var(--team-b); }
 
     /* A player dropdown with its "shots" box next to it */
     .pick-row {
@@ -622,8 +662,8 @@
       font-size: 16px;
     }
 
-    .roster-team-a h3 { color: #1f4e9c; }
-    .roster-team-b h3 { color: #b3261e; }
+    .roster-team-a h3 { color: var(--team-a); }
+    .roster-team-b h3 { color: var(--team-b); }
 
     .roster-row {
       display: flex;
@@ -725,8 +765,6 @@
       white-space: nowrap;
     }
 
-    #help .blue { color: #1f4e9c; font-weight: bold; }
-    #help .red { color: #b3261e; font-weight: bold; }
 
     /* ---------- History ---------- */
     .history-empty {
@@ -814,12 +852,14 @@
     <div class="team team-a">
       <label for="team-a-name">Team A</label>
       <input id="team-a-name" type="text" value="Team A" maxlength="20">
+      <div class="swatches" id="team-a-swatches"></div>
       <div class="points" id="team-a-points">0</div>
     </div>
 
     <div class="team team-b">
       <label for="team-b-name">Team B</label>
       <input id="team-b-name" type="text" value="Team B" maxlength="20">
+      <div class="swatches" id="team-b-swatches"></div>
       <div class="points" id="team-b-points">0</div>
     </div>
   </div>
@@ -854,7 +894,7 @@
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
         <li>Tap <span class="btn-name">✏️ Edit trip setup</span>.</li>
-        <li>Tap each team name at the top and type your teams' names.</li>
+        <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
         <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Handicaps are optional, just for reference.</li>
         <li>For each round: type its name (like "Day 1 AM"), pick the format, and use <b>–</b> and <b>+</b> to set how many matches. Tap <span class="btn-name">+ Add round</span> for more days.</li>
@@ -878,7 +918,7 @@
     <section>
       <h3>3. Leaderboard</h3>
       <ul>
-        <li>Every match on one screen. The side that's ahead is filled in its colour: <span class="blue">blue</span> or <span class="red">red</span>.</li>
+        <li>Every match on one screen. The side that's ahead is filled in its team colour.</li>
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
@@ -1021,6 +1061,7 @@
         teamA: teamAInput.value,
         teamB: teamBInput.value,
         pointsToWin: pointsToWinInput.value,
+        colours: teamColours,
         roster: roster,
         rounds: rounds
       };
@@ -1091,6 +1132,10 @@
         if (typeof trip.teamA === "string") teamAInput.value = trip.teamA;
         if (typeof trip.teamB === "string") teamBInput.value = trip.teamB;
         if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
+        if (trip.colours && findColour(trip.colours.a) && findColour(trip.colours.b) &&
+            trip.colours.a !== trip.colours.b) {
+          teamColours = { a: trip.colours.a, b: trip.colours.b };
+        }
         if (trip.roster) {
           roster = { a: cleanRoster(trip.roster.a), b: cleanRoster(trip.roster.b) };
         }
@@ -1274,6 +1319,58 @@
     // Which rounds have their stroke index boxes open (remembered while the page is open)
     const openStrokeIndex = new Set();
 
+    // ---------- Team colours ----------
+    // The colours a team can pick. "main" is for buttons and cards (white text sits on it);
+    // "light" is a pale version for finished-match backgrounds.
+    // Like a lookup table: the trip only stores the key, e.g. "green".
+    const TEAM_COLOURS = [
+      { key: "navy",   name: "Navy",   main: "#1f4e9c", light: "#e3ebf8" },
+      { key: "red",    name: "Red",    main: "#b3261e", light: "#f8e4e2" },
+      { key: "green",  name: "Green",  main: "#1e7b3c", light: "#e2f2e7" },
+      { key: "gold",   name: "Gold",   main: "#8f6a00", light: "#f6eed6" },
+      { key: "orange", name: "Orange", main: "#c2410c", light: "#fbe8dc" },
+      { key: "purple", name: "Purple", main: "#6a3fa0", light: "#eee6f7" },
+      { key: "teal",   name: "Teal",   main: "#0f766e", light: "#dff3f1" },
+      { key: "black",  name: "Black",  main: "#2b2b2b", light: "#e8e8e8" }
+    ];
+
+    // Each team's chosen colour (its key from the list above)
+    let teamColours = { a: "navy", b: "red" };
+
+    function findColour(key, fallback) {
+      return TEAM_COLOURS.find(function (c) { return c.key === key; }) ||
+             TEAM_COLOURS.find(function (c) { return c.key === fallback; });
+    }
+
+    // Set the four colour "named cells" on an element (the whole page, or one history card)
+    function applyColours(element, keyA, keyB) {
+      const a = findColour(keyA, "navy");
+      const b = findColour(keyB, "red");
+      element.style.setProperty("--team-a", a.main);
+      element.style.setProperty("--team-a-light", a.light);
+      element.style.setProperty("--team-b", b.main);
+      element.style.setProperty("--team-b-light", b.light);
+    }
+
+    // The row of colour dots under a team's name
+    function drawSwatches(side) {
+      const box = document.getElementById("team-" + side + "-swatches");
+      box.innerHTML = "";
+      const other = side === "a" ? "b" : "a";
+      for (const colour of TEAM_COLOURS) {
+        const dot = document.createElement("button");
+        dot.style.background = colour.main;
+        dot.setAttribute("aria-label", colour.name);
+        if (teamColours[side] === colour.key) dot.classList.add("chosen");
+        dot.disabled = teamColours[other] === colour.key;   // can't match the other team
+        dot.addEventListener("click", function () {
+          teamColours[side] = colour.key;
+          drawTrip();
+        });
+        box.appendChild(dot);
+      }
+    }
+
     // ---------- Edit view vs scoring view ----------
     // "editing" shows all the setup boxes. Otherwise the page is a tidy scoring view.
     // This is a setting for this phone only, so it's saved separately from the trip.
@@ -1313,6 +1410,10 @@
         editing ? "✓ Done — back to scoring" : "✏️ Edit trip setup";
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
+
+      applyColours(document.documentElement, teamColours.a, teamColours.b);
+      drawSwatches("a");
+      drawSwatches("b");
 
       const showBoard = !editing && screen === "leaderboard";
       const showHistory = !editing && screen === "history";
@@ -1509,6 +1610,8 @@
         savedOn: new Date().toISOString().slice(0, 10),   // e.g. "2026-12-10"
         teamA: nameA(),
         teamB: nameB(),
+        colourA: teamColours.a,
+        colourB: teamColours.b,
         pointsA: score.a,
         pointsB: score.b,
         target: score.target,
@@ -1559,6 +1662,8 @@
     function makeHistoryCard(trip) {
       const card = document.createElement("div");
       card.className = "history-trip";
+      // Show this trip in the colours it was played in (older saves fall back to navy and red)
+      applyColours(card, trip.colourA, trip.colourB);
       const isOpen = openHistory.has(trip.id);
 
       // Top part: tap to open or close the details
@@ -2307,6 +2412,7 @@
       teamAInput.value = "Team A";
       teamBInput.value = "Team B";
       pointsToWinInput.value = "";
+      teamColours = { a: "navy", b: "red" };
       editing = true;   // a fresh trip starts in the edit view
       localStorage.setItem(VIEW_KEY, "edit");
       drawTrip();

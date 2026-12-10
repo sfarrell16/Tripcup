@@ -87,6 +87,27 @@
       color: #1d2a1f;
     }
 
+    /* "Points to win the cup: [ 8½ ]" setting under the status line */
+    .target-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 14px;
+      color: #4a5548;
+    }
+
+    .target-row input {
+      width: 96px;
+      min-height: 40px;
+      box-sizing: border-box;
+      font-size: 16px;
+      text-align: center;
+      border-radius: 10px;
+      border: 2px solid #c9cfc7;
+    }
+
     /* ---------- The matches list ---------- */
     /* ---------- Rounds ---------- */
     .round {
@@ -479,6 +500,12 @@
 
   <div id="cup-status"></div>
 
+  <!-- The captain sets this before the trip, since matches get added day by day -->
+  <label class="target-row">
+    Points to win the cup
+    <input id="points-to-win" type="text" inputmode="decimal" maxlength="5">
+  </label>
+
   <!-- The team rosters (lists of players) get added in here by the JavaScript below -->
   <details id="roster"></details>
 
@@ -583,6 +610,7 @@
 
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
+    const pointsToWinInput = document.getElementById("points-to-win");
     const roundsBox = document.getElementById("rounds");
     const rosterBox = document.getElementById("roster");
 
@@ -597,6 +625,7 @@
       const trip = {
         teamA: teamAInput.value,
         teamB: teamBInput.value,
+        pointsToWin: pointsToWinInput.value,
         roster: roster,
         rounds: rounds
       };
@@ -666,6 +695,7 @@
         const trip = JSON.parse(saved);
         if (typeof trip.teamA === "string") teamAInput.value = trip.teamA;
         if (typeof trip.teamB === "string") teamBInput.value = trip.teamB;
+        if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
         if (trip.roster) {
           roster = { a: cleanRoster(trip.roster.a), b: cleanRoster(trip.roster.b) };
         }
@@ -1321,8 +1351,12 @@
       document.getElementById("team-a-points").textContent = formatPoints(pointsA);
       document.getElementById("team-b-points").textContent = formatPoints(pointsB);
 
-      // To win the cup you need more than half the points: half of the total + ½
-      const pointsToWin = totalMatches / 2 + 0.5;
+      // If the captain typed a target, use it. Otherwise work it out from the matches
+      // set up so far: more than half the points, i.e. half of the total + ½.
+      const autoTarget = totalMatches / 2 + 0.5;
+      pointsToWinInput.placeholder = "Auto: " + formatPoints(autoTarget);
+      const typedTarget = readPoints(pointsToWinInput.value);
+      const pointsToWin = typedTarget !== null ? typedTarget : autoTarget;
       const status = document.getElementById("cup-status");
 
       if (pointsA >= pointsToWin) {
@@ -1337,6 +1371,15 @@
       }
     }
 
+    // Read a typed points number like "8.5", "8½" or "8 1/2". Returns null if it isn't one.
+    function readPoints(text) {
+      const cleaned = text.trim().replace("½", ".5").replace(/\s*1\/2$/, ".5");
+      if (cleaned === "") return null;
+      const n = Number(cleaned);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      return n;
+    }
+
     // Show 2.5 as "2½", golf-scoreboard style
     function formatPoints(points) {
       const whole = Math.floor(points);
@@ -1347,6 +1390,12 @@
     }
 
     // ---------- Buttons and boxes outside the rounds ----------
+    // Typing a points target just recalculates the totals (no redraw, so the keyboard stays open)
+    pointsToWinInput.addEventListener("input", function () {
+      drawTotals();
+      saveTrip();
+    });
+
     // When a team name changes, redraw so the buttons show the new name
     teamAInput.addEventListener("input", drawTrip);
     teamBInput.addEventListener("input", drawTrip);
@@ -1362,12 +1411,13 @@
 
     // Start over: wipe all rounds, scores, players and team names, after checking first
     document.getElementById("start-over").addEventListener("click", function () {
-      if (!confirm("Clear all rounds, scores, players and team names? This can't be undone.")) return;
+      if (!confirm("Clear all rounds, scores, players, team names and the points target? This can't be undone.")) return;
       rounds = startingRounds();
       roster = { a: [], b: [] };
       rosterOpen = true;
       teamAInput.value = "Team A";
       teamBInput.value = "Team B";
+      pointsToWinInput.value = "";
       drawTrip();
     });
 

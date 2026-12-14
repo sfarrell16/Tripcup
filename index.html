@@ -791,6 +791,39 @@
       margin: 6px 0 0;
     }
 
+    /* Saved courses: pick one to fill the boxes, or save these boxes as a course */
+    .course-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .course-row select {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      font-size: 15px;
+      border-radius: 10px;
+      border: 0;
+      padding: 0 8px;
+      background: white;
+      color: #1d2a1f;
+    }
+
+    .course-row button {
+      flex: none;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 0;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+    }
+
+    .course-row button:disabled { opacity: 0.4; }
+
     /* ---------- Team rosters ---------- */
     #roster {
       margin-top: 20px;
@@ -1307,7 +1340,7 @@
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
         <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Handicaps are optional, just for reference.</li>
         <li>For each round: type its name (like "Day 1 AM"), pick the format, and use <b>–</b> and <b>+</b> to set how many matches. Tap <span class="btn-name">+ Add round</span> for more days.</li>
-        <li>Open <b>Stroke index</b> and copy the "Handicap" or "SI" row from the scorecard (1 = hardest hole).</li>
+        <li>Open <b>Stroke index</b> and copy the "Handicap" or "SI" row from the scorecard (1 = hardest hole). Tap <b>💾 Save as a course</b> so next time you can just pick the course from the list.</li>
         <li>In each match, pick the players and type how many <b>shots</b> each gets (leave blank for none).</li>
         <li>Tap <span class="btn-name">✓ Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
       </ol>
@@ -1377,7 +1410,7 @@
   <details id="backup">
     <summary>💾 Backup &amp; restore</summary>
     <div class="backup-body">
-      <p>Move this trip to another phone, or from Safari into the Home Screen app. The backup includes the trip and your History.</p>
+      <p>Move this trip to another phone, or from Safari into the Home Screen app. The backup includes the trip, your History and saved courses.</p>
 
       <h3>Back up</h3>
       <div class="backup-buttons">
@@ -2893,6 +2926,39 @@
       return header;
     }
 
+    // ---------- Saved courses ----------
+    // Courses are kept in their own spot, like History, so Start over doesn't touch them.
+    // Each one is a name and its 18 stroke index numbers, e.g.
+    //   { id: "k3x9a1", name: "Pinehurst No. 2", strokeIndex: ["11", "5", ...] }
+    const COURSES_KEY = "tripcup-courses";
+
+    function loadCourses() {
+      try {
+        const list = JSON.parse(localStorage.getItem(COURSES_KEY) || "[]");
+        if (!Array.isArray(list)) return [];
+        return list.filter(function (c) {
+          return c && typeof c.name === "string" && Array.isArray(c.strokeIndex);
+        });
+      } catch (error) {
+        return [];   // damaged: start with no courses rather than crash
+      }
+    }
+
+    function saveCourses(list) {
+      localStorage.setItem(COURSES_KEY, JSON.stringify(list));
+    }
+
+    // Which saved course has exactly this round's stroke index? (like a lookup that
+    // matches all 18 numbers). Returns null if none do.
+    function matchingCourse(round, courses) {
+      return courses.find(function (course) {
+        for (let h = 0; h < HOLES_PER_MATCH; h++) {
+          if (String(course.strokeIndex[h] || "") !== String(round.strokeIndex[h] || "")) return false;
+        }
+        return true;
+      }) || null;
+    }
+
     // The stroke index boxes for a round: tap to open, then 18 boxes, 9 to a row.
     function makeStrokeIndex(round) {
       const box = document.createElement("details");
@@ -2903,12 +2969,57 @@
         else openStrokeIndex.delete(round);
       });
 
+      const courses = loadCourses();
       const summary = document.createElement("summary");
       function updateSummary() {
-        summary.textContent = strokeIndexReady(round) ? "Stroke index ✓" : "Stroke index (not set)";
+        const course = matchingCourse(round, courses);
+        summary.textContent = strokeIndexReady(round)
+          ? "Stroke index ✓" + (course ? " · " + course.name : "")
+          : "Stroke index (not set)";
       }
       updateSummary();
       box.appendChild(summary);
+
+      // Pick a saved course to fill in all 18 boxes at once
+      const courseRow = document.createElement("div");
+      courseRow.className = "course-row";
+      const picker = document.createElement("select");
+      picker.setAttribute("aria-label", "Saved course");
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = courses.length ? "Pick a saved course…" : "No saved courses yet";
+      picker.appendChild(none);
+      for (const course of courses) {
+        const option = document.createElement("option");
+        option.value = course.id;
+        option.textContent = course.name;
+        picker.appendChild(option);
+      }
+      const current = matchingCourse(round, courses);
+      picker.value = current ? current.id : "";
+      picker.disabled = courses.length === 0;
+      picker.addEventListener("change", function () {
+        const course = courses.find(function (c) { return c.id === picker.value; });
+        if (!course) return;
+        round.strokeIndex = course.strokeIndex.slice();
+        openStrokeIndex.add(round);   // keep the boxes open after the redraw
+        drawTrip();
+      });
+      courseRow.appendChild(picker);
+
+      // Remove the saved course that's picked (it doesn't change any round)
+      const removeCourse = document.createElement("button");
+      removeCourse.textContent = "🗑";
+      removeCourse.setAttribute("aria-label", "Delete saved course");
+      removeCourse.disabled = !current;
+      removeCourse.addEventListener("click", function () {
+        const course = matchingCourse(round, loadCourses());
+        if (!course || !confirm("Delete the saved course \"" + course.name + "\"? Rounds already using it keep their numbers.")) return;
+        saveCourses(loadCourses().filter(function (c) { return c.id !== course.id; }));
+        drawTrip();
+      });
+      courseRow.appendChild(removeCourse);
+      box.appendChild(courseRow);
 
       const grid = document.createElement("div");
       grid.className = "si-grid";
@@ -2938,6 +3049,37 @@
       help.className = "si-help";
       help.textContent = "From the scorecard's \"Handicap\" or \"SI\" row: 1 is the hardest hole, 18 the easiest.";
       box.appendChild(help);
+
+      // Save these 18 numbers as a course, to pick next time
+      const saveRow = document.createElement("div");
+      saveRow.className = "course-row";
+      const saveCourse = document.createElement("button");
+      saveCourse.textContent = "💾 Save as a course";
+      saveCourse.style.flex = "1";
+      saveCourse.addEventListener("click", function () {
+        if (!strokeIndexReady(round)) {
+          alert("Fill in all 18 holes first (each number 1 to 18, once).");
+          return;
+        }
+        const typed = prompt("Course name (e.g. Pinehurst No. 2):", "");
+        if (typed === null) return;   // tapped Cancel
+        const name = typed.trim();
+        if (!name) return;
+        const list = loadCourses();
+        const same = list.find(function (c) { return c.name.toLowerCase() === name.toLowerCase(); });
+        if (same) {
+          if (!confirm("There's already a course called \"" + same.name + "\". Replace its numbers with these?")) return;
+          same.strokeIndex = round.strokeIndex.slice();
+        } else {
+          list.push({ id: "k" + Math.random().toString(36).slice(2, 8), name: name, strokeIndex: round.strokeIndex.slice() });
+        }
+        list.sort(function (x, y) { return x.name.localeCompare(y.name); });
+        saveCourses(list);
+        openStrokeIndex.add(round);   // keep the boxes open after the redraw
+        drawTrip();
+      });
+      saveRow.appendChild(saveCourse);
+      box.appendChild(saveRow);
 
       return box;
     }
@@ -3535,7 +3677,8 @@
         backupVersion: 1,
         savedOn: new Date().toISOString().slice(0, 10),
         trip: JSON.parse(localStorage.getItem(SAVE_KEY)),
-        history: loadHistory()
+        history: loadHistory(),
+        courses: loadCourses()
       });
     }
 
@@ -3618,6 +3761,18 @@
           if (past && past.id && !have.has(past.id)) { history.push(past); added++; }
         }
         saveHistory(history);
+      }
+
+      // Add any saved courses this phone doesn't have yet (matched by name)
+      if (Array.isArray(backup.courses)) {
+        const courses = loadCourses();
+        for (const course of backup.courses) {
+          if (!course || typeof course.name !== "string" || !Array.isArray(course.strokeIndex)) continue;
+          const have = courses.some(function (c) { return c.name.toLowerCase() === course.name.toLowerCase(); });
+          if (!have) courses.push({ id: course.id || "k" + Math.random().toString(36).slice(2, 8), name: course.name, strokeIndex: course.strokeIndex.slice(0, HOLES_PER_MATCH) });
+        }
+        courses.sort(function (x, y) { return x.name.localeCompare(y.name); });
+        saveCourses(courses);
       }
 
       backupCodeBox.value = "";

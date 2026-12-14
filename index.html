@@ -133,6 +133,86 @@
       color: #1d2a1f;
     }
 
+    /* ---------- Cup-won celebration ---------- */
+    /* A full-screen layer on top of everything, shown when a team wins the cup */
+    #celebration {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px;
+      background: #10281a;   /* solid dark green */
+      color: white;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    #celebration[hidden] { display: none; }
+
+    #celebration .trophy {
+      font-size: 72px;
+      animation: bounce 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0) scale(1); }
+      to   { transform: translateY(-18px) scale(1.1); }
+    }
+
+    #celebration h2 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.2;
+    }
+
+    #celebration img {
+      width: 100%;
+      max-width: 340px;
+      border-radius: 14px;
+      border: 4px solid var(--win-colour, #f2c94c);
+    }
+
+    #celebration .final-score { font-size: 20px; opacity: 0.9; }
+
+    #celebration button {
+      min-height: 48px;
+      padding: 0 28px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 999px;
+      border: 0;
+      background: white;
+      color: #1d2a1f;
+    }
+
+    /* Confetti: little coloured pieces that fall from the top */
+    .confetti {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      border-radius: 2px;
+      animation: fall linear forwards;
+      pointer-events: none;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(720deg); }
+    }
+
+    /* People who've asked their phone for less motion get no confetti or bounce */
+    @media (prefers-reduced-motion: reduce) {
+      .confetti { display: none; }
+      #celebration .trophy { animation: none; }
+    }
+
+    /* The "🏆 Stars win the cup!" line can be tapped to see the celebration again */
+    #cup-status.winner { cursor: pointer; }
+
     /* Share button under the status line: scoring view only */
     #share-score {
       display: block;
@@ -1111,6 +1191,15 @@
   </div>
 
   <div id="cup-status"></div>
+
+  <!-- Cup-won celebration: shown on top of everything when a team wins -->
+  <div id="celebration" hidden>
+    <div class="trophy">🏆</div>
+    <h2 id="celebration-title"></h2>
+    <div class="final-score" id="celebration-score"></div>
+    <img id="celebration-gif" alt="Celebration">
+    <button id="celebration-close">Back to the scores</button>
+  </div>
   <button id="share-score">📤 Share the score</button>
 
   <!-- The captain sets this before the trip, since matches get added day by day -->
@@ -1162,6 +1251,7 @@
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the Leaderboard.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
+        <li>When a team reaches the points to win, a celebration pops up 🏆. Tap the "win the cup!" line to see it again.</li>
       </ol>
     </section>
 
@@ -3112,6 +3202,47 @@
       return { a: pointsA, b: pointsB, target: target, autoTarget: autoTarget, winner: winner };
     }
 
+    // ---------- Cup-won celebration ----------
+    // Which team had won the last time the score was drawn. It starts as "undefined",
+    // so opening the page on a trip that's already won doesn't celebrate again.
+    let lastWinner;
+
+    function celebrate(score) {
+      const side = score.winner;
+      const name = side === "a" ? nameA() : nameB();
+      const layer = document.getElementById("celebration");
+      document.getElementById("celebration-title").textContent = name + " win the cup!";
+      document.getElementById("celebration-score").textContent =
+        nameA() + " " + formatPoints(score.a) + " – " + formatPoints(score.b) + " " + nameB();
+      layer.style.setProperty("--win-colour", "var(--team-" + side + ")");
+      // The GIF only loads now, so it doesn't slow the page down the rest of the time
+      document.getElementById("celebration-gif").src = "celebrate.gif";
+
+      // 80 bits of confetti in the winning team's colour, gold and white
+      layer.querySelectorAll(".confetti").forEach(function (piece) { piece.remove(); });
+      const colours = ["var(--team-" + side + ")", "#f2c94c", "white"];
+      for (let i = 0; i < 80; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "%";
+        piece.style.background = colours[i % colours.length];
+        piece.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+        piece.style.animationDelay = Math.random() * 1.5 + "s";
+        layer.appendChild(piece);
+      }
+      layer.hidden = false;
+    }
+
+    document.getElementById("celebration-close").addEventListener("click", function () {
+      document.getElementById("celebration").hidden = true;
+    });
+
+    // Tap "🏆 Stars win the cup!" to see it again
+    document.getElementById("cup-status").addEventListener("click", function () {
+      const score = cupScore();
+      if (score.winner) celebrate(score);
+    });
+
     // Show the score at the top of the page
     function drawTotals() {
       const score = cupScore();
@@ -3123,6 +3254,10 @@
       document.getElementById("team-b-points").textContent = formatPoints(pointsB);
       pointsToWinInput.placeholder = "Auto: " + formatPoints(score.autoTarget);
       const status = document.getElementById("cup-status");
+
+      // Celebrate the moment a team wins (not every time the page opens)
+      if (score.winner && score.winner !== lastWinner && lastWinner !== undefined) celebrate(score);
+      lastWinner = score.winner;
 
       if (pointsA >= pointsToWin) {
         status.textContent = "🏆 " + nameA() + " win the cup!";

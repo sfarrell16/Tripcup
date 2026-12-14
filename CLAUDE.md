@@ -32,7 +32,8 @@ It's a side project and a possible small business later.
 
 - A single `index.html` file: plain HTML, CSS and JavaScript, no frameworks.
 - Plus `manifest.json` and `icons/` so it can be added to a phone's Home Screen as an app.
-  (On iPhone the Home Screen app keeps its own separate saved data from Safari.)
+  (On iPhone the Home Screen app keeps its own separate saved data from Safari;
+  move a trip across with Backup & restore in Edit trip setup.)
 - Mobile-first design. It must look and work great on a phone.
 - Hosted free on GitHub Pages (repo is public).
 - Data saved in the browser (localStorage) for now. Shared/live scoring across

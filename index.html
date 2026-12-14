@@ -279,6 +279,7 @@
     /* Scoring view: hide everything that's only needed for setup */
     body.playing .target-row,
     body.playing #roster,
+    body.playing #backup,
     body.playing #add-round,
     body.playing #start-over {
       display: none;
@@ -798,6 +799,77 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
+    /* ---------- Backup & restore (edit view, near the bottom) ---------- */
+    #backup {
+      margin-top: 20px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    #backup summary {
+      padding: 14px 12px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .backup-body {
+      padding: 0 12px 14px;
+    }
+
+    .backup-body p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: #4a5548;
+    }
+
+    .backup-body h3 {
+      margin: 16px 0 8px;
+      font-size: 16px;
+    }
+
+    .backup-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .backup-buttons button,
+    .backup-buttons label {
+      flex: 1 1 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 10px;
+      box-sizing: border-box;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 0;
+      background: var(--accent-light);
+      color: var(--accent);
+      text-align: center;
+      cursor: pointer;
+    }
+
+    #backup-code {
+      display: block;
+      width: 100%;
+      min-height: 80px;
+      margin-bottom: 8px;
+      box-sizing: border-box;
+      padding: 8px;
+      font-size: 14px;
+      font-family: monospace;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background: var(--field);
+    }
+
+    #backup-code:focus { outline: none; border-color: var(--accent); background: white; }
+
     /* The tappable "Players" heading that opens and closes the rosters */
     #roster summary {
       padding: 14px 12px;
@@ -1282,7 +1354,7 @@
         <li><b>iPhone:</b> open the link in Safari, tap the Share button (square with an arrow), then <b>Add to Home Screen</b>.</li>
         <li><b>Android:</b> open the link in Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>).</li>
         <li>It opens full screen like an app.</li>
-        <li><b>iPhone note:</b> the Home Screen app keeps its own separate copy of the trip, starting empty. Add it <b>before</b> you set up the trip, then always use the icon.</li>
+        <li><b>iPhone note:</b> the Home Screen app keeps its own separate copy of the trip, starting empty. To move a trip in, use <b>💾 Backup &amp; restore</b>: copy the backup in Safari, then paste it in the app.</li>
       </ul>
     </section>
 
@@ -1291,6 +1363,7 @@
       <ul>
         <li>Everything saves by itself on this phone, even if you close the page.</li>
         <li>Scores are on <b>this phone only</b> for now. Sharing live scores with the group is coming later.</li>
+        <li><b>💾 Backup &amp; restore</b> (bottom of Edit trip setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit trip setup) clears the current trip. Your History is kept.</li>
       </ul>
     </section>
@@ -1299,6 +1372,28 @@
   <button id="add-round">+ Add round</button>
 
   <button id="finish-trip">🏁 Finish trip &amp; save to history</button>
+
+  <!-- Backup & restore: move a trip to another phone, or from Safari to the Home Screen app -->
+  <details id="backup">
+    <summary>💾 Backup &amp; restore</summary>
+    <div class="backup-body">
+      <p>Move this trip to another phone, or from Safari into the Home Screen app. The backup includes the trip and your History.</p>
+
+      <h3>Back up</h3>
+      <div class="backup-buttons">
+        <button id="backup-copy">📋 Copy code</button>
+        <button id="backup-save">💾 Save file</button>
+      </div>
+
+      <h3>Restore</h3>
+      <p>This replaces the trip on this phone. Past trips in History are kept, and any new ones are added.</p>
+      <textarea id="backup-code" placeholder="Paste a backup code here" aria-label="Backup code"></textarea>
+      <div class="backup-buttons">
+        <button id="restore-code">✅ Restore code</button>
+        <label>📂 Pick a file<input type="file" id="restore-file" accept=".json,application/json,text/plain" hidden></label>
+      </div>
+    </div>
+  </details>
 
   <button id="start-over">Start over (clear everything)</button>
 
@@ -3428,6 +3523,126 @@
       round.skins = last.skins ? [] : null;   // skins on if they were on last round
       rounds.push(round);
       drawTrip();
+    });
+
+    // ---------- Backup & restore ----------
+    // A backup is the saved trip plus the History list, written out as text (JSON).
+    // Think of it as copying the hidden sheet out of the workbook so it can be pasted into another one.
+    function makeBackup() {
+      saveTrip();   // make sure what's saved matches what's on screen
+      return JSON.stringify({
+        app: "TripCup",
+        backupVersion: 1,
+        savedOn: new Date().toISOString().slice(0, 10),
+        trip: JSON.parse(localStorage.getItem(SAVE_KEY)),
+        history: loadHistory()
+      });
+    }
+
+    // A file name like "tripcup-myrtle-beach-2027-2026-12-14.json"
+    function backupFileName() {
+      const name = (tripNameInput.value.trim() || "trip").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      return "tripcup-" + (name || "trip") + "-" + new Date().toISOString().slice(0, 10) + ".json";
+    }
+
+    const backupCodeBox = document.getElementById("backup-code");
+
+    document.getElementById("backup-copy").addEventListener("click", function () {
+      const code = makeBackup();
+      // If copying isn't allowed, put the code in the box so it can be copied by hand
+      function showInBox() {
+        backupCodeBox.value = code;
+        backupCodeBox.focus();
+        backupCodeBox.select();
+        alert("Copy the code in the box (Select All, then Copy), then paste it on the other phone or app.");
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(function () {
+          alert("Backup copied. On the other phone or app, open Backup & restore, paste it in the box and tap Restore code.");
+        }, showInBox);
+      } else {
+        showInBox();
+      }
+    });
+
+    document.getElementById("backup-save").addEventListener("click", function () {
+      const file = new File([makeBackup()], backupFileName(), { type: "application/json" });
+      // On phones, the share sheet can save the file to Files, AirDrop it, or send it in a message
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "TripCup backup" }).catch(function () {});
+        return;
+      }
+      // Otherwise download it like any other file
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    });
+
+    // Check a backup's text and, if it's good and the user agrees, load it
+    function restoreBackup(text) {
+      let backup;
+      try {
+        backup = JSON.parse(text.trim());
+      } catch (error) {
+        alert("That doesn't look like a TripCup backup. Check you copied all of it.");
+        return;
+      }
+      if (!backup || backup.app !== "TripCup" || !backup.trip || typeof backup.trip !== "object") {
+        alert("That doesn't look like a TripCup backup. Check you copied all of it.");
+        return;
+      }
+
+      const name = backup.trip.tripName || ((backup.trip.teamA || "Team A") + " v " + (backup.trip.teamB || "Team B"));
+      const when = backup.savedOn ? " (backed up " + prettyDate(backup.savedOn) + ")" : "";
+      if (!confirm("Restore \"" + name + "\"" + when + "?\n\nThis replaces the trip on this phone.")) return;
+
+      // Put the trip in place, then load it the normal way (which also tidies up anything odd)
+      localStorage.setItem(SAVE_KEY, JSON.stringify(backup.trip));
+      tripNameInput.value = "";
+      teamAInput.value = "Team A";
+      teamBInput.value = "Team B";
+      pointsToWinInput.value = "";
+      teamColours = { a: "navy", b: "red" };
+      loadTrip();
+
+      // Add any past trips this phone doesn't have yet (matched by their ID)
+      let added = 0;
+      if (Array.isArray(backup.history)) {
+        const history = loadHistory();
+        const have = new Set(history.map(function (t) { return t.id; }));
+        for (const past of backup.history) {
+          if (past && past.id && !have.has(past.id)) { history.push(past); added++; }
+        }
+        saveHistory(history);
+      }
+
+      backupCodeBox.value = "";
+      lastWinner = undefined;   // don't throw a cup celebration just for restoring a finished trip
+      drawTrip();
+      alert("Restored!" + (added ? " " + added + (added === 1 ? " past trip" : " past trips") + " added to History." : ""));
+    }
+
+    document.getElementById("restore-code").addEventListener("click", function () {
+      if (!backupCodeBox.value.trim()) {
+        alert("Paste a backup code in the box first.");
+        backupCodeBox.focus();
+        return;
+      }
+      restoreBackup(backupCodeBox.value);
+    });
+
+    document.getElementById("restore-file").addEventListener("change", function () {
+      const input = this;
+      const file = input.files[0];
+      if (!file) return;
+      file.text().then(function (text) {
+        restoreBackup(text);
+        input.value = "";   // so the same file can be picked again
+      });
     });
 
     // Start over: wipe all rounds, scores, players and team names, after checking first

@@ -6,6 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TripCup</title>
 
+  <!-- Home Screen app: the icon, name and colours used when someone taps "Add to Home Screen".
+       manifest.json is for Android; the "apple-" lines are for iPhone. -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TripCup">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#1d5c3a">
+
   <style>
     /* ---------- Team colours ---------- */
     /* Every team-coloured thing on the page uses these four "named cells".
@@ -1176,11 +1187,20 @@
     </section>
 
     <section>
+      <h3>Put TripCup on your Home Screen</h3>
+      <ul>
+        <li><b>iPhone:</b> open the link in Safari, tap the Share button (square with an arrow), then <b>Add to Home Screen</b>.</li>
+        <li><b>Android:</b> open the link in Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>).</li>
+        <li>It opens full screen like an app.</li>
+        <li><b>iPhone note:</b> the Home Screen app keeps its own separate copy of the trip, starting empty. Add it <b>before</b> you set up the trip, then always use the icon.</li>
+      </ul>
+    </section>
+
+    <section>
       <h3>Good to know</h3>
       <ul>
         <li>Everything saves by itself on this phone, even if you close the page.</li>
         <li>Scores are on <b>this phone only</b> for now. Sharing live scores with the group is coming later.</li>
-        <li>Add TripCup to your home screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit trip setup) clears the current trip. Your History is kept.</li>
       </ul>
     </section>

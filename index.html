@@ -511,16 +511,24 @@
       margin-top: 20px;
     }
 
-    .board-round h3 {
-      margin: 0 0 8px;
-      font-size: 17px;
+    /* Section headings on the Leaderboard: small grey capitals, like iPhone Settings */
+    .board-round h3,
+    .side-results h3 {
+      margin: 0 4px 6px;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #5b6459;
     }
 
     .board-round h3 span {
-      font-weight: normal;
-      font-size: 14px;
-      color: #6b6f69;
+      font-weight: bold;
+      font-size: 12px;
+      color: #5b6459;
     }
+
+    .board-round h3 span::before { content: "· "; }
 
     /* One row per match: Team A names | status | Team B names */
     .board-row {
@@ -529,13 +537,13 @@
       align-items: stretch;
       width: 100%;
       min-height: 52px;
-      margin-bottom: 6px;
+      margin: 0;
       padding: 0;
       border: 0;
-      border-radius: 10px;
+      border-top: 1px solid #edf0eb;
+      border-radius: 0;
       overflow: hidden;
       background: white;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
       font-size: 15px;
       text-align: left;
       color: #1d2a1f;
@@ -1606,22 +1614,39 @@
       margin-top: 20px;
     }
 
-    .side-results h3 {
-      margin: 0 0 8px;
-      font-size: 17px;
-    }
-
     .side-line {
       display: flex;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 12px;
-      margin-bottom: 6px;
-      border-radius: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid #edf0eb;
       background: white;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
       font-size: 15px;
     }
+
+    /* Rows in a run share one card: round the top of the first and the bottom of the last.
+       (The first row after a heading is the top; a row followed by a heading, or nothing, is the bottom.) */
+    .board-round h3 + .board-row,
+    .side-results h3 + .side-line,
+    .records-key + .side-line {
+      border-top: 0;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .board-row:last-child,
+    .side-line:last-child,
+    .side-line:has(+ h3) {
+      border-radius: 0 0 14px 14px;
+    }
+
+    .board-round h3 + .board-row:last-child,
+    .side-results h3 + .side-line:last-child,
+    .side-results h3 + .side-line:has(+ h3),
+    .records-key + .side-line:last-child {
+      border-radius: 14px;
+    }
+
+    .board-round, .side-results { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.06)); }
 
     .side-line b { background: none; }
 
@@ -1681,7 +1706,7 @@
 
     /* Player records: the small grey key under the heading, and the record on the right */
     .records-key {
-      margin: -4px 0 8px;
+      margin: -2px 4px 6px;
       font-size: 13px;
       color: #6b6f69;
     }

@@ -3091,7 +3091,8 @@
       <ol>
         <li>Tap the pencil at the top right (<span class="btn-name">Edit setup</span>), scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. Its results page opens: the winner, trip awards, every round and match, player records and side games. Tap <span class="btn-name">Share results</span> to send a picture of it to the group.</li>
-        <li>It's kept on the <b>History</b> tab. Tap a past trip there to open its results again.</li>
+        <li>It's kept on the <b>History</b> tab. Tap a past trip there to open its results again. If the trip is shared live, every phone connected to it gets the results in its History too.</li>
+        <li>On History, <b>All-time</b> adds up every trip saved on the phone: career records, cups, partners and head to head. Players are matched by name, so keep each name spelled the same every year.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
     </section>
@@ -3290,7 +3291,8 @@
         captainPin: captainPin,
         roster: roster,
         rounds: rounds,
-        nines: ninesGames
+        nines: ninesGames,
+        finalResults: finalResults
       };
     }
 
@@ -3393,6 +3395,7 @@
       roster = { a: [], b: [] };
       captainPin = "";
       ninesGames = {};
+      finalResults = null;
 
       const saved = localStorage.getItem(SAVE_KEY);
       if (!saved) return;   // nothing saved yet: first visit
@@ -3405,6 +3408,8 @@
         if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
         if (typeof trip.captainPin === "string") captainPin = trip.captainPin;
         loadNinesGames(trip.nines);
+        finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
+        addSharedResults();
         if (trip.colours && findColour(trip.colours.a) && findColour(trip.colours.b) &&
             trip.colours.a !== trip.colours.b) {
           teamColours = { a: trip.colours.a, b: trip.colours.b };
@@ -6074,6 +6079,34 @@
     }
 
     // Take a snapshot of the current trip for the history list
+    // A finished trip arrived with the shared trip: add it to this phone's History (once)
+    function addSharedResults() {
+      if (!finalResults) return;
+      const got = JSON.parse(localStorage.getItem(RESULTS_GOT_KEY) || "[]");
+      if (got.indexOf(finalResults.id) >= 0) return;
+      rememberResults(finalResults.id);
+      const history = loadHistory();
+      if (history.some(function (t) { return t.id === finalResults.id; })) return;
+      history.push(finalResults);
+      saveHistory(history);
+      const id = finalResults.id;
+      toast("Final results saved to History", { label: "View", run: function () {
+        screen = "history";
+        historyView = "trips";
+        resultsTrip = id;
+        editing = false;
+        drawTrip();
+        window.scrollTo(0, 0);
+      } });
+    }
+
+    // Note that this phone has this trip's results, so deleting them from History sticks
+    function rememberResults(id) {
+      const got = JSON.parse(localStorage.getItem(RESULTS_GOT_KEY) || "[]");
+      if (got.indexOf(id) < 0) got.push(id);
+      localStorage.setItem(RESULTS_GOT_KEY, JSON.stringify(got));
+    }
+
     function snapshotTrip(name) {
       const score = cupScore();
       return {
@@ -7329,6 +7362,10 @@
     const NINES_HERE_KEY = "tripcup-nines-here";  // { game: "g4k2x9", hole: 6, setup: false }
 
     let ninesGames = {};
+    // The finished trip's results (the same copy History keeps), shared with the trip so every
+    // phone connected to it adds them to its own History. null until the captain finishes the trip.
+    let finalResults = null;
+    const RESULTS_GOT_KEY = "tripcup-results-got";   // ids this phone has already added (so a delete sticks)
     let nines = null;   // the game on screen (one of ninesGames), worked out each time it's drawn
     let ninesHere = loadNinesHere();
     // The scores on screen for a hole that hasn't been saved yet: { game, hole: 6, values: [4, 4, 4] }
@@ -9509,6 +9546,9 @@
         const snapshot = snapshotTrip(name.trim() || "Trip " + year);
         history.push(snapshot);
         saveHistory(history);
+        rememberResults(snapshot.id);
+        // A shared trip carries the results to every phone connected to it
+        finalResults = snapshot;
 
         // Show the history page with the new trip opened up
         resultsTrip = snapshot.id;
@@ -9522,7 +9562,13 @@
           text: "This keeps the team names and players, and clears the trip name, rounds, scores and points target." +
             (sharedCode ? " This phone will also stop live sharing." : ""),
           yes: "Start a new trip", no: "Not now", onYes: function () {
+            // Make sure the results reach the shared trip before this phone lets go of it
+            if (sharedCode) {
+              fetch(DATABASE_URL + "/trips/" + sharedCode + "/finalResults.json",
+                { method: "PUT", body: JSON.stringify(encodeForServer(snapshot)) }).catch(function () {});
+            }
             stopSharing();
+            finalResults = null;
             rounds = startingRounds();
             ninesGames = {};
             pointsToWinInput.value = "";
@@ -10223,6 +10269,7 @@
 
     function startOver() {
       stopSharing();
+      finalResults = null;
       rounds = startingRounds();
       ninesGames = {};
       roster = { a: [], b: [] };

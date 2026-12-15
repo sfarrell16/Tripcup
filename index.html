@@ -135,6 +135,62 @@
 
     /* ---------- Cup-won celebration ---------- */
     /* A full-screen layer on top of everything, shown when a team wins the cup */
+    /* ---------- Welcome screen ---------- */
+    #welcome {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 26px;
+      background: var(--accent);
+      color: white;
+      text-align: center;
+    }
+
+    #welcome[hidden] { display: none; }
+
+    #welcome img {
+      width: 112px;
+      height: 112px;
+      border-radius: 26px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    #welcome h2 {
+      margin: 22px 0 4px;
+      font-size: 40px;
+      letter-spacing: -1px;
+    }
+
+    #welcome p {
+      margin: 0 0 56px;
+      font-size: 17px;
+      line-height: 1.4;
+      opacity: 0.85;
+    }
+
+    #welcome button {
+      width: 100%;
+      max-width: 340px;
+      min-height: 54px;
+      margin-top: 12px;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    #welcome-start { border: 0; background: white; color: var(--accent); }
+    #welcome-join { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
+
+    .welcome-fine {
+      margin-top: 18px;
+      font-size: 13px;
+      opacity: 0.75;
+    }
+
     #celebration {
       position: fixed;
       inset: 0;
@@ -1787,6 +1843,16 @@
     <div class="final-score" id="celebration-score"></div>
     <img id="celebration-gif" alt="Celebration">
     <button id="celebration-close">Back to the scores</button>
+  </div>
+
+  <!-- Welcome: the first thing a brand-new phone sees, instead of an empty setup page -->
+  <div id="welcome" hidden>
+    <img src="icons/icon-192.png" alt="">
+    <h2>TripCup</h2>
+    <p>Ryder Cup-style scoring<br>for your golf trip</p>
+    <button id="welcome-start" data-icon="plus">Start a new trip</button>
+    <button id="welcome-join" data-icon="link">Join with a code</button>
+    <div class="welcome-fine">Free · no accounts · no app store</div>
   </div>
   <!-- Two small buttons side by side. In the edit view only the big "Done" button shows. -->
   <div id="top-buttons">
@@ -5187,6 +5253,24 @@
       localStorage.setItem(VIEW_KEY, "edit");
       drawTrip();
     });
+
+    // ---------- Welcome screen ----------
+    // A brand-new phone (nothing saved, not sharing, not opened from a join link) sees this first.
+    const welcome = document.getElementById("welcome");
+
+    document.getElementById("welcome-start").addEventListener("click", function () {
+      welcome.hidden = true;   // the setup screen is already behind it
+    });
+
+    document.getElementById("welcome-join").addEventListener("click", async function () {
+      const code = prompt("Type the 6-letter trip code from your captain, like K7Q2MX:");
+      if (code === null) return;
+      if (await joinSharedTrip(code)) welcome.hidden = true;
+    });
+
+    const firstVisit = localStorage.getItem(SAVE_KEY) === null && !sharedCode &&
+      !new URLSearchParams(location.search).get("trip");
+    if (firstVisit) welcome.hidden = false;
 
     loadTrip();
     // Open in the edit view on a brand-new trip (nothing saved yet), otherwise in the scoring view

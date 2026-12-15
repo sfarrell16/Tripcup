@@ -36,8 +36,11 @@ It's a side project and a possible small business later.
   move a trip across with Backup & restore in Edit trip setup.)
 - Mobile-first design. It must look and work great on a phone.
 - Hosted free on GitHub Pages (repo is public).
-- Data saved in the browser (localStorage) for now. Shared/live scoring across
-  phones comes later and will need a small backend.
+- Data saved in the browser (localStorage). Live sharing uses a free Firebase
+  Realtime Database (project `tripcup-f81dd`), talked to directly with fetch + EventSource
+  (no Firebase library). Trips live at `/trips/<6-letter code>`; the database rules only
+  allow reading/writing a trip by its code (no listing). Only changed values are sent,
+  and unsent changes are kept on the phone until there's signal.
 
 ## Scoring rules (defaults)
 
@@ -69,9 +72,9 @@ Build in this order. Check items off as they're done.
 - [x] Hole-by-hole match play scoring ("2 up thru 7") — done early, before Phase 1 saving
 
 ### Phase 3 — Share it with the group
-- [ ] One shared trip that every player's phone sees live
-- [ ] Simple join link or trip code (no complicated accounts)
-- [x] Leaderboard and match status screen (built early; shows this phone's data until sharing is set up; includes player Won-Lost-Halved records)
+- [x] One shared trip that every player's phone sees live (anyone with the code can score)
+- [x] Simple join link or trip code (no complicated accounts)
+- [x] Leaderboard and match status screen (includes player Won-Lost-Halved records)
 - [x] Trip history / results page (saved on each phone; Finish trip & save to history)
 
 ### Later ideas

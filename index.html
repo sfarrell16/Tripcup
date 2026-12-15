@@ -832,6 +832,60 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
+    /* ---------- Live sharing ---------- */
+    /* The little "🟢 Live · K7Q2MX" line under the score */
+    #sync-status {
+      text-align: center;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #4a5548;
+    }
+
+    #sync-status:empty { display: none; }
+
+    /* The Live sharing box in the edit view */
+    #live {
+      margin-top: 20px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    #live summary {
+      padding: 14px 12px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .trip-code {
+      margin: 4px 0 12px;
+      text-align: center;
+      font-size: 34px;
+      font-weight: bold;
+      letter-spacing: 6px;
+      font-family: monospace;
+      color: var(--accent);
+    }
+
+    #join-code {
+      flex: 1 1 140px;
+      min-height: 48px;
+      box-sizing: border-box;
+      padding: 0 10px;
+      font-size: 20px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      text-align: center;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background: var(--field);
+    }
+
+    #join-code:focus { outline: none; border-color: var(--accent); background: white; }
+
+    body.playing #live { display: none; }
+
     /* ---------- Backup & restore (edit view, near the bottom) ---------- */
     #backup {
       margin-top: 20px;
@@ -1306,6 +1360,7 @@
     <button id="celebration-close">Back to the scores</button>
   </div>
   <button id="share-score">📤 Share the score</button>
+  <div id="sync-status"></div>
 
   <!-- The captain sets this before the trip, since matches get added day by day -->
   <button id="edit-toggle"></button>
@@ -1395,7 +1450,8 @@
       <h3>Good to know</h3>
       <ul>
         <li>Everything saves by itself on this phone, even if you close the page.</li>
-        <li>Scores are on <b>this phone only</b> for now. Sharing live scores with the group is coming later.</li>
+        <li><b>Live scores:</b> the captain taps ✏️ Edit, then <b>📡 Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
+        <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
         <li><b>💾 Backup &amp; restore</b> (bottom of Edit trip setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit trip setup) clears the current trip. Your History is kept.</li>
       </ul>
@@ -1405,6 +1461,12 @@
   <button id="add-round">+ Add round</button>
 
   <button id="finish-trip">🏁 Finish trip &amp; save to history</button>
+
+  <!-- Live sharing: one trip that every player's phone sees. Filled in by drawLive() -->
+  <details id="live">
+    <summary>📡 Live sharing</summary>
+    <div class="backup-body" id="live-body"></div>
+  </details>
 
   <!-- Backup & restore: move a trip to another phone, or from Safari to the Home Screen app -->
   <details id="backup">
@@ -1557,6 +1619,7 @@
         rounds: rounds
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
+      syncLocalChanges(trip);   // if the trip is shared, send what changed
     }
 
     // Turn whatever was saved for one match into a clean match (ignoring anything odd).
@@ -3613,7 +3676,9 @@
       saveHistory(history);
 
       if (confirm("Saved to history! Start a new trip now?\n\n" +
-          "This keeps the team names and players, and clears the trip name, rounds, scores and points target.")) {
+          "This keeps the team names and players, and clears the trip name, rounds, scores and points target." +
+          (sharedCode ? " This phone will also stop live sharing." : ""))) {
+        stopSharing();
         rounds = startingRounds();
         pointsToWinInput.value = "";
         tripNameInput.value = "";
@@ -3666,6 +3731,459 @@
       rounds.push(round);
       drawTrip();
     });
+
+    // ---------- Live sharing ----------
+    // The shared trip lives in a Firebase Realtime Database, in a spot named after the trip code:
+    //   .../trips/K7Q2MX  ->  the same trip data this phone keeps in localStorage.
+    //
+    // Think of the trip as a big sheet where every value has its own cell address, like
+    //   "rounds/0/matches/2/holes" = "AAHB"
+    // When something changes here, only the changed cells are sent. When someone else changes
+    // a cell, the database pushes that cell to every phone straight away. Two people scoring
+    // different matches change different cells, so they never overwrite each other.
+    const DATABASE_URL = "https://tripcup-f81dd-default-rtdb.firebaseio.com";
+    const SHARED_KEY = "tripcup-shared";          // the code of the trip this phone is sharing
+    const PENDING_KEY = "tripcup-sync-pending";   // changes not yet confirmed by the database
+
+    // The database throws away empty lists and empty groups, so they're stored as these words
+    const EMPTY_LIST = "__empty_list__";
+    const EMPTY_GROUP = "__empty_group__";
+
+    let sharedCode = localStorage.getItem(SHARED_KEY) || "";
+    let stream = null;          // the open live connection (an EventSource)
+    let serverCells = {};       // what the database has, as cell address -> value
+    let serverReady = false;    // have we heard the database's full copy yet?
+    let localCells = {};        // what this phone showed last time we compared
+    let pending = {};           // changes made here: address -> { value, sent }
+    let sending = false;
+    let retryTimer = null;
+    let flushTimer = null;
+    let syncProblem = "";
+
+    // Turn the trip into something the database will store (no empty lists or groups)
+    function encodeForServer(value) {
+      if (Array.isArray(value)) return value.length ? value.map(encodeForServer) : EMPTY_LIST;
+      if (value && typeof value === "object") {
+        const keys = Object.keys(value);
+        if (keys.length === 0) return EMPTY_GROUP;
+        const out = {};
+        for (const key of keys) out[key] = encodeForServer(value[key]);
+        return out;
+      }
+      return value === undefined ? null : value;
+    }
+
+    // ...and back again. The database can hand lists back as groups with keys "0", "1", ...
+    function decodeFromServer(value) {
+      if (value === EMPTY_LIST) return [];
+      if (value === EMPTY_GROUP) return {};
+      if (Array.isArray(value)) return value.map(decodeFromServer);
+      if (value && typeof value === "object") {
+        const keys = Object.keys(value);
+        if (keys.length && keys.every(function (k) { return /^\d+$/.test(k); })) {
+          const list = [];
+          for (const k of keys) list[Number(k)] = decodeFromServer(value[k]);
+          return Array.from(list, function (item) { return item === undefined ? null : item; });
+        }
+        const out = {};
+        for (const key of keys) out[key] = decodeFromServer(value[key]);
+        return out;
+      }
+      return value;
+    }
+
+    // Trip -> { "teamA": "Stars", "rounds/0/name": "Day 1", ... } (one entry per cell)
+    function toCells(value, address, cells) {
+      cells = cells || {};
+      if (value && typeof value === "object") {
+        for (const key of Object.keys(value)) {
+          toCells(value[key], address ? address + "/" + key : key, cells);
+        }
+      } else if (value !== null && value !== undefined && address) {
+        cells[address] = value;
+      }
+      return cells;
+    }
+
+    // ...and cells -> trip
+    function fromCells(cells) {
+      const root = {};
+      for (const address of Object.keys(cells)) {
+        const parts = address.split("/");
+        let spot = root;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!spot[parts[i]] || typeof spot[parts[i]] !== "object") spot[parts[i]] = {};
+          spot = spot[parts[i]];
+        }
+        spot[parts[parts.length - 1]] = cells[address];
+      }
+      return decodeFromServer(root);
+    }
+
+    // Is one address inside the other? e.g. "rounds/0" and "rounds/0/name"
+    function overlaps(x, y) {
+      return x === y || x.startsWith(y + "/") || y.startsWith(x + "/");
+    }
+
+    // Put one changed value into a set of cells (clearing anything it replaces)
+    function setCell(cells, address, value) {
+      for (const other of Object.keys(cells)) {
+        if (overlaps(other, address)) delete cells[other];
+      }
+      if (value !== null && value !== undefined) Object.assign(cells, toCells(value, address));
+    }
+
+    // What this phone should show: the database's copy with our unconfirmed changes on top
+    function viewCells() {
+      const cells = Object.assign({}, serverCells);
+      for (const address of Object.keys(pending)) setCell(cells, address, pending[address].value);
+      return cells;
+    }
+
+    function sameCells(x, y) {
+      const xs = Object.keys(x), ys = Object.keys(y);
+      return xs.length === ys.length && xs.every(function (k) { return x[k] === y[k]; });
+    }
+
+    // Has the database caught up with a change we made?
+    function serverHas(address, value) {
+      const inside = Object.keys(serverCells).filter(function (k) { return overlaps(k, address); });
+      if (value === null) return inside.length === 0;
+      return sameCells(toCells(value, address), Object.fromEntries(inside.map(function (k) { return [k, serverCells[k]]; })));
+    }
+
+    function savePending() {
+      localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+    }
+
+    // Called by saveTrip(): work out which cells changed on this phone and queue them up
+    function syncLocalChanges(trip) {
+      if (!sharedCode) return;
+      const now = toCells(encodeForServer(trip));
+      const changed = [];
+      for (const address of new Set(Object.keys(now).concat(Object.keys(localCells)))) {
+        if (now[address] !== localCells[address]) changed.push(address);
+      }
+      localCells = now;
+      if (changed.length === 0) return;
+      for (const address of changed) {
+        // Clear any queued change this one replaces, so the database never gets a clash
+        for (const other of Object.keys(pending)) {
+          if (overlaps(other, address)) delete pending[other];
+        }
+        pending[address] = { value: address in now ? now[address] : null, sent: false };
+      }
+      savePending();
+      clearTimeout(flushTimer);
+      flushTimer = setTimeout(sendPending, 300);   // wait a moment so fast typing goes in one batch
+      showSyncStatus();
+    }
+
+    // Send queued changes to the database (one "PATCH" with every changed cell)
+    function sendPending() {
+      if (!sharedCode || sending) return;
+      const toSend = Object.keys(pending).filter(function (a) { return !pending[a].sent; });
+      if (toSend.length === 0) return;
+      const patch = {};
+      for (const address of toSend) patch[address] = pending[address].value;
+
+      sending = true;
+      const code = sharedCode;
+      fetch(DATABASE_URL + "/trips/" + code + ".json", { method: "PATCH", body: JSON.stringify(patch) })
+        .then(function (response) {
+          if (!response.ok) throw new Error("The database said " + response.status);
+          if (code !== sharedCode) return;
+          for (const address of toSend) {
+            const item = pending[address];
+            if (item && item.value === patch[address]) {
+              item.sent = true;
+              if (serverReady && serverHas(address, item.value)) delete pending[address];
+            }
+          }
+          savePending();
+          syncProblem = "";
+        })
+        .catch(function () {
+          syncProblem = "offline";
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(sendPending, 5000);   // no signal? try again in 5 seconds
+        })
+        .finally(function () {
+          sending = false;
+          showSyncStatus();
+          // More changes may have come in while we were sending
+          if (Object.keys(pending).some(function (a) { return !pending[a].sent; }) && !syncProblem) sendPending();
+        });
+    }
+
+    // Something arrived from the database: update our copy, then the screen if it changed
+    function serverChanged(path, data, isPatch) {
+      const base = path.replace(/^\/+|\/+$/g, "");
+      if (isPatch) {
+        for (const key of Object.keys(data || {})) setCell(serverCells, base ? base + "/" + key : key, data[key]);
+      } else if (base === "") {
+        // The full copy (when we first connect, or reconnect after losing signal)
+        serverCells = toCells(data || {});
+        serverReady = true;
+        // Changes we'd already sent are in the database's copy now (or were replaced since)
+        for (const address of Object.keys(pending)) if (pending[address].sent) delete pending[address];
+      } else {
+        setCell(serverCells, base, data);
+      }
+
+      // Drop queued changes the database now has
+      for (const address of Object.keys(pending)) {
+        if (serverHas(address, pending[address].value)) delete pending[address];
+      }
+      savePending();
+
+      if (!serverReady) return;
+      const view = viewCells();
+      if (sameCells(view, localCells)) { showSyncStatus(); return; }
+
+      // Someone else changed something: load it, unless this phone is mid-typing
+      if (typingNow()) { waitingToRedraw = true; return; }
+      applyView(view);
+    }
+
+    let waitingToRedraw = false;
+
+    function typingNow() {
+      const el = document.activeElement;
+      return el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && el.type !== "file";
+    }
+
+    // When the keyboard closes, catch up on anything that arrived while typing
+    document.addEventListener("focusout", function () {
+      setTimeout(function () {
+        if (waitingToRedraw && !typingNow()) {
+          waitingToRedraw = false;
+          const view = viewCells();
+          if (!sameCells(view, localCells)) applyView(view);
+        }
+      }, 50);
+    });
+
+    function applyView(view) {
+      localCells = view;
+      replaceTrip(fromCells(view));
+      drawTrip();
+    }
+
+    // Swap in a whole trip (from the database or a backup) and load it the normal way
+    function replaceTrip(trip) {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
+      tripNameInput.value = "";
+      teamAInput.value = "Team A";
+      teamBInput.value = "Team B";
+      pointsToWinInput.value = "";
+      teamColours = { a: "navy", b: "red" };
+      loadTrip();
+    }
+
+    // Open the live connection. The browser reconnects on its own if the signal drops.
+    function startStream() {
+      if (stream) stream.close();
+      serverReady = false;
+      stream = new EventSource(DATABASE_URL + "/trips/" + sharedCode + ".json");
+      stream.addEventListener("put", function (e) {
+        const msg = JSON.parse(e.data);
+        serverChanged(msg.path, msg.data, false);
+        syncProblem = "";
+        showSyncStatus();
+        sendPending();   // anything queued while we were offline
+      });
+      stream.addEventListener("patch", function (e) {
+        const msg = JSON.parse(e.data);
+        serverChanged(msg.path, msg.data, true);
+        showSyncStatus();
+      });
+      stream.addEventListener("cancel", function () {
+        syncProblem = "refused";
+        showSyncStatus();
+      });
+      stream.onerror = function () {
+        syncProblem = "offline";
+        showSyncStatus();
+      };
+      stream.onopen = function () {
+        if (syncProblem === "offline") syncProblem = "";
+        showSyncStatus();
+      };
+    }
+
+    // Start sharing a trip code on this phone (after creating or joining it)
+    function startSharing(code) {
+      sharedCode = code;
+      localStorage.setItem(SHARED_KEY, code);
+      localCells = toCells(encodeForServer(JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")));
+      startStream();
+      showSyncStatus();
+      drawLive();
+    }
+
+    function stopSharing() {
+      if (stream) stream.close();
+      stream = null;
+      sharedCode = "";
+      serverCells = {};
+      serverReady = false;
+      pending = {};
+      localStorage.removeItem(SHARED_KEY);
+      localStorage.removeItem(PENDING_KEY);
+      showSyncStatus();
+      drawLive();
+    }
+
+    // A 6-letter code with no look-alike letters (no O/0, I/1, L)
+    function newTripCode() {
+      const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += letters[Math.floor(Math.random() * letters.length)];
+      return code;
+    }
+
+    function cleanCode(text) {
+      return text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    function joinLink() {
+      return location.origin + location.pathname + "?trip=" + sharedCode;
+    }
+
+    // Captain: put this phone's trip online under a new code
+    async function createSharedTrip() {
+      saveTrip();
+      const trip = JSON.parse(localStorage.getItem(SAVE_KEY));
+      try {
+        let code = "";
+        for (let tries = 0; tries < 5 && !code; tries++) {
+          const candidate = newTripCode();
+          const existing = await fetch(DATABASE_URL + "/trips/" + candidate + ".json").then(function (r) { return r.json(); });
+          if (existing === null) code = candidate;   // nobody's using it
+        }
+        if (!code) throw new Error("no free code");
+        const response = await fetch(DATABASE_URL + "/trips/" + code + ".json", { method: "PUT", body: JSON.stringify(encodeForServer(trip)) });
+        if (!response.ok) throw new Error("The database said " + response.status);
+        startSharing(code);
+      } catch (error) {
+        alert("Couldn't start sharing. Check you have signal and try again.");
+      }
+    }
+
+    // Player: load a shared trip onto this phone
+    async function joinSharedTrip(code) {
+      code = cleanCode(code);
+      if (code.length < 6) { alert("Trip codes are 6 letters and numbers, like K7Q2MX."); return false; }
+      if (code === sharedCode) return true;
+      let data;
+      try {
+        data = await fetch(DATABASE_URL + "/trips/" + code + ".json").then(function (r) {
+          if (!r.ok) throw new Error("The database said " + r.status);
+          return r.json();
+        });
+      } catch (error) {
+        alert("Couldn't reach the shared trip. Check you have signal and try again.");
+        return false;
+      }
+      if (data === null) { alert("No trip found with the code " + code + ". Check it with your captain."); return false; }
+
+      const trip = decodeFromServer(data);
+      const name = trip.tripName || ((trip.teamA || "Team A") + " v " + (trip.teamB || "Team B"));
+      if (tripHasData() && !confirm("Join \"" + name + "\" (" + code + ")?\n\nThis replaces the trip on this phone. Back it up first if you want to keep it.")) return false;
+
+      stopSharing();
+      replaceTrip(trip);
+      startSharing(code);
+      lastWinner = undefined;   // no cup celebration just for joining
+      editing = false;   // players land on the scores
+      localStorage.setItem(VIEW_KEY, "play");
+      drawTrip();
+      return true;
+    }
+
+    // Is there anything on this phone worth warning about before it's replaced?
+    function tripHasData() {
+      return roster.a.length + roster.b.length > 0 ||
+        rounds.some(function (round) { return round.matches.some(matchHasData); });
+    }
+
+    // The "🟢 Live · K7Q2MX" line under the score
+    function showSyncStatus() {
+      const line = document.getElementById("sync-status");
+      if (!sharedCode) { line.textContent = ""; return; }
+      const waiting = Object.keys(pending).length;
+      if (syncProblem === "refused") {
+        line.textContent = "⚠️ The shared trip " + sharedCode + " couldn't be opened";
+      } else if (syncProblem === "offline" || (stream && stream.readyState !== 1)) {
+        line.textContent = "🟠 No signal · " + (waiting ? waiting + (waiting === 1 ? " change" : " changes") + " will send when you're back online" : "will catch up when you're back online");
+      } else if (waiting) {
+        line.textContent = "🔄 Sending… · " + sharedCode;
+      } else {
+        line.textContent = "🟢 Live · trip code " + sharedCode;
+      }
+    }
+
+    // The Live sharing box in the edit view
+    function drawLive() {
+      const body = document.getElementById("live-body");
+      body.innerHTML = "";
+
+      function add(tag, text, className) {
+        const el = document.createElement(tag);
+        if (text) el.textContent = text;
+        if (className) el.className = className;
+        body.appendChild(el);
+        return el;
+      }
+      function button(text, onClick) {
+        const b = document.createElement("button");
+        b.textContent = text;
+        b.addEventListener("click", onClick);
+        return b;
+      }
+
+      if (sharedCode) {
+        add("p", "This trip is shared. Everyone with the code sees the same live scores, and anyone can score.");
+        add("div", sharedCode, "trip-code");
+        const row = add("div", "", "backup-buttons");
+        row.appendChild(button("📤 Send join link", function () {
+          const text = "Join " + (tripNameInput.value.trim() || "our TripCup") + " for live scores: " + joinLink();
+          if (navigator.share) navigator.share({ text: text }).catch(function () {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { alert("Link copied. Paste it into your group chat."); });
+          else prompt("Copy this link:", joinLink());
+        }));
+        row.appendChild(button("Stop sharing here", function () {
+          if (!confirm("Stop live sharing on this phone? The trip stays on this phone and keeps going for everyone else.")) return;
+          stopSharing();
+        }));
+        return;
+      }
+
+      add("p", "Share this trip so every player's phone shows the same live scores. No accounts needed: they just open a link or type a code.");
+      const startRow = add("div", "", "backup-buttons");
+      startRow.appendChild(button("📡 Start sharing this trip", createSharedTrip));
+
+      add("h3", "Join a trip");
+      add("p", "Got a code from your captain? Type it here. It replaces the trip on this phone.");
+      const joinRow = add("div", "", "backup-buttons");
+      const input = document.createElement("input");
+      input.id = "join-code";
+      input.maxLength = 6;
+      input.placeholder = "K7Q2MX";
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", "Trip code");
+      joinRow.appendChild(input);
+      joinRow.appendChild(button("Join", function () { joinSharedTrip(input.value); }));
+    }
+
+    // Opened from a join link (…/Tripcup/?trip=K7Q2MX)? Join that trip.
+    function joinFromLink() {
+      const code = cleanCode(new URLSearchParams(location.search).get("trip") || "");
+      if (!code) return;
+      history.replaceState(null, "", location.pathname);   // tidy the address so a refresh doesn't ask again
+      if (code !== sharedCode) joinSharedTrip(code);
+    }
 
     // ---------- Backup & restore ----------
     // A backup is the saved trip plus the History list, written out as text (JSON).
@@ -3743,14 +4261,11 @@
       const when = backup.savedOn ? " (backed up " + prettyDate(backup.savedOn) + ")" : "";
       if (!confirm("Restore \"" + name + "\"" + when + "?\n\nThis replaces the trip on this phone.")) return;
 
+      // A restored trip is this phone's own, so stop sharing the old one first
+      stopSharing();
+
       // Put the trip in place, then load it the normal way (which also tidies up anything odd)
-      localStorage.setItem(SAVE_KEY, JSON.stringify(backup.trip));
-      tripNameInput.value = "";
-      teamAInput.value = "Team A";
-      teamBInput.value = "Team B";
-      pointsToWinInput.value = "";
-      teamColours = { a: "navy", b: "red" };
-      loadTrip();
+      replaceTrip(backup.trip);
 
       // Add any past trips this phone doesn't have yet (matched by their ID)
       let added = 0;
@@ -3802,7 +4317,9 @@
 
     // Start over: wipe all rounds, scores, players and team names, after checking first
     document.getElementById("start-over").addEventListener("click", function () {
-      if (!confirm("Clear the trip name, all rounds, scores, players, team names and the points target? This can't be undone.")) return;
+      if (!confirm("Clear the trip name, all rounds, scores, players, team names and the points target? This can't be undone." +
+          (sharedCode ? "\n\nThis phone will also stop live sharing, so the shared trip isn't cleared for everyone." : ""))) return;
+      stopSharing();
       rounds = startingRounds();
       roster = { a: [], b: [] };
       rosterOpen = true;
@@ -3824,7 +4341,16 @@
     } else {
       editing = localStorage.getItem(SAVE_KEY) === null;
     }
+
+    // Pick up live sharing where this phone left off
+    if (sharedCode) {
+      try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || "{}") || {}; } catch (error) { pending = {}; }
+      startSharing(sharedCode);
+    }
+    drawLive();
     drawTrip();
+    joinFromLink();
+    window.addEventListener("online", sendPending);
   </script>
 </body>
 </html>

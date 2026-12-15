@@ -1682,7 +1682,7 @@
       background: var(--surface); border-radius: 18px; overflow: hidden;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
-    .results-card > div + div { border-top: 1px solid var(--line); }
+    .results-card > div + div, .results-card > button + button { border-top: 1px solid var(--line); }
     .results-round { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
     .results-round-name { flex: 1; }
     .results-round-name b { display: block; font-size: 15px; }
@@ -1708,7 +1708,7 @@
     .results-record .dot { width: 10px; height: 10px; border-radius: 5px; flex: none; }
     .results-record .dot.side-a { background: var(--team-a); }
     .results-record .dot.side-b { background: var(--team-b); }
-    .results-record .who { flex: 1; font-weight: 600; }
+    .results-record .record-name { flex: 1; font-weight: 600; }
     .results-record .wlh { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .results-record .pts { width: 44px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
     .results-game { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
@@ -1723,6 +1723,80 @@
     }
     .share-results .icon { width: 20px; height: 20px; }
     body.sunlight .results-card, body.sunlight .results-awards .award { border: 2px solid var(--ink); }
+
+    /* ---------- All-time records (History tab) ---------- */
+    .history-switch { display: flex; padding: 3px; margin-bottom: 14px; border-radius: 12px; background: var(--chip); }
+    .history-switch button {
+      flex: 1; min-height: 40px; border: 0; border-radius: 10px; background: none;
+      color: var(--muted); font: inherit; font-size: 15px; font-weight: 600;
+    }
+    .history-switch button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+    .alltime-hero {
+      padding: 18px 20px; border-radius: 24px; color: white;
+      background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent), black 35%));
+    }
+    .alltime-big { display: flex; gap: 22px; margin-top: 10px; }
+    .alltime-n { font-size: 48px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .alltime-label { margin-top: 4px; font-size: 13px; opacity: 0.85; }
+    .alltime-cups { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .alltime-cups span { padding: 5px 9px; border-radius: 8px; background: rgba(255, 255, 255, 0.15); font-size: 12px; font-weight: 700; }
+    .alltime-cols, .alltime-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; }
+    .alltime-cols { padding-bottom: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--faint); }
+    .alltime-cols .alltime-who { padding-left: 34px; }
+    .results-card > .alltime-cols + .alltime-row { border-top: 0; }
+    .alltime-row { width: 100%; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+    .alltime-rank {
+      flex: none; width: 24px; height: 24px; border-radius: 12px; background: var(--chip);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;
+    }
+    .alltime-rank.first { background: #c99a1e; color: white; }
+    .alltime-row .alltime-who, .alltime-cols .alltime-who, .alltime-trip .alltime-who { flex: 1; min-width: 0; }
+    .alltime-row .alltime-who b, .alltime-trip .alltime-who b { display: block; font-size: 15px; }
+    .alltime-row .alltime-who span, .alltime-trip .alltime-who span { font-size: 12px; color: var(--muted); }
+    .alltime-row .wlh, .alltime-cols .wlh { width: 62px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .alltime-row .pct, .alltime-cols .pct { width: 40px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .alltime-row .pts, .alltime-cols .pts { width: 40px; text-align: right; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .alltime-cols .wlh, .alltime-cols .pct, .alltime-cols .pts { font-size: 11px; font-weight: 700; color: var(--faint); }
+    .alltime-cols::after, .alltime-chev { width: 10px; color: var(--faint); font-size: 20px; }
+    .alltime-cols::after { content: ""; }
+    .alltime-line { padding: 11px 14px; }
+    .alltime-line b { display: block; font-size: 15px; }
+    .alltime-line span { font-size: 13px; color: var(--muted); }
+    .alltime-player { text-align: center; padding: 6px 0 4px; }
+    .alltime-avatar {
+      width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 32px; color: white;
+      display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800;
+    }
+    .alltime-player b { display: block; font-size: 28px; font-weight: 800; }
+    .alltime-player span { font-size: 13px; color: var(--muted); }
+    .alltime-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .alltime-stats div {
+      padding: 12px 6px; border-radius: 16px; text-align: center;
+      background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .alltime-stats b { display: block; font-size: 22px; line-height: 34px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .alltime-stats span { font-size: 12px; color: var(--muted); }
+    .alltime-trip {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px;
+      border: 0; background: none; color: var(--ink); font: inherit; text-align: left;
+    }
+    .alltime-dot { flex: none; width: 10px; height: 10px; border-radius: 5px; }
+    .alltime-badge { padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; background: var(--chip); color: var(--muted); }
+    .alltime-badge.won { background: #fbf3dc; color: #8a6508; }
+    .alltime-title { padding-bottom: 12px; text-align: center; font-size: 22px; font-weight: 800; }
+    .alltime-picks { display: flex; gap: 10px; }
+    .alltime-picks select {
+      flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px;
+      background: var(--surface); color: var(--ink); font: inherit; font-size: 17px; font-weight: 700;
+    }
+    .alltime-vs { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 16px; text-align: center; }
+    .alltime-vs-name { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .alltime-vs-n { font-size: 48px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .alltime-vs-dash { font-size: 28px; color: var(--faint); }
+    .alltime-vs-note { text-align: center; font-size: 13px; color: var(--muted); }
+    .alltime-bar { display: flex; height: 12px; margin: 12px 0 4px; border-radius: 6px; overflow: hidden; background: var(--chip); }
+    .alltime-meeting { padding: 0 12px 10px; font-size: 12px; color: var(--muted); }
+    body.sunlight .alltime-stats div { border: 2px solid var(--ink); }
 
     /* ---------- Nines (5-3-1): its own tab, apart from the team matches ---------- */
     body.on-nines .scoreboard,
@@ -3017,7 +3091,8 @@
       <ol>
         <li>Tap the pencil at the top right (<span class="btn-name">Edit setup</span>), scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. Its results page opens: the winner, trip awards, every round and match, player records and side games. Tap <span class="btn-name">Share results</span> to send a picture of it to the group.</li>
-        <li>It's kept on the <b>History</b> tab. Tap a past trip there to open its results again.</li>
+        <li>It's kept on the <b>History</b> tab. Tap a past trip there to open its results again. If the trip is shared live, every phone connected to it gets the results in its History too.</li>
+        <li>On History, <b>All-time</b> adds up every trip saved on the phone: career records, cups, partners and head to head. Players are matched by name, so keep each name spelled the same every year.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
     </section>
@@ -3216,7 +3291,8 @@
         captainPin: captainPin,
         roster: roster,
         rounds: rounds,
-        nines: ninesGames
+        nines: ninesGames,
+        finalResults: finalResults
       };
     }
 
@@ -3319,6 +3395,7 @@
       roster = { a: [], b: [] };
       captainPin = "";
       ninesGames = {};
+      finalResults = null;
 
       const saved = localStorage.getItem(SAVE_KEY);
       if (!saved) return;   // nothing saved yet: first visit
@@ -3331,6 +3408,8 @@
         if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
         if (typeof trip.captainPin === "string") captainPin = trip.captainPin;
         loadNinesGames(trip.nines);
+        finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
+        addSharedResults();
         if (trip.colours && findColour(trip.colours.a) && findColour(trip.colours.b) &&
             trip.colours.a !== trip.colours.b) {
           teamColours = { a: trip.colours.a, b: trip.colours.b };
@@ -3934,7 +4013,8 @@
       const showHelp = !editing && screen === "help";
       const showNines = !editing && screen === "nines";
       document.body.classList.toggle("on-nines", showNines);   // hides the team scoreboard
-      document.body.classList.toggle("on-results", showHistory && resultsTrip !== "");   // so does a past trip's results page
+      // so do a past trip's results page and All-time records
+      document.body.classList.toggle("on-results", showHistory && (resultsTrip !== "" || (historyView === "alltime" && loadHistory().length > 0)));
       localStorage.setItem(NINES_OPEN_KEY, showNines ? "yes" : "");   // reopen on Nines mid-game
       document.getElementById("tab-matches").classList.toggle("active", !showBoard && !showHistory && !showHelp && !showNines);
       document.getElementById("tab-nines").classList.toggle("active", showNines);
@@ -5999,6 +6079,34 @@
     }
 
     // Take a snapshot of the current trip for the history list
+    // A finished trip arrived with the shared trip: add it to this phone's History (once)
+    function addSharedResults() {
+      if (!finalResults) return;
+      const got = JSON.parse(localStorage.getItem(RESULTS_GOT_KEY) || "[]");
+      if (got.indexOf(finalResults.id) >= 0) return;
+      rememberResults(finalResults.id);
+      const history = loadHistory();
+      if (history.some(function (t) { return t.id === finalResults.id; })) return;
+      history.push(finalResults);
+      saveHistory(history);
+      const id = finalResults.id;
+      toast("Final results saved to History", { label: "View", run: function () {
+        screen = "history";
+        historyView = "trips";
+        resultsTrip = id;
+        editing = false;
+        drawTrip();
+        window.scrollTo(0, 0);
+      } });
+    }
+
+    // Note that this phone has this trip's results, so deleting them from History sticks
+    function rememberResults(id) {
+      const got = JSON.parse(localStorage.getItem(RESULTS_GOT_KEY) || "[]");
+      if (got.indexOf(id) < 0) got.push(id);
+      localStorage.setItem(RESULTS_GOT_KEY, JSON.stringify(got));
+    }
+
     function snapshotTrip(name) {
       const score = cupScore();
       return {
@@ -6022,6 +6130,8 @@
               return {
                 a: sideNames(round, match, "a") || nameA(),
                 b: sideNames(round, match, "b") || nameB(),
+                aPlayers: sidePlayers(round, match, "a"),   // the same names as a list, for All-time records
+                bPlayers: sidePlayers(round, match, "b"),
                 status: shortStatus(match),
                 lead: m.lead,
                 result: m.finished ? m.result : ""   // "a", "b", "halved", or "" if not finished
@@ -6144,6 +6254,18 @@
       }
       resultsTrip = "";
 
+      // All-time records: a head-to-head, a player's page, or the top
+      if (history.length && historyView === "alltime") {
+        if (headToHead) roundsBox.appendChild(makeHeadToHead(headToHead));
+        else if (allTimePlayer) roundsBox.appendChild(makePlayerPage(allTimePlayer));
+        else {
+          roundsBox.appendChild(makeHistorySwitch());
+          roundsBox.appendChild(makeAllTime());
+        }
+        return;
+      }
+      if (history.length) roundsBox.appendChild(makeHistorySwitch());
+
       if (history.length === 0) {
         roundsBox.appendChild(makeEmpty("clock", "No trips yet",
           "When a trip is over, it lands here with every result.", "Show me how", function () {
@@ -6215,6 +6337,369 @@
       if (match.status === "Halved") return "halved";
       if (/thru|Not started/.test(match.status)) return "";
       return match.lead > 0 ? "a" : match.lead < 0 ? "b" : "";
+    }
+
+    // ---------- All-time records ----------
+    // Every trip saved in History, added up: career records, cups, partners and head to head.
+    // Players are matched by name, so "Simmo" on every trip counts as one person.
+    let historyView = "trips";   // History tab: "trips" (the list) or "alltime"
+    let allTimePlayer = "";      // a player's page open on All-time ("" = none)
+    let headToHead = null;       // [name, name] while the head-to-head page is open
+
+    // The players on one side of a saved match (older saves only have "Simmo & CP3")
+    function savedPlayers(trip, match, side) {
+      if (match[side + "Players"]) return match[side + "Players"];
+      const team = side === "a" ? trip.teamA : trip.teamB;
+      if (!match[side] || match[side] === team) return [];
+      return match[side].split(" & ");
+    }
+
+    // How big a win was, to compare them: 7 & 6 beats 3 & 2 beats 2 UP
+    function winSize(status) {
+      let found = status.match(/^(\d+) & (\d+)$/);
+      if (found) return Number(found[1]) * 100 + Number(found[2]);
+      found = status.match(/^(\d+) UP$/);
+      return found ? Number(found[1]) * 100 : 0;
+    }
+
+    function emptyRecord() { return { won: 0, lost: 0, halved: 0, points: 0 }; }
+    function addResult(record, outcome) {   // outcome: "won", "lost" or "halved"
+      record[outcome]++;
+      record.points += outcome === "won" ? 1 : outcome === "halved" ? 0.5 : 0;
+    }
+    function recordText(r) { return r.won + "-" + r.lost + "-" + r.halved; }
+    // Share of points won, e.g. 13-3-2 is 78%
+    function winPercent(r) {
+      const played = r.won + r.lost + r.halved;
+      return played ? Math.round(r.points / played * 100) + "%" : "–";
+    }
+
+    // Everything the All-time screens show, worked out from History (oldest trip first)
+    function allTimeStats() {
+      const history = loadHistory();
+      const stats = { trips: history, matches: 0, rounds: 0, cups: {}, players: {}, meetings: [], biggest: null };
+      function player(name) {
+        if (!stats.players[name]) {
+          stats.players[name] = Object.assign(emptyRecord(), { name: name, trips: [], cups: 0, colour: "", partners: {}, opponents: {} });
+        }
+        return stats.players[name];
+      }
+
+      for (const trip of history) {
+        stats.rounds += trip.rounds.length;
+        if (trip.winner) {
+          const team = trip.winner === "a" ? trip.teamA : trip.teamB;
+          stats.cups[team] = (stats.cups[team] || 0) + 1;
+        }
+        const inTrip = {};   // this trip's record for each player
+        for (const round of trip.rounds) {
+          for (const match of round.matches) {
+            const result = savedResult(match);
+            if (!result) continue;
+            stats.matches++;
+            const sides = { a: savedPlayers(trip, match, "a"), b: savedPlayers(trip, match, "b") };
+            stats.meetings.push({ trip: trip, round: round, match: match, result: result, sides: sides });
+            for (const side of ["a", "b"]) {
+              const other = side === "a" ? "b" : "a";
+              const outcome = result === "halved" ? "halved" : result === side ? "won" : "lost";
+              for (const name of sides[side]) {
+                const p = player(name);
+                addResult(p, outcome);
+                if (!inTrip[name]) inTrip[name] = Object.assign(emptyRecord(), { side: side });
+                addResult(inTrip[name], outcome);
+                for (const partner of sides[side]) {
+                  if (partner === name) continue;
+                  if (!p.partners[partner]) p.partners[partner] = emptyRecord();
+                  addResult(p.partners[partner], outcome);
+                }
+                for (const opponent of sides[other]) {
+                  if (!p.opponents[opponent]) p.opponents[opponent] = emptyRecord();
+                  addResult(p.opponents[opponent], outcome);
+                }
+              }
+            }
+            // The biggest win of all
+            const size = result === "halved" ? 0 : winSize(match.status);
+            if (size && (!stats.biggest || size > stats.biggest.size)) {
+              const loser = result === "a" ? "b" : "a";
+              stats.biggest = { size: size, text: (match[result]) + " beat " + match[loser] + " " + match.status + " · " + trip.name };
+            }
+          }
+        }
+        // Each player's line for this trip, their team colour and cups
+        for (const name in inTrip) {
+          const p = player(name), r = inTrip[name];
+          p.trips.push({ trip: trip, side: r.side, record: r });
+          p.colour = r.side === "a" ? trip.colourA : trip.colourB;
+          p.colourSide = r.side;
+          if (trip.winner === r.side) p.cups++;
+        }
+      }
+      return stats;
+    }
+
+    // Players best first: points, then wins
+    function rankedPlayers(stats) {
+      return Object.values(stats.players).sort(function (x, y) { return y.points - x.points || y.won - x.won; });
+    }
+
+    // A player's team colour from their latest trip
+    function playerColour(p) {
+      return findColour(p.colour, p.colourSide === "b" ? "red" : "navy").main;
+    }
+
+    // The All-time page: totals, cups, career leaders and records
+    function makeAllTime() {
+      const stats = allTimeStats();
+      const page = document.createElement("div");
+      page.className = "results alltime";
+      const players = rankedPlayers(stats);
+
+      // Hero: trips, years, totals and cups by team name
+      const hero = addEl(page, "div", "alltime-hero");
+      const years = stats.trips.map(function (t) { return Number(String(t.savedOn).slice(0, 4)); }).filter(Boolean);
+      const first = Math.min.apply(null, years), last = Math.max.apply(null, years);
+      addEl(hero, "div", "results-kicker", stats.trips.length + (stats.trips.length === 1 ? " trip" : " trips") +
+        (years.length ? " · " + (first === last ? first : first + "–" + last) : ""));
+      const big = addEl(hero, "div", "alltime-big");
+      for (const [n, label] of [[stats.matches, "matches"], [players.length, "players"], [stats.rounds, "rounds"]]) {
+        const box = addEl(big, "div", "");
+        addEl(box, "div", "alltime-n", String(n));
+        addEl(box, "div", "alltime-label", label);
+      }
+      const cups = addEl(hero, "div", "alltime-cups");
+      for (const team of Object.keys(stats.cups).sort(function (x, y) { return stats.cups[y] - stats.cups[x]; })) {
+        addEl(cups, "span", "", team + " · " + stats.cups[team] + (stats.cups[team] === 1 ? " cup" : " cups"));
+      }
+
+      if (!players.length) {
+        page.appendChild(makeEmpty("user", "No player records yet",
+          "Pick players for each match, and their records add up here trip after trip."));
+        return page;
+      }
+
+      // Career leaders: tap a player for their page
+      addEl(page, "h3", "results-heading", "Career leaders");
+      const list = addEl(page, "div", "results-card");
+      const cols = addEl(list, "div", "alltime-cols");
+      for (const [text, className] of [["Player", "alltime-who"], ["W-L-H", "wlh"], ["Win", "pct"], ["Pts", "pts"]]) addEl(cols, "span", className, text);
+      players.forEach(function (p, k) {
+        const row = addEl(list, "button", "alltime-row");
+        addEl(row, "span", "alltime-rank" + (k === 0 ? " first" : ""), String(k + 1));
+        const who = addEl(row, "span", "alltime-who");
+        addEl(who, "b", "", p.name);
+        addEl(who, "span", "", p.trips.length + (p.trips.length === 1 ? " trip" : " trips") + " · " + p.cups + (p.cups === 1 ? " cup" : " cups"));
+        addEl(row, "span", "wlh", recordText(p));
+        addEl(row, "span", "pct", winPercent(p));
+        addEl(row, "span", "pts", formatPoints(p.points));
+        row.insertAdjacentHTML("beforeend", '<span class="alltime-chev">›</span>');
+        row.addEventListener("click", function () { openAllTime(p.name, null); });
+      });
+
+      // Records
+      const lines = [];
+      const mostCups = topOf(Object.fromEntries(players.map(function (p) { return [p.name, p.cups]; })));
+      if (mostCups.value > 0) lines.push(["Most cups", mostCups.keys.join(" & ") + " · " + mostCups.value + " of " + stats.trips.length]);
+      let pair = null;
+      for (const p of players) {
+        for (const partner in p.partners) {
+          const r = p.partners[partner];
+          if (r.won + r.lost + r.halved >= 2 && (!pair || r.points > pair.r.points)) pair = { names: p.name + " & " + partner, r: r };
+        }
+      }
+      if (pair) lines.push(["Best pairing", pair.names + " · " + recordText(pair.r) + " together"]);
+      if (stats.biggest) lines.push(["Biggest win ever", stats.biggest.text]);
+      if (lines.length) {
+        addEl(page, "h3", "results-heading", "Records");
+        const card = addEl(page, "div", "results-card");
+        for (const line of lines) {
+          const row = addEl(card, "div", "alltime-line");
+          addEl(row, "b", "", line[0]);
+          addEl(row, "span", "", line[1]);
+        }
+      }
+      return page;
+    }
+
+    // A player's page: career, trip by trip, partners and head to head
+    function makePlayerPage(name) {
+      const stats = allTimeStats();
+      const p = stats.players[name];
+      const page = document.createElement("div");
+      page.className = "results alltime";
+      addEl(page, "button", "results-back", "‹ All-time").addEventListener("click", function () { openAllTime("", null); });
+      if (!p) return page;
+
+      const hero = addEl(page, "div", "alltime-player");
+      const avatar = addEl(hero, "div", "alltime-avatar", name.slice(0, 1).toUpperCase());
+      avatar.style.background = playerColour(p);
+      addEl(hero, "b", "", name);
+      const years = p.trips.map(function (t) { return String(t.trip.savedOn).slice(0, 4); });
+      addEl(hero, "span", "", p.trips.length + (p.trips.length === 1 ? " trip" : " trips") +
+        " · " + (years[0] === years[years.length - 1] ? years[0] : years[0] + "–" + years[years.length - 1]));
+
+      addEl(page, "h3", "results-heading", "Career");
+      const boxes = addEl(page, "div", "alltime-stats");
+      for (const [n, label] of [[recordText(p), "W-L-H"], [formatPoints(p.points), "points"], [String(p.cups), p.cups === 1 ? "cup won" : "cups won"]]) {
+        const box = addEl(boxes, "div", "");
+        addEl(box, "b", "", n);
+        addEl(box, "span", "", label);
+      }
+
+      addEl(page, "h3", "results-heading", "Trip by trip");
+      const trips = addEl(page, "div", "results-card");
+      for (const line of p.trips.slice().reverse()) {
+        const trip = line.trip;
+        const row = addEl(trips, "button", "alltime-trip");
+        const dot = addEl(row, "span", "alltime-dot");
+        dot.style.background = findColour(line.side === "a" ? trip.colourA : trip.colourB, line.side === "a" ? "navy" : "red").main;
+        const who = addEl(row, "span", "alltime-who");
+        addEl(who, "b", "", trip.name);
+        const mvp = (trip.awards || []).some(function (a) { return a.kind === "mvp" && a.who.split(" & ").indexOf(name) >= 0; });
+        addEl(who, "span", "", (line.side === "a" ? trip.teamA : trip.teamB) + " · " + recordText(line.record) + (mvp ? " · MVP" : ""));
+        if (trip.winner) addEl(row, "span", "alltime-badge" + (trip.winner === line.side ? " won" : ""), trip.winner === line.side ? "Won" : "Lost");
+        // Tap a trip to open its results page
+        row.addEventListener("click", function () {
+          historyView = "trips";
+          resultsTrip = trip.id;
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
+      }
+
+      // Partners and opponents, most played first
+      function people(title, group, suffix, tap) {
+        const names = Object.keys(group).sort(function (x, y) {
+          const rx = group[x], ry = group[y];
+          return (ry.won + ry.lost + ry.halved) - (rx.won + rx.lost + rx.halved) || ry.points - rx.points;
+        });
+        if (!names.length) return;
+        addEl(page, "h3", "results-heading", title);
+        const card = addEl(page, "div", "results-card");
+        for (const other of names) {
+          const row = addEl(card, tap ? "button" : "div", "alltime-row");
+          const who = addEl(row, "span", "alltime-who");
+          addEl(who, "b", "", (tap ? "v " : "") + other);
+          addEl(who, "span", "", recordText(group[other]) + suffix);
+          if (tap) {
+            row.insertAdjacentHTML("beforeend", '<span class="alltime-chev">›</span>');
+            row.addEventListener("click", function () { openAllTime(name, [name, other]); });
+          } else {
+            addEl(row, "span", "pts", formatPoints(group[other].points));
+          }
+        }
+      }
+      people("Partners", p.partners, " together", false);
+      people("Head to head", p.opponents, "", true);
+      return page;
+    }
+
+    // Two players' record against each other, and every match they met in
+    function makeHeadToHead(pair) {
+      const stats = allTimeStats();
+      const page = document.createElement("div");
+      page.className = "results alltime";
+      addEl(page, "button", "results-back", "‹ " + pair[0]).addEventListener("click", function () { openAllTime(pair[0], null); });
+      addEl(page, "div", "alltime-title", "Head to head");
+
+      // Pick the two players
+      const names = rankedPlayers(stats).map(function (p) { return p.name; }).sort();
+      const picks = addEl(page, "div", "alltime-picks");
+      pair.forEach(function (chosen, k) {
+        const select = addEl(picks, "select", "");
+        select.setAttribute("aria-label", k === 0 ? "First player" : "Second player");
+        for (const n of names) {
+          const option = addEl(select, "option", "", n);
+          option.value = n;
+        }
+        select.value = chosen;
+        select.addEventListener("change", function () {
+          const next = pair.slice();
+          next[k] = select.value;
+          openAllTime(allTimePlayer, next);
+        });
+      });
+
+      // The meetings: matches with one on each side
+      const meetings = stats.meetings.filter(function (m) {
+        return (m.sides.a.indexOf(pair[0]) >= 0 && m.sides.b.indexOf(pair[1]) >= 0) ||
+               (m.sides.b.indexOf(pair[0]) >= 0 && m.sides.a.indexOf(pair[1]) >= 0);
+      });
+      const tally = emptyRecord();   // from the first player's side
+      for (const m of meetings) {
+        const side = m.sides.a.indexOf(pair[0]) >= 0 ? "a" : "b";
+        addResult(tally, m.result === "halved" ? "halved" : m.result === side ? "won" : "lost");
+      }
+      const colours = pair.map(function (n) { return stats.players[n] ? playerColour(stats.players[n]) : "var(--ink)"; });
+      const score = addEl(page, "div", "alltime-vs");
+      [[pair[0], tally.won], [pair[1], tally.lost]].forEach(function (one, k) {
+        if (k === 1) addEl(score, "div", "alltime-vs-dash", "–");
+        const box = addEl(score, "div", "");
+        addEl(box, "div", "alltime-vs-name", one[0]);
+        addEl(box, "div", "alltime-vs-n", String(one[1])).style.color = colours[k];
+      });
+      addEl(page, "div", "alltime-vs-note", meetings.length
+        ? (tally.halved ? tally.halved + " halved · " : "") + meetings.length + (meetings.length === 1 ? " match" : " matches") + " against each other"
+        : "They haven't played each other yet");
+      if (meetings.length) {
+        const bar = addEl(page, "div", "alltime-bar");
+        [[tally.won, colours[0]], [tally.halved, "var(--faint)"], [tally.lost, colours[1]]].forEach(function (part) {
+          const piece = addEl(bar, "span", "");
+          piece.style.width = (part[0] / meetings.length * 100) + "%";
+          piece.style.background = part[1];
+        });
+
+        addEl(page, "h3", "results-heading", "Every meeting");
+        const list = addEl(page, "div", "results-card");
+        for (const m of meetings.slice().reverse()) {
+          const wrap = addEl(list, "div", "");
+          wrap.style.setProperty("--team-a", findColour(m.trip.colourA, "navy").main);
+          wrap.style.setProperty("--team-b", findColour(m.trip.colourB, "red").main);
+          const row = addEl(wrap, "div", "results-match");
+          addEl(row, "span", m.result === "a" ? "win" : "", m.match.a);
+          addEl(row, "span", "results-badge " + (m.result === "halved" ? "halved" : "side-" + m.result), m.match.status);
+          addEl(row, "span", "right" + (m.result === "b" ? " win" : ""), m.match.b);
+          addEl(wrap, "div", "alltime-meeting", m.trip.name + " · " + (m.round.name || "Round") + " · " + m.round.format);
+        }
+      }
+      return page;
+    }
+
+    // Move around All-time: a player's page, a head-to-head, or the top ("" and null)
+    function openAllTime(player, pair) {
+      historyView = "alltime";
+      allTimePlayer = player;
+      headToHead = pair;
+      drawTrip();
+      window.scrollTo(0, 0);
+    }
+
+    // The Trips / All-time switch at the top of the History tab
+    function makeHistorySwitch() {
+      const bar = document.createElement("div");
+      bar.className = "history-switch";
+      bar.setAttribute("role", "tablist");
+      for (const [view, label] of [["trips", "Trips"], ["alltime", "All-time"]]) {
+        const button = addEl(bar, "button", historyView === view ? "on" : "", label);
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", historyView === view ? "true" : "false");
+        button.addEventListener("click", function () {
+          historyView = view;
+          allTimePlayer = "";
+          headToHead = null;
+          drawTrip();
+        });
+      }
+      return bar;
+    }
+
+    // Make an element, give it a class and text, and add it to parent
+    function addEl(parent, tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined) el.textContent = text;
+      parent.appendChild(el);
+      return el;
     }
 
     // ---------- Results page ----------
@@ -6311,7 +6796,7 @@
         for (const r of trip.records) {
           const row = add(list, "div", "results-record");
           add(row, "span", "dot side-" + r.side);
-          add(row, "span", "who", r.name);
+          add(row, "span", "record-name", r.name);
           add(row, "span", "wlh", r.won + "-" + r.lost + "-" + r.halved);
           add(row, "span", "pts", formatPoints(r.points));
         }
@@ -6445,12 +6930,17 @@
 
     // Scoring view: the players as text, e.g. "Simmo & CP3"
     function sideNames(round, match, side) {
+      return sidePlayers(round, match, side).join(" & ");
+    }
+
+    // The names of the players on one side of a match, as a list
+    function sidePlayers(round, match, side) {
       const names = [];
       for (let k = 0; k < playersPerSide(round); k++) {
         const name = playerName(side, match[side][k]);
         if (name) names.push(name);
       }
-      return names.join(" & ");
+      return names;
     }
 
     // The dark bar at the top of a round: name, format, number of matches, remove.
@@ -6872,6 +7362,10 @@
     const NINES_HERE_KEY = "tripcup-nines-here";  // { game: "g4k2x9", hole: 6, setup: false }
 
     let ninesGames = {};
+    // The finished trip's results (the same copy History keeps), shared with the trip so every
+    // phone connected to it adds them to its own History. null until the captain finishes the trip.
+    let finalResults = null;
+    const RESULTS_GOT_KEY = "tripcup-results-got";   // ids this phone has already added (so a delete sticks)
     let nines = null;   // the game on screen (one of ninesGames), worked out each time it's drawn
     let ninesHere = loadNinesHere();
     // The scores on screen for a hole that hasn't been saved yet: { game, hole: 6, values: [4, 4, 4] }
@@ -9028,7 +9522,9 @@
 
     document.getElementById("tab-history").addEventListener("click", function () {
       screen = "history";
-      resultsTrip = "";   // back to the list of trips
+      resultsTrip = "";   // back to the list of trips (or the top of All-time)
+      allTimePlayer = "";
+      headToHead = null;
       drawTrip();
     });
     document.getElementById("tab-nines").addEventListener("click", function () {
@@ -9050,6 +9546,9 @@
         const snapshot = snapshotTrip(name.trim() || "Trip " + year);
         history.push(snapshot);
         saveHistory(history);
+        rememberResults(snapshot.id);
+        // A shared trip carries the results to every phone connected to it
+        finalResults = snapshot;
 
         // Show the history page with the new trip opened up
         resultsTrip = snapshot.id;
@@ -9063,7 +9562,13 @@
           text: "This keeps the team names and players, and clears the trip name, rounds, scores and points target." +
             (sharedCode ? " This phone will also stop live sharing." : ""),
           yes: "Start a new trip", no: "Not now", onYes: function () {
+            // Make sure the results reach the shared trip before this phone lets go of it
+            if (sharedCode) {
+              fetch(DATABASE_URL + "/trips/" + sharedCode + "/finalResults.json",
+                { method: "PUT", body: JSON.stringify(encodeForServer(snapshot)) }).catch(function () {});
+            }
             stopSharing();
+            finalResults = null;
             rounds = startingRounds();
             ninesGames = {};
             pointsToWinInput.value = "";
@@ -9764,6 +10269,7 @@
 
     function startOver() {
       stopSharing();
+      finalResults = null;
       rounds = startingRounds();
       ninesGames = {};
       roster = { a: [], b: [] };

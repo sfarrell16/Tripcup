@@ -125,6 +125,9 @@
 
     /* Share and Edit become two round icon buttons */
     body.playing #top-buttons { margin: 0; flex: none; }
+    #sun-toggle { display: none; }   /* only in the scoring view */
+    body.playing #sun-toggle { display: inline-block; }
+    body.playing #sun-toggle,
     body.playing #share-score,
     body.playing #edit-toggle {
       flex: none;
@@ -140,6 +143,8 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
     body.playing #top-buttons .icon { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
+    body.playing #top-buttons { display: flex; gap: 8px; }
+    body.playing #sun-toggle[aria-pressed="true"] { background: #f2c94c; color: #000; }
 
     /* The short Live label */
     #live-pill {
@@ -1648,7 +1653,8 @@
     /* ---------- Nines (5-3-1): its own tab, apart from the team matches ---------- */
     body.on-nines .scoreboard,
     body.on-nines #cup-status,
-    body.on-nines #top-buttons { display: none; }
+    body.on-nines #share-score,
+    body.on-nines #edit-toggle { display: none; }   /* the sun button stays */
 
     .nines-section {
       font-size: 12px;
@@ -2614,6 +2620,48 @@
       .nines-card tr.status-row td.skin-won { color: #e3c46a; }
       input, select, textarea { color: inherit; }
     }
+
+    /* ---------- Sunlight mode ----------
+       A switch (the sun button at the top) for bright sun: pure white and black,
+       black outlines round every card, deeper team colours and bolder text.
+       It wins over dark mode while it's on. Kept per phone. */
+    body.sunlight {
+      color-scheme: light;
+      --page: #ffffff;
+      --surface: #ffffff;
+      --ink: #000000;
+      --ink-2: #000000;
+      --muted: #222222;
+      --faint: #444444;
+      --line: #000000;
+      --line-strong: #000000;
+      --chip: #ffffff;
+      --field: #ffffff;
+      --accent: #0b4d2a;
+      --accent-light: #ffffff;
+      --accent-ink: #0b4d2a;
+      --danger-ink: #8a0d05;
+      --track: #ffffff;
+      --halved: #ffffff;
+      font-weight: 600;
+    }
+    body.sunlight .match,
+    body.sunlight .scoreboard,
+    body.sunlight .nines-group,
+    body.sunlight .feed-list,
+    body.sunlight .awards,
+    body.sunlight .side-games,
+    body.sunlight .board-row,
+    body.sunlight .sheet,
+    body.sunlight #race .race-track { border: 2px solid #000; box-shadow: none; }
+    body.sunlight input,
+    body.sunlight select,
+    body.sunlight button:not(#sun-toggle):not(#share-score):not(#edit-toggle):not([id^="tab-"]) { border: 2px solid #000; }
+    body.sunlight #tabs { background: #ffffff; border-top: 2px solid #000; }
+    body.sunlight #tabs button { color: #000; }
+    body.sunlight #tabs button.active { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+    body.sunlight .icon-badge { background: #fff; color: #000; border: 2px solid #000; }
+    body.sunlight #top-buttons button { box-shadow: none; border: 2px solid #000; }
   </style>
 </head>
 
@@ -2625,6 +2673,7 @@
     <div id="live-pill" hidden></div>
     <!-- In the edit view only the big "Done" button shows -->
     <div id="top-buttons">
+      <button id="sun-toggle" data-icon="sun" aria-label="Sunlight mode" aria-pressed="false">Sunlight mode</button>
       <button id="share-score" data-icon="share" aria-label="Share the score">Share the score</button>
       <button id="edit-toggle"></button>
     </div>
@@ -2737,6 +2786,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
+        <li>Bright sun? Tap the <b>sun button</b> at the top for Sunlight mode: black and white with bold outlines, easier to read outdoors. Tap it again to turn it off. (Dark mode follows your phone's own setting.)</li>
         <li>Tap the share button at the top right (next to the pencil) to send the score to your group chat: <b>Picture + link</b> sends a picture of the scoreboard (with the join code if the trip is shared), <b>Just the text</b> sends every match's status as a message.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
@@ -3291,6 +3341,14 @@
     function applyColours(element, keyA, keyB) {
       const a = findColour(keyA, "navy");
       const b = findColour(keyB, "red");
+      if (sunlight) {
+        // Sunlight mode: deeper team colours, white behind them
+        element.style.setProperty("--team-a", mixColours(a.main, "#000000", 0.25));
+        element.style.setProperty("--team-a-light", "#ffffff");
+        element.style.setProperty("--team-b", mixColours(b.main, "#000000", 0.25));
+        element.style.setProperty("--team-b-light", "#ffffff");
+        return;
+      }
       // In dark mode the team colours are lifted (so they read on a dark page)
       // and the pale backgrounds become dark tints instead
       const dark = darkMode();
@@ -3299,6 +3357,17 @@
       element.style.setProperty("--team-b", dark ? mixColours(b.main, "#ffffff", 0.3) : b.main);
       element.style.setProperty("--team-b-light", dark ? mixColours(b.main, "#18211c", 0.72) : b.light);
     }
+
+    // Sunlight mode: on or off, kept on this phone only
+    const SUNLIGHT_KEY = "tripcup-sunlight";
+    let sunlight = localStorage.getItem(SUNLIGHT_KEY) === "on";
+
+    document.getElementById("sun-toggle").addEventListener("click", function () {
+      sunlight = !sunlight;
+      localStorage.setItem(SUNLIGHT_KEY, sunlight ? "on" : "");
+      toast(sunlight ? "Sunlight mode on" : "Sunlight mode off");
+      drawTrip();
+    });
 
     // Is the phone set to dark mode?
     function darkMode() {
@@ -3344,6 +3413,7 @@
       edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
       lock: "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4",
       check: "M5 12l5 5L20 7",
+      sun: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
       trend: "M4 17l6-6 4 4 6-7M14 8h6v6",
       flag: "M6 21V4M6 4h11l-3 4 3 4H6",
       trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 21v-2h6v2",
@@ -3607,6 +3677,8 @@
       tripNameInput.placeholder = editing ? "Trip name, e.g. Myrtle Beach 2027" : "TripCup";
       showTripName();
 
+      document.body.classList.toggle("sunlight", sunlight);
+      document.getElementById("sun-toggle").setAttribute("aria-pressed", sunlight ? "true" : "false");
       applyColours(document.documentElement, teamColours.a, teamColours.b);
       drawSwatches("a");
       drawSwatches("b");

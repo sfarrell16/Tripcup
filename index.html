@@ -2591,6 +2591,20 @@
     }
     #toast.show { transform: translate(-50%, 0); }
     #toast .icon { color: #6fd39a; margin: 0; flex: none; }
+    #toast.has-action { pointer-events: auto; padding: 6px 6px 6px 18px; }
+    #toast.has-action .icon { color: #f2a59e; }
+    .toast-action {
+      background: none;
+      border: none;
+      color: #7fcf9c;
+      font: inherit;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 0 14px;
+      margin-left: 4px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 0;
+    }
 
     /* ---------- Dark mode ----------
        Follows the phone's setting. Mostly it just gives the named colours at the top
@@ -3005,8 +3019,9 @@
     const SAVE_KEY = "tripcup";
 
     // Save the team names and all the rounds.
-    function saveTrip() {
-      const trip = {
+    // Everything that makes up the trip, as one object (what gets saved and shared)
+    function tripObject() {
+      return {
         tripName: tripNameInput.value,
         teamA: teamAInput.value,
         teamB: teamBInput.value,
@@ -3017,6 +3032,10 @@
         rounds: rounds,
         nines: ninesGames
       };
+    }
+
+    function saveTrip() {
+      const trip = tripObject();
       localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
       syncLocalChanges(trip);   // if the trip is shared, send what changed
     }
@@ -3584,7 +3603,10 @@
     }
 
     let toastTimer = null;
-    function toast(message) {
+    // A short message that slides down from the top and goes away on its own.
+    // action (optional) adds a button, e.g. { label: "Undo", run: function () {...} },
+    // and keeps the message up a little longer so there's time to tap it.
+    function toast(message, action) {
       let box = document.getElementById("toast");
       if (!box) {
         box = document.createElement("div");
@@ -3592,11 +3614,37 @@
         box.setAttribute("role", "status");
         document.body.appendChild(box);
       }
-      box.innerHTML = icon("check");
+      box.innerHTML = action ? icon("trash") : icon("check");
       box.appendChild(document.createTextNode(message));
+      box.classList.toggle("has-action", Boolean(action));
+      if (action) {
+        const button = document.createElement("button");
+        button.className = "toast-action";
+        button.textContent = action.label;
+        button.addEventListener("click", function () {
+          box.classList.remove("show");
+          action.run();
+        });
+        box.appendChild(button);
+      }
       box.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { box.classList.remove("show"); }, 2600);
+      toastTimer = setTimeout(function () { box.classList.remove("show"); }, action ? 6000 : 2600);
+    }
+
+    // Delete straight away, with an Undo button in the toast instead of "Are you sure?".
+    // Like Excel's Undo: a copy of the trip is taken just before the change,
+    // and Undo puts that copy back. afterUndo (optional) runs once it's back.
+    function deleteWithUndo(message, change, afterUndo) {
+      const before = JSON.stringify(tripObject());
+      change();
+      drawTrip();
+      toast(message, { label: "Undo", run: function () {
+        replaceTrip(JSON.parse(before));
+        if (afterUndo) afterUndo();
+        drawTrip();
+        toast("Brought back");
+      } });
     }
 
     // ---------- Edit view vs scoring view ----------
@@ -4684,12 +4732,9 @@
           remove.textContent = "×";
           remove.setAttribute("aria-label", "Remove " + contestLabel(contest));
           remove.addEventListener("click", function () {
-            const removeIt = function () {
+            deleteWithUndo(contestLabel(contest) + " removed", function () {
               round.contests = round.contests.filter(function (c) { return c !== contest; });
-              drawTrip();
-            };
-            if (contest.winner) ask({ title: "Remove " + contestLabel(contest) + "?", text: "It has a winner.", yes: "Remove", danger: true }, removeIt);
-            else removeIt();
+            });
           });
           row.appendChild(remove);
           block.appendChild(row);
@@ -5806,10 +5851,15 @@
         remove.className = "delete-history";
         remove.textContent = "Delete this trip from history";
         remove.addEventListener("click", function () {
-          ask({ title: "Delete \"" + trip.name + "\"?", text: "It's taken off the History page. This can't be undone.", yes: "Delete from history", danger: true }, function () {
-            saveHistory(loadHistory().filter(function (t) { return t.id !== trip.id; }));
+          // History is saved separately from the trip, so it keeps its own copy for Undo
+          const before = loadHistory();
+          saveHistory(before.filter(function (t) { return t.id !== trip.id; }));
+          drawTrip();
+          toast("\"" + trip.name + "\" deleted", { label: "Undo", run: function () {
+            saveHistory(before);
             drawTrip();
-          });
+            toast("Brought back");
+          } });
         });
         detail.appendChild(remove);
         card.appendChild(detail);
@@ -5927,12 +5977,12 @@
       minus.disabled = round.matches.length <= MIN_MATCHES;
       minus.addEventListener("click", function () {
         const last = round.matches[round.matches.length - 1];
-        const removeLast = function () {
+        if (matchHasData(last)) {
+          deleteWithUndo("Match " + round.matches.length + " removed", function () { round.matches.pop(); });
+        } else {
           round.matches.pop();
           drawTrip();
-        };
-        if (matchHasData(last)) ask({ title: "Remove match " + round.matches.length + "?", text: "It has scores or players.", yes: "Remove match", danger: true }, removeLast);
-        else removeLast();
+        }
       });
 
       const count = document.createElement("span");
@@ -5965,11 +6015,8 @@
         remove.className = "remove-round";
         remove.textContent = "Remove this round";
         remove.addEventListener("click", function () {
-          const hasData = round.matches.some(matchHasData);
-          ask({ title: "Remove \"" + (round.name || "this round") + "\"?", text: hasData ? "Its matches and all their scores go too." : "",
-            yes: "Remove round", danger: true }, function () {
+          deleteWithUndo("\"" + (round.name || "Round") + "\" removed", function () {
             rounds.splice(rounds.indexOf(round), 1);   // take this round out of the list
-            drawTrip();
           });
         });
         header.appendChild(remove);
@@ -6118,10 +6165,15 @@
       removeCourse.addEventListener("click", function () {
         const course = matchingCourse(round, loadCourses());
         if (!course) return;
-        ask({ title: "Delete \"" + course.name + "\"?", text: "It's taken off your saved courses. Rounds already using it keep their numbers.", yes: "Delete course", danger: true }, function () {
-          saveCourses(loadCourses().filter(function (c) { return c.id !== course.id; }));
+        // Saved courses live apart from the trip, so they keep their own copy for Undo
+        const before = loadCourses();
+        saveCourses(before.filter(function (c) { return c.id !== course.id; }));
+        drawTrip();
+        toast("\"" + course.name + "\" deleted", { label: "Undo", run: function () {
+          saveCourses(before);
           drawTrip();
-        });
+          toast("Brought back");
+        } });
       });
       courseRow.appendChild(removeCourse);
       box.appendChild(courseRow);
@@ -6987,13 +7039,14 @@
       remove.className = "danger-link";
       remove.textContent = "Delete this game";
       remove.addEventListener("click", function () {
-        ask({ title: "Delete this " + GAME_TYPES[type].name + " game?", text: (sharedCode ? "It's deleted for everyone on the trip, and its" : "Its") + " scores can't be brought back.",
-          yes: "Delete game", danger: true }, function () {
+        const wasHere = Object.assign({}, ninesHere);
+        deleteWithUndo(GAME_TYPES[type].name + " game deleted", function () {
           delete ninesGames[ninesHere.game];
           ninesHere = { game: "", hole: 0, setup: false };
-          drawTrip();
-          window.scrollTo(0, 0);
+        }, function () {
+          ninesHere = wasHere;   // go back to the game that was open
         });
+        window.scrollTo(0, 0);
       });
       box.appendChild(remove);
       box.appendChild(makeNinesAllGames());
@@ -7814,11 +7867,8 @@
         remove.textContent = "×";
         remove.setAttribute("aria-label", "Remove " + (player.name || "player"));
         remove.addEventListener("click", function () {
-          const inAMatch = rounds.some(function (round) {
-            return round.matches.some(function (match) { return match[side].includes(player.id); });
-          });
-          const who = player.name || "this player";
-          ask({ title: "Remove " + who + "?", text: inAMatch ? "They'll be taken out of their matches too." : "", yes: "Remove player", danger: true }, function () {
+          const who = player.name || "Player";
+          deleteWithUndo(who + " removed", function () {
             roster[side] = roster[side].filter(function (p) { return p.id !== player.id; });
             // Take them out of any match they were picked for
             for (const round of rounds) {
@@ -7834,7 +7884,6 @@
                 round.skins = round.skins.map(function (r) { return r === side + ":" + player.id ? "tie" : r; });
               }
             }
-            drawTrip();
           });
         });
         row.appendChild(remove);

@@ -1318,6 +1318,60 @@
 
     .side-line b { background: none; }
 
+    /* Trip awards: one card at the top of the Leaderboard, made to be screenshotted */
+    .awards {
+      margin-top: 16px;
+      padding: 18px 16px 10px;
+      border-radius: 16px;
+      background: white;
+      border-top: 6px solid #d4a72c;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      text-align: center;
+    }
+
+    .awards-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #8a6d12;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .awards-trip {
+      font-size: 22px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .awards-result {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .awards-score {
+      font-size: 30px;
+      font-weight: bold;
+      margin: 2px 0 12px;
+    }
+
+    .awards-score .team-a, .awards-result.team-a { color: var(--team-a); background: none; }
+    .awards-score .team-b, .awards-result.team-b { color: var(--team-b); background: none; }
+
+    .award {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid #e6e8e4;
+      text-align: left;
+    }
+
+    .award-icon { font-size: 26px; }
+    .award-what { font-size: 13px; color: #6b6f69; }
+    .award-who { font-size: 17px; font-weight: bold; }
+    .award-detail { font-size: 14px; color: #4a5548; }
+
     /* Player records: the small grey key under the heading, and the record on the right */
     .records-key {
       margin: -4px 0 8px;
@@ -1488,6 +1542,7 @@
         <li><b>Live scores:</b> the captain taps ✏️ Edit, then <b>📡 Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
         <li><b>Captain PIN:</b> in <b>📡 Live sharing</b>, tap <b>🔒 Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
+        <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaderboard</b> once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>💾 Backup &amp; restore</b> (bottom of Edit trip setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit trip setup) clears the current trip. Your History is kept.</li>
       </ul>
@@ -2656,6 +2711,9 @@
     }
 
     function drawLeaderboard() {
+      const awards = makeAwards();
+      if (awards) roundsBox.appendChild(awards);
+
       const projected = projectedPoints();
       if (projected.live > 0) {
         const line = document.createElement("div");
@@ -2688,6 +2746,136 @@
 
       drawPlayerRecords();
       drawSideResults();
+    }
+
+    // ---------- Trip awards ----------
+    // The best of the trip so far, worked out from what's already on the Leaderboard.
+    // Like a summary sheet with MAX formulas pointing at the other sheets.
+
+    // The biggest value in a tally and everyone who has it, e.g. { value: 3, keys: ["a:p1"] }
+    function topOf(tally) {
+      let value = 0;
+      let keys = [];
+      for (const key in tally) {
+        if (tally[key] > value) { value = tally[key]; keys = [key]; }
+        else if (tally[key] === value && value > 0) keys.push(key);
+      }
+      return { value: value, keys: keys };
+    }
+
+    function namesOf(keys) {
+      return keys.map(winnerName).join(" & ");
+    }
+
+    function makeAwards() {
+      const finished = [];
+      for (const round of rounds) {
+        for (const match of round.matches) {
+          if (matchInfo(match).finished) finished.push({ round: round, match: match });
+        }
+      }
+      if (finished.length === 0) return null;   // nothing to award yet
+
+      const card = document.createElement("div");
+      card.className = "awards";
+      function add(tag, className, text) {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (text) el.textContent = text;
+        card.appendChild(el);
+        return el;
+      }
+      function award(icon, what, who, detail) {
+        const row = add("div", "award");
+        const pic = document.createElement("div");
+        pic.className = "award-icon";
+        pic.textContent = icon;
+        const words = document.createElement("div");
+        for (const [className, text] of [["award-what", what], ["award-who", who], ["award-detail", detail]]) {
+          const line = document.createElement("div");
+          line.className = className;
+          line.textContent = text;
+          words.appendChild(line);
+        }
+        row.appendChild(pic);
+        row.appendChild(words);
+      }
+
+      // The headline: who won (or who leads), and the score
+      const score = cupScore();
+      add("div", "awards-title", "🏆 Trip awards");
+      add("div", "awards-trip", tripNameInput.value.trim() || "TripCup");
+      let result = "All square so far";
+      let side = "";
+      if (score.winner) { side = score.winner; result = (side === "a" ? nameA() : nameB()) + " win the cup!"; }
+      else if (score.a !== score.b) { side = score.a > score.b ? "a" : "b"; result = (side === "a" ? nameA() : nameB()) + " lead so far"; }
+      add("div", "awards-result" + (side ? " team-" + side : ""), result);
+      const scoreLine = add("div", "awards-score");
+      const pointsA = document.createElement("span");
+      pointsA.className = "team-a";
+      pointsA.textContent = formatPoints(score.a);
+      const pointsB = document.createElement("span");
+      pointsB.className = "team-b";
+      pointsB.textContent = formatPoints(score.b);
+      scoreLine.append(pointsA, " – ", pointsB);
+
+      // MVP: most points from their matches
+      const records = playerRecords();
+      const points = {};
+      for (const key in records) points[key] = records[key].points;
+      const mvp = topOf(points);
+      if (mvp.value > 0) {
+        const r = records[mvp.keys[0]];
+        const detail = mvp.keys.length === 1
+          ? formatPoints(mvp.value) + " pts · " + r.won + "-" + r.lost + "-" + r.halved
+          : formatPoints(mvp.value) + " pts each";
+        award("🥇", "MVP", namesOf(mvp.keys), detail);
+      }
+
+      // Biggest win: the largest margin, e.g. 6 & 5 beats 3 & 2
+      let biggest = null;
+      for (const item of finished) {
+        const m = matchInfo(item.match);
+        if (m.result !== "a" && m.result !== "b") continue;
+        const size = Math.abs(m.lead) * 100 + (HOLES_PER_MATCH - m.played);
+        if (!biggest || size > biggest.size) biggest = { size: size, item: item, m: m };
+      }
+      if (biggest) {
+        const m = biggest.m;
+        const left = HOLES_PER_MATCH - m.played;
+        const margin = left > 0 ? Math.abs(m.lead) + " & " + left : Math.abs(m.lead) + " up";
+        const winnerSide = m.result;
+        const loserSide = winnerSide === "a" ? "b" : "a";
+        const winners = sideNames(biggest.item.round, biggest.item.match, winnerSide) || (winnerSide === "a" ? nameA() : nameB());
+        const losers = sideNames(biggest.item.round, biggest.item.match, loserSide) || (loserSide === "a" ? nameA() : nameB());
+        award("🔥", "Biggest win", winners, "beat " + losers + " " + margin + " · " + (biggest.item.round.name || "Round"));
+      }
+
+      // Skins king: most skins over the whole trip
+      const skins = {};
+      for (const round of rounds) {
+        if (!round.skins) continue;
+        const won = skinsTally(round).won;
+        for (const key in won) skins[key] = (skins[key] || 0) + won[key];
+      }
+      const skinsKing = topOf(skins);
+      if (skinsKing.value > 0) {
+        award("💰", "Skins king", namesOf(skinsKing.keys), skinsKing.value + (skinsKing.value === 1 ? " skin" : " skins"));
+      }
+
+      // Side games: most wins (closest to the pin, long drive and the rest)
+      const sideWins = {};
+      for (const round of rounds) {
+        for (const contest of round.contests) {
+          if (contest.winner) sideWins[contest.winner] = (sideWins[contest.winner] || 0) + 1;
+        }
+      }
+      const sideStar = topOf(sideWins);
+      if (sideStar.value > 0) {
+        award("🎯", "Side games star", namesOf(sideStar.keys), sideStar.value + (sideStar.value === 1 ? " win" : " wins"));
+      }
+
+      return card;
     }
 
     // ---------- Player records ----------

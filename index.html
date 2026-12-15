@@ -2683,7 +2683,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
-        <li>Tap the share button at the top right (next to the pencil) to send the latest score and every match's status to your group chat.</li>
+        <li>Tap the share button at the top right (next to the pencil) to send the score to your group chat: <b>Picture + link</b> sends a picture of the scoreboard (with the join code if the trip is shared), <b>Just the text</b> sends every match's status as a message.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
     </section>
@@ -2729,7 +2729,8 @@
         <li><b>Live scores:</b> the captain taps <b>Edit setup</b>, then <b>Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
         <li><b>Captain PIN:</b> in <b>Live sharing</b> (before or after you start sharing), tap <b>Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
-        <li><b>Trip awards</b> sit at the top of the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
+        <li>The <b>Live feed</b> at the top of the <b>Leaders</b> tab shows the latest moments, newest first: holes won, birdies typed on group scorecards, matches finished, lead changes and big skins. Nobody types anything extra: it's worked out from the scores.</li>
+        <li><b>Trip awards</b> sit on the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip. Your History is kept.</li>
       </ul>
@@ -7943,6 +7944,20 @@
 
     document.getElementById("share-score").addEventListener("click", function () {
       const text = scoreMessage();
+      // Phones that can share a picture get a choice: the score picture, or the text as before
+      const picture = scorePictureFile();
+      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
+        choose({ title: "Share the score", icon: "share", choices: [
+          { label: "Picture + link", run: function () {
+            // Made again on the tap, so the phone counts the share as the person's own action
+            navigator.share({ files: [scorePictureFile()], text: pictureCaption() }).catch(function () {});
+          } },
+          { label: "Just the text", run: function () {
+            navigator.share({ text: text }).catch(function () {});
+          } }
+        ] });
+        return;
+      }
       // Phones have a built-in share sheet (Messages, WhatsApp...). Use it if there is one.
       if (navigator.share) {
         navigator.share({ text: text }).catch(function () {});   // tapping Cancel is fine
@@ -7959,6 +7974,165 @@
         showToCopy("Copy the score", text);
       }
     });
+
+    // ---------- Score picture ----------
+    // A picture of the scoreboard for the group chat, drawn on the phone (an HTML "canvas"
+    // is like a blank image you can draw shapes and text onto). 1080 × 1350 pixels: the
+    // shape Messages and Instagram show without cropping.
+    function drawScorePicture() {
+      const W = 1080, H = 1350, PAD = 72;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const score = cupScore();
+      const colourA = findColour(teamColours.a, "navy");
+      const colourB = findColour(teamColours.b, "red");
+
+      function font(size, weight) { ctx.font = (weight || 400) + " " + size + "px " + FONT; }
+      // Text that shrinks until it fits the width given
+      function fitText(text, x, y, maxWidth, size, weight, align) {
+        do { font(size, weight); size -= 2; } while (ctx.measureText(text).width > maxWidth && size > 20);
+        ctx.textAlign = align || "left";
+        ctx.fillText(text, x, y);
+      }
+      function box(x, y, w, h, r, fill) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+
+      // Background: TripCup's fairway green
+      const sky = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      sky.addColorStop(0, "#163d29");
+      sky.addColorStop(1, "#24603f");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Where the trip is up to
+      let played = 0, total = 0, lastStarted = null;
+      for (const round of rounds) {
+        for (const match of round.matches) {
+          total++;
+          if (matchInfo(match).finished) played++;
+          if (match.holes.length) lastStarted = round;
+        }
+      }
+      const stage = score.winner ? "FINAL" : lastStarted ? "LIVE · " + (lastStarted.name || "Round").toUpperCase() : "BEFORE THE FIRST TEE";
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      fitText("TRIPCUP · " + stage, PAD, 120, W - PAD * 2, 32, 800);
+      ctx.fillStyle = "white";
+      fitText(tripNameInput.value.trim() || "TripCup", PAD, 210, W - PAD * 2, 84, 900);
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      const today = new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+      fitText(today + " · " + played + " of " + total + (total === 1 ? " match" : " matches") + " finished", PAD, 268, W - PAD * 2, 36, 400);
+
+      // The two team boxes
+      const boxW = (W - PAD * 2 - 28) / 2, boxY = 330, boxH = 330;
+      [["a", colourA, PAD], ["b", colourB, PAD + boxW + 28]].forEach(function (team) {
+        const side = team[0], x = team[2];
+        box(x, boxY, boxW, boxH, 44, team[1].main);
+        ctx.fillStyle = "white";
+        const right = side === "b";
+        const tx = right ? x + boxW - 44 : x + 44;
+        fitText(side === "a" ? nameA() : nameB(), tx, boxY + 88, boxW - 88, 46, 800, right ? "right" : "left");
+        fitText(formatPoints(score[side]), tx, boxY + 280, boxW - 88, 170, 900, right ? "right" : "left");
+      });
+
+      // What's needed, and the race bar
+      ctx.fillStyle = "white";
+      let need;
+      if (score.winner) {
+        need = (score.winner === "a" ? nameA() : nameB()) + " win the cup!";
+      } else {
+        const needA = score.target - score.a, needB = score.target - score.b;
+        const leader = needA === needB ? "" : needA < needB ? nameA() : nameB();
+        need = leader ? leader + " need " + formatPoints(Math.min(needA, needB)) + " more to win the cup"
+                      : formatPoints(score.target) + " points needed to win the cup";
+      }
+      fitText(need, PAD, 750, W - PAD * 2, 44, 700);
+      const barY = 785, barW = W - PAD * 2, half = barW / 2;
+      box(PAD, barY, barW, 26, 13, "rgba(255,255,255,0.18)");
+      const shareOf = function (points) { return Math.min(points / score.target, 1) * half; };
+      if (score.a > 0) box(PAD, barY, shareOf(score.a), 26, 13, colourA.light);
+      if (score.b > 0) box(PAD + barW - shareOf(score.b), barY, shareOf(score.b), 26, 13, colourB.light);
+      ctx.fillStyle = "#f2cf62";
+      ctx.fillRect(PAD + half - 3, barY - 6, 6, 38);
+
+      // A line for each round that has started (the latest 4)
+      const lines = [];
+      for (const round of rounds) {
+        const started = round.matches.filter(function (m) { return m.holes.length; }).length;
+        if (!started) continue;
+        const points = roundPoints(round);
+        const out = round.matches.filter(function (m) { return !matchInfo(m).finished; }).length;
+        let result = formatPoints(points.a) + " – " + formatPoints(points.b);
+        if (!out && points.a !== points.b) result = (points.a > points.b ? nameA() : nameB()) + " " + formatPoints(Math.max(points.a, points.b)) + " – " + formatPoints(Math.min(points.a, points.b));
+        if (out) result += ", " + out + " still out";
+        lines.push([round.name || "Round", round.format + " · " + result]);
+      }
+      lines.slice(-4).forEach(function (line, k) {
+        const y = 890 + k * 62;
+        font(36, 800);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "white";
+        ctx.fillText(line[0], PAD, y);
+        const gap = ctx.measureText(line[0] + "  ").width;
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        fitText(line[1], PAD + gap, y, W - PAD * 2 - gap, 36, 400);
+      });
+
+      // Footer: the app's name, and how to follow along
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(0, H - 130, W, 130);
+      ctx.save();
+      ctx.translate(PAD, H - 92);
+      ctx.scale(2.2, 2.2);
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(new Path2D(ICONS.flag));
+      ctx.restore();
+      ctx.fillStyle = "white";
+      font(44, 800);
+      ctx.textAlign = "left";
+      ctx.fillText("TripCup", PAD + 68, H - 50);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      fitText(sharedCode ? "Follow live · code " + sharedCode : "sfarrell16.github.io/Tripcup", W - PAD, H - 52, W / 2, 34, 600, "right");
+      return canvas;
+    }
+
+    // The picture as a file to share (made in one go, so the share stays part of the tap)
+    function scorePictureFile() {
+      try {
+        const canvas = drawScorePicture();
+        if (!canvas || typeof File !== "function") return null;
+        const data = atob(canvas.toDataURL("image/png").split(",")[1]);
+        const bytes = new Uint8Array(data.length);
+        for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+        return new File([bytes], "tripcup-score.png", { type: "image/png" });
+      } catch (error) {
+        return null;   // can't draw here: the text is shared instead
+      }
+    }
+
+    // The words that go with the picture: the score, and the join link if the trip is shared
+    function pictureCaption() {
+      const score = cupScore();
+      let caption = (tripNameInput.value.trim() || "TripCup") + ": " +
+        nameA() + " " + formatPoints(score.a) + " – " + formatPoints(score.b) + " " + nameB();
+      if (sharedCode) caption += "\nFollow live: " + joinLink();
+      return caption;
+    }
 
     // No way to copy for them: show the text in a box, selected, to copy by hand
     function showToCopy(title, text) {

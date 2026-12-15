@@ -44,7 +44,12 @@ It's a side project and a possible small business later.
   destructive actions are red text links (`.danger-link`). Line icons via `icon()` / `iconBadge()`
   (no emoji in the UI). Scorecards circle birdies and box bogeys (`markScore`), shade the scores of whoever won each
   hole (team colours on group cards, blue/orange sides in Nassau, gold for a skin) and add rows under
-  the scores showing where each match or bet stands after every hole (`addStatusRow`, `addSkinsRow`). Text sizes come
+  the scores showing where each match or bet stands after every hole (`addStatusRow`, `addSkinsRow`). Leaders tab opens with a Live feed
+  (`feedMoments()`: holes won, birdies on group cards, matches finished, lead changes, skins of 2+), worked out
+  from the scores plus the time each hole was scored (`times` on matches, cards and games; 0 = not known,
+  filled in by `stampHoleTimes()` before every redraw). Totals count up with a "+1" when they rise while
+  watching (`countUp`, off if the phone reduces motion). Share offers Picture + link (a canvas drawn by
+  `drawScorePicture()`, shared as a PNG file) or Just the text. Text sizes come
   from a fixed scale: 11, 12, 13, 15, 17, 20, 22, 28, 34, 48 (72 for the big total); numbers use tabular figures.
 - Hosted free on GitHub Pages (repo is public).
 - Data saved in the browser (localStorage). Live sharing uses a free Firebase

@@ -1540,7 +1540,7 @@
       <ul>
         <li>Everything saves by itself on this phone, even if you close the page.</li>
         <li><b>Live scores:</b> the captain taps ✏️ Edit, then <b>📡 Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
-        <li><b>Captain PIN:</b> in <b>📡 Live sharing</b>, tap <b>🔒 Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
+        <li><b>Captain PIN:</b> in <b>📡 Live sharing</b> (before or after you start sharing), tap <b>🔒 Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
         <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaderboard</b> once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>💾 Backup &amp; restore</b> (bottom of Edit trip setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
@@ -4497,6 +4497,22 @@
         return b;
       }
 
+      // Captain PIN: shown whether or not the trip is shared yet
+      function addPinControls() {
+        add("h3", "Captain PIN");
+        const pinRow = document.createElement("div");
+        pinRow.className = "backup-buttons";
+        if (captainPin) {
+          add("p", "🔒 Setup is locked. Players can score, but only phones with the PIN can change names, players and matches.");
+          pinRow.appendChild(button("🔑 Change PIN", setCaptainPin));
+          pinRow.appendChild(button("Remove PIN", removeCaptainPin));
+        } else {
+          add("p", "Want to be the only one who can change names, players and matches? Lock the setup with a PIN. Scoring stays open to everyone.");
+          pinRow.appendChild(button("🔒 Lock setup with a PIN", setCaptainPin));
+        }
+        body.appendChild(pinRow);
+      }
+
       if (sharedCode) {
         add("p", "This trip is shared. Everyone with the code sees the same live scores, and anyone can score.");
         add("div", sharedCode, "trip-code");
@@ -4507,26 +4523,18 @@
           else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { alert("Link copied. Paste it into your group chat."); });
           else prompt("Copy this link:", joinLink());
         }));
-        if (captainPin) {
-          add("p", "🔒 Setup is locked with a captain PIN. Players can score, but only phones with the PIN can change names, players and matches.");
-          const pinRow = add("div", "", "backup-buttons");
-          pinRow.appendChild(button("🔑 Change PIN", setCaptainPin));
-          pinRow.appendChild(button("Remove PIN", removeCaptainPin));
-        } else {
-          add("p", "Want to be the only one who can change names, players and matches? Lock the setup with a PIN.");
-          const pinRow = add("div", "", "backup-buttons");
-          pinRow.appendChild(button("🔒 Lock setup with a PIN", setCaptainPin));
-        }
         row.appendChild(button("Stop sharing here", function () {
           if (!confirm("Stop live sharing on this phone? The trip stays on this phone and keeps going for everyone else.")) return;
           stopSharing();
         }));
+        addPinControls();
         return;
       }
 
       add("p", "Share this trip so every player's phone shows the same live scores. No accounts needed: they just open a link or type a code.");
       const startRow = add("div", "", "backup-buttons");
       startRow.appendChild(button("📡 Start sharing this trip", createSharedTrip));
+      addPinControls();   // the captain can lock the setup before sharing, too
 
       add("h3", "Join a trip");
       add("p", "Got a code from your captain? Type it here. It replaces the trip on this phone.");

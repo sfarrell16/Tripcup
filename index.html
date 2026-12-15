@@ -1689,6 +1689,21 @@
     .card-matches .score-row { padding: 10px 14px; margin-bottom: 0; }
     .card-matches .score-row + .score-row { border-top: 1px solid #edf0eb; }
     .nines-card th small.par { color: #9aa59c; }
+    .card-add-games { display: flex; gap: 8px; margin-top: 10px; }
+    .card-add-games button {
+      flex: 1;
+      min-height: 46px;
+      border: 1.5px dashed #c9cfc6;
+      border-radius: 12px;
+      background: white;
+      color: #1d5c3a;
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .card-add-games button:disabled { opacity: 0.4; }
+    .linked-tick { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
+    .linked-name { flex: 1; font-size: 16px; font-weight: bold; }
+    .linked-score { min-width: 44px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
     .nines-card td.under-par { color: #1d5c3a; font-weight: 800; text-decoration: underline; }
 
     .nines-switch {
@@ -2338,7 +2353,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
-        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>.</li>
+        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">+ Skins</span>, <span class="btn-name">+ Nassau</span> or <span class="btn-name">+ Nines</span> starts a side game with the card's players and scores, so nothing is typed twice.</li>
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the <b>Leaders</b> tab.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
@@ -3003,6 +3018,7 @@
     function drawTrip() {
       if (editing && setupLocked()) editing = false;   // the captain locked setup with a PIN
       syncAllCards();   // matches scored on a group card get their holes from the card
+      syncLinkedGames();   // ...and so do side games linked to a card
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
       document.body.classList.toggle("playing", !editing);
@@ -3263,6 +3279,105 @@
       }
     }
 
+    // Find a card by its id, in whichever round it's in
+    function findCard(id) {
+      for (let r = 0; r < rounds.length; r++) {
+        if (rounds[r].cards[id]) return { r: r, round: rounds[r], card: rounds[r].cards[id] };
+      }
+      return null;
+    }
+
+    // A linked game's scores for one hole, in its players' order (null if any is missing)
+    function gameValuesFromCard(game, scores) {
+      if (!scores) return null;
+      const values = game.players.map(function (p) { return scores[p.key]; });
+      return values.every(Number.isInteger) ? values : null;
+    }
+
+    // Copy each linked game's scores, stroke index and pars from its card and round.
+    // If the card has gone ("Stop using this card"), the game keeps its scores and stands alone.
+    function syncLinkedGames() {
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (!game.card) continue;
+        const found = findCard(game.card);
+        if (!found) { delete game.card; continue; }
+        game.strokeIndex = found.round.strokeIndex.slice();
+        game.pars = found.round.pars.slice();
+        const rows = cardRows(found.round, found.card);
+        for (const p of game.players) {
+          const row = rows.find(function (r) { return r.key === p.key; });
+          if (row) p.name = row.name;   // a name fixed in the roster shows here too
+        }
+        game.scores = [];
+        for (let h = 0; h < HOLES_PER_MATCH; h++) game.scores.push(gameValuesFromCard(game, found.card.scores[h]));
+        while (game.scores.length && !game.scores[game.scores.length - 1]) game.scores.pop();   // no trailing blanks
+      }
+    }
+
+    function gamesOnCard(cardId) {
+      return Object.keys(ninesGames).filter(function (id) { return ninesGames[id].card === cardId; })
+        .sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+    }
+
+    // Strokes from the roster handicaps: each handicap minus the lowest (blank if any is missing)
+    function strokesFromHandicaps(players) {
+      const handicaps = players.map(function (p) {
+        const side = p.key.slice(0, 1), id = p.key.slice(2);
+        const player = roster[side] && roster[side].find(function (x) { return x.id === id; });
+        return player ? parseFloat(player.handicap) : NaN;
+      });
+      if (handicaps.some(isNaN)) return;
+      const lowest = Math.min.apply(null, handicaps);
+      players.forEach(function (p, i) { p.strokes = String(Math.round(handicaps[i] - lowest)); });
+    }
+
+    // Start a side game that uses a card's players and scores, then open its setup on the Games tab
+    function startLinkedGame(type, cardId, round, card) {
+      const rows = cardRows(round, card);
+      const game = newNinesGame(type);
+      const most = type === "nines" ? 3 : 4;
+      game.players = rows.slice(0, most).map(function (row) { return { name: row.name, strokes: "", key: row.key }; });
+      if (type === "nassau") sortBySide(game.players);
+      strokesFromHandicaps(game.players);
+      game.card = cardId;
+      const id = newNinesId();
+      ninesGames[id] = game;
+      ninesHere = { game: id, hole: cardHere ? cardHere.hole : 0, setup: true };
+      screen = "nines";
+      drawTrip();
+      window.scrollTo(0, 0);
+    }
+
+    // Team A players first (so a 4-player Nassau is Team A's pair v Team B's pair)
+    function sortBySide(players) {
+      players.sort(function (x, y) { return x.key.slice(0, 1) < y.key.slice(0, 1) ? -1 : x.key.slice(0, 1) > y.key.slice(0, 1) ? 1 : 0; });
+    }
+
+    // What this hole's scores do in a linked game, in a few words (for the card's "This hole")
+    function linkedHoleText(game, values) {
+      return withGame(game, function () {
+        const h = cardHere.hole;
+        const gv = gameValuesFromCard(game, values);
+        if (!gv) return "";
+        if (game.type === "nines") {
+          const points = ninesHolePoints(h, gv);
+          return everyone().map(function (i) { return ninesName(i) + " " + points[i]; }).join(" · ");
+        }
+        if (game.type === "skins") {
+          const winner = skinWinner(ninesNet(gv, h));
+          const value = skinBase(h) + skinsResults().carryIn[h];
+          if (winner < 0) return "Tied: " + value + (value === 1 ? " skin" : " skins") + (nines.carry ? " carry on" : " not won");
+          return ninesName(winner) + " wins " + value + (value === 1 ? " skin" : " skins");
+        }
+        return nassauMatches().map(function (match) {
+          const result = nassauHole(match, h, gv);
+          const who = result > 0 ? match[0] : match[1];
+          return result === 0 ? "Halved" : sideName(who) + (who.length === 1 ? " wins" : " win");
+        }).join(" · ");
+      });
+    }
+
     // The first hole on a card with no scores saved (where to open it)
     function firstOpenCardHole(card) {
       for (let h = 0; h < HOLES_PER_MATCH; h++) if (!card.scores[h]) return h;
@@ -3468,6 +3583,18 @@
         line.appendChild(makeStandingTag(after));
         results.appendChild(line);
       }
+      // Side games on this card: what this hole does in each
+      for (const gameId of gamesOnCard(cardHere.card)) {
+        const game = ninesGames[gameId];
+        const text = linkedHoleText(game, values);
+        if (!text) continue;
+        const line = document.createElement("div");
+        line.className = "nines-bet-row";
+        line.innerHTML = '<div class="nines-who"><b></b><span></span></div>';
+        line.querySelector("b").textContent = GAME_TYPES[game.type].name;
+        line.querySelector("span").textContent = text;
+        results.appendChild(line);
+      }
       box.appendChild(results);
 
       // Save / clear / next
@@ -3507,6 +3634,7 @@
       standing.className = "nines-group card-matches";
       for (const m of matchList) standing.appendChild(makeScoreRow(round, round.matches[m], matchInfo(round.matches[m])));
       box.appendChild(standing);
+      box.appendChild(makeCardGames(round, card));
 
       box.appendChild(makeCardTable(round, card, rows, 0, "Front 9", "Out"));
       box.appendChild(makeCardTable(round, card, rows, 9, "Back 9", "In"));
@@ -3524,6 +3652,53 @@
       });
       box.appendChild(stop);
       return box;
+    }
+
+    // "Side games on this card": the linked games, and buttons to start one
+    function makeCardGames(round, card) {
+      const wrap = document.createElement("div");
+      const cardId = cardHere.card;
+      wrap.appendChild(sectionTitle("Side games on this card"));
+      const ids = gamesOnCard(cardId);
+      if (ids.length) {
+        const group = document.createElement("div");
+        group.className = "nines-group";
+        for (const id of ids) {
+          const game = ninesGames[id];
+          const row = document.createElement("button");
+          row.className = "nines-game-row";
+          row.innerHTML = '<span><span class="game-kind"></span><b></b><span></span></span><span class="nines-chevron">›</span>';
+          row.querySelector(".game-kind").textContent = GAME_TYPES[game.type].name;
+          row.querySelector("b").textContent = withGame(game, function () { return everyone().map(ninesName).join(" · "); });
+          row.querySelector("b + span").textContent = ninesSummary(game);
+          row.addEventListener("click", function () {
+            ninesHere = { game: id, hole: cardHere.hole, setup: false };
+            screen = "nines";
+            drawTrip();
+            window.scrollTo(0, 0);
+          });
+          group.appendChild(row);
+        }
+        wrap.appendChild(group);
+      }
+      if (pairSharesShots(round)) {
+        wrap.appendChild(ninesNote("Side games need a score for each player, so they can't be linked to a " + round.format + " card. Start one on the Games tab instead."));
+        return wrap;
+      }
+      const players = cardRows(round, card).length;
+      const add = document.createElement("div");
+      add.className = "card-add-games";
+      for (const type of ["skins", "nassau", "nines"]) {
+        const button = document.createElement("button");
+        button.textContent = "+ " + GAME_TYPES[type].name;
+        button.disabled = players < (type === "nines" ? 3 : 2);
+        button.addEventListener("click", function () { startLinkedGame(type, cardId, round, card); });
+        add.appendChild(button);
+      }
+      wrap.appendChild(add);
+      wrap.appendChild(ninesNote("A side game started here uses this card's players and scores, so nothing is typed twice. " +
+        "Strokes are filled in from the roster handicaps (handicap minus the lowest); you can change them."));
+      return wrap;
     }
 
     // A small coloured tag for a match's standing, e.g. "2 UP" in the leader's colour
@@ -5060,6 +5235,9 @@
     //   scores: one entry per hole: null (not played yet) or the 3 gross scores
     //   multipliers: Nines back nine holes can be worth double (2) or triple (3) points
     //   carry, backDouble: Skins rules. autoPress, presses: [{ m: 0, from: 4, to: 8 }]: Nassau
+    //   card: "c4k2x9" for a game linked to a group scorecard: its scores, stroke index and pars
+    //     are copied from the card and its round before every redraw (each player has a "key",
+    //     their row on the card, e.g. "a:p1")
     // Which game this phone is looking at, and which hole, is kept on the phone only.
     const NINES_OLD_KEY = "tripcup-nines";        // before sharing, a single game was kept here
     const NINES_OPEN_KEY = "tripcup-nines-open";  // reopen on the Nines tab
@@ -5123,8 +5301,10 @@
           const p = saved.players[i] || {};
           if (typeof p.name === "string") game.players[i].name = p.name;
           if (typeof p.strokes === "string") game.players[i].strokes = p.strokes;
+          if (typeof p.key === "string") game.players[i].key = p.key;   // a linked game's row on the card
         }
       }
+      if (typeof saved.card === "string" && /^c[a-z0-9]+$/.test(saved.card)) game.card = saved.card;
       for (const key of ["strokeIndex", "pars"]) {
         if (Array.isArray(saved[key])) {
           game[key] = saved[key].slice(0, HOLES_PER_MATCH).map(function (v) { return typeof v === "string" ? v : ""; });
@@ -5462,7 +5642,7 @@
           names.textContent = withGame(game, function () { return everyone().map(ninesName).join(" · "); });
           const kind = document.createElement("span");
           kind.className = "game-kind";
-          kind.textContent = GAME_TYPES[game.type].name;
+          kind.textContent = GAME_TYPES[game.type].name + (game.card ? " · group card" : "");
           const sub = document.createElement("span");
           sub.textContent = ninesSummary(game);
           text.appendChild(kind);
@@ -5544,6 +5724,68 @@
       return p;
     }
 
+    // A linked game's players: tick who's in from the group card, with their strokes
+    function makeLinkedPlayers() {
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      group.style.marginTop = "10px";
+      const found = findCard(nines.card);
+      if (!found) return group;
+      const rows = cardRows(found.round, found.card);
+      const most = nines.type === "nines" ? 3 : 4;
+      for (const row of rows) {
+        const chosen = nines.players.find(function (p) { return p.key === row.key; });
+        const line = document.createElement("label");
+        line.className = "nines-player-row";
+        const tick = document.createElement("input");
+        tick.type = "checkbox";
+        tick.className = "linked-tick";
+        tick.checked = Boolean(chosen);
+        tick.setAttribute("aria-label", "Include " + row.name);
+        tick.addEventListener("change", function () {
+          if (tick.checked) {
+            if (nines.players.length >= most) {
+              alert(GAME_TYPES[nines.type].name + " is for " + (most === 3 ? "3" : "up to 4") + " players. Untick someone first.");
+              tick.checked = false;
+              return;
+            }
+            nines.players.push({ name: row.name, strokes: "", key: row.key });
+          } else {
+            nines.players = nines.players.filter(function (p) { return p.key !== row.key; });
+          }
+          // Keep the card's order (Team A first for Nassau), and refill strokes from handicaps
+          const order = rows.map(function (r) { return r.key; });
+          nines.players.sort(function (x, y) { return order.indexOf(x.key) - order.indexOf(y.key); });
+          if (nines.type === "nassau") sortBySide(nines.players);
+          strokesFromHandicaps(nines.players);
+          nines.presses = [];
+          drawTrip();
+        });
+        const name = document.createElement("span");
+        name.className = "linked-name";
+        name.textContent = row.name;
+        const strokes = document.createElement("input");
+        strokes.type = "text";
+        strokes.inputMode = "numeric";
+        strokes.maxLength = 2;
+        strokes.placeholder = "0";
+        strokes.className = "nines-strokes";
+        strokes.value = chosen ? chosen.strokes : "";
+        strokes.disabled = !chosen;
+        strokes.setAttribute("aria-label", row.name + " strokes");
+        strokes.addEventListener("input", function () { chosen.strokes = strokes.value.trim(); saveNines(); });
+        const strokesLabel = document.createElement("span");
+        strokesLabel.className = "nines-strokes-label";
+        strokesLabel.textContent = "strokes";
+        line.appendChild(tick);
+        line.appendChild(name);
+        line.appendChild(strokes);
+        line.appendChild(strokesLabel);
+        group.appendChild(line);
+      }
+      return group;
+    }
+
     // A switch row for a rule, e.g. Sweep or Carryovers
     function ruleSwitch(title, text, key) {
       const label = document.createElement("label");
@@ -5567,7 +5809,7 @@
       box.appendChild(sectionTitle(GAME_TYPES[type].name + " · players and strokes"));
 
       // Skins and Nassau: 2, 3 or 4 players (only before any scores are in)
-      if (type !== "nines") {
+      if (type !== "nines" && !nines.card) {
         const countRow = document.createElement("div");
         countRow.className = "nines-times";
         countRow.innerHTML = "<span>Players</span>";
@@ -5592,37 +5834,41 @@
         box.appendChild(countRow);
       }
 
-      const group = document.createElement("div");
-      group.className = "nines-group";
-      group.style.marginTop = "10px";
-      for (let i = 0; i < playerCount(); i++) {
-        const row = document.createElement("div");
-        row.className = "nines-player-row";
-        const name = document.createElement("input");
-        name.type = "text";
-        name.maxLength = 20;
-        name.placeholder = "Player " + (i + 1);
-        name.value = nines.players[i].name;
-        name.setAttribute("aria-label", "Player " + (i + 1) + " name");
-        name.addEventListener("input", function () { nines.players[i].name = name.value; saveNines(); });
-        const strokes = document.createElement("input");
-        strokes.type = "text";
-        strokes.inputMode = "numeric";
-        strokes.maxLength = 2;
-        strokes.placeholder = "0";
-        strokes.value = nines.players[i].strokes;
-        strokes.className = "nines-strokes";
-        strokes.setAttribute("aria-label", "Player " + (i + 1) + " strokes");
-        strokes.addEventListener("input", function () { nines.players[i].strokes = strokes.value.trim(); saveNines(); });
-        const strokesLabel = document.createElement("span");
-        strokesLabel.className = "nines-strokes-label";
-        strokesLabel.textContent = "strokes";
-        row.appendChild(name);
-        row.appendChild(strokes);
-        row.appendChild(strokesLabel);
-        group.appendChild(row);
+      if (nines.card) {
+        box.appendChild(makeLinkedPlayers());   // ticked from the group card's players
+      } else {
+        const group = document.createElement("div");
+        group.className = "nines-group";
+        group.style.marginTop = "10px";
+        for (let i = 0; i < playerCount(); i++) {
+          const row = document.createElement("div");
+          row.className = "nines-player-row";
+          const name = document.createElement("input");
+          name.type = "text";
+          name.maxLength = 20;
+          name.placeholder = "Player " + (i + 1);
+          name.value = nines.players[i].name;
+          name.setAttribute("aria-label", "Player " + (i + 1) + " name");
+          name.addEventListener("input", function () { nines.players[i].name = name.value; saveNines(); });
+          const strokes = document.createElement("input");
+          strokes.type = "text";
+          strokes.inputMode = "numeric";
+          strokes.maxLength = 2;
+          strokes.placeholder = "0";
+          strokes.value = nines.players[i].strokes;
+          strokes.className = "nines-strokes";
+          strokes.setAttribute("aria-label", "Player " + (i + 1) + " strokes");
+          strokes.addEventListener("input", function () { nines.players[i].strokes = strokes.value.trim(); saveNines(); });
+          const strokesLabel = document.createElement("span");
+          strokesLabel.className = "nines-strokes-label";
+          strokesLabel.textContent = "strokes";
+          row.appendChild(name);
+          row.appendChild(strokes);
+          row.appendChild(strokesLabel);
+          group.appendChild(row);
+        }
+        box.appendChild(group);
       }
-      box.appendChild(group);
       box.appendChild(ninesNote("Strokes: your handicap minus the lowest handicap in the group. The lowest player gets 0. " +
         "Strokes go on the hardest holes first (stroke index 1, 2, 3 …)."));
       if (type === "nassau") {
@@ -5648,9 +5894,13 @@
       }
 
       box.appendChild(sectionTitle("Course"));
-      const card = makeStrokeIndex(nines);
-      card.classList.add("nines-group");
-      box.appendChild(card);
+      if (nines.card) {
+        box.appendChild(ninesNote("Linked to a group card: the stroke index, pars and scores come from the card's round."));
+      } else {
+        const card = makeStrokeIndex(nines);
+        card.classList.add("nines-group");
+        box.appendChild(card);
+      }
 
       const anyScores = nines.scores.some(Boolean);
       const start = document.createElement("button");
@@ -5659,6 +5909,8 @@
       start.addEventListener("click", function () {
         const missing = nines.players.filter(function (p) { return !p.name.trim(); }).length;
         if (missing) { alert("Type all " + playerCount() + " players' names first."); return; }
+        if (type === "nines" && playerCount() !== 3) { alert("Nines is for 3 players: tick 3."); return; }
+        if (playerCount() < 2) { alert("Tick at least 2 players."); return; }
         const anyStrokes = everyone().some(function (i) { return ninesStrokes(i) > 0; });
         if (anyStrokes && !strokeIndexReady(nines)) {
           alert("Fill in the course's stroke index first (open Scorecard), so the strokes go on the right holes.");
@@ -5776,18 +6028,137 @@
         box.appendChild(times);
       }
 
-      // The players: strokes taken (− / +) and what the hole is worth to them
-      const saved = Boolean(nines.scores[h]);
-      if (!saved && (!ninesDraft || ninesDraft.hole !== h || ninesDraft.game !== ninesHere.game)) {
-        const par = parseInt(nines.pars[h], 10) || 4;   // scores start at par
-        ninesDraft = { game: ninesHere.game, hole: h, values: everyone().map(function () { return par; }) };
-      }
-      const values = saved ? nines.scores[h] : ninesDraft.values;
-      const net = ninesNet(values, h);
-      const badges = holeBadges(h, values);
+      // A game linked to a group card is scored on the card: show its scores here, read-only
+      if (nines.card) {
+        box.appendChild(makeLinkedHole(h));
+      } else {
+        // The players: strokes taken (− / +) and what the hole is worth to them
+        const saved = Boolean(nines.scores[h]);
+        if (!saved && (!ninesDraft || ninesDraft.hole !== h || ninesDraft.game !== ninesHere.game)) {
+          const par = parseInt(nines.pars[h], 10) || 4;   // scores start at par
+          ninesDraft = { game: ninesHere.game, hole: h, values: everyone().map(function () { return par; }) };
+        }
+        const values = saved ? nines.scores[h] : ninesDraft.values;
+        const net = ninesNet(values, h);
+        const badges = holeBadges(h, values);
 
+        const group = document.createElement("div");
+        group.className = "nines-group";
+        for (let i = 0; i < playerCount(); i++) {
+          const row = document.createElement("div");
+          row.className = "nines-score-row";
+          const who = document.createElement("div");
+          who.className = "nines-who";
+          const shots = ninesShots(i, h);
+          const name = document.createElement("b");
+          name.textContent = ninesName(i);
+          for (let k = 0; k < shots; k++) name.insertAdjacentHTML("beforeend", '<span class="nines-shot"></span>');
+          const sub = document.createElement("span");
+          sub.textContent = shots ? values[i] + " · net " + net[i] : "";
+          who.appendChild(name);
+          who.appendChild(sub);
+          row.appendChild(who);
+
+          const stepper = document.createElement("div");
+          stepper.className = "nines-stepper";
+          const minus = document.createElement("button");
+          minus.textContent = "−";
+          minus.setAttribute("aria-label", ninesName(i) + " one less");
+          const count = document.createElement("span");
+          count.textContent = values[i];
+          const plus = document.createElement("button");
+          plus.textContent = "+";
+          plus.setAttribute("aria-label", ninesName(i) + " one more");
+          function change(by) {
+            const value = values[i] + by;
+            if (value < 1 || value > 15) return;
+            values[i] = value;   // a saved hole changes straight away; a new one waits for Save
+            drawTrip();
+          }
+          minus.addEventListener("click", function () { change(-1); });
+          plus.addEventListener("click", function () { change(1); });
+          stepper.appendChild(minus);
+          stepper.appendChild(count);
+          stepper.appendChild(plus);
+          row.appendChild(stepper);
+
+          if (badges) {
+            const badge = document.createElement("div");
+            badge.className = "nines-points";
+            if (badges[i].cls) badge.classList.add(badges[i].cls);
+            badge.innerHTML = badges[i].text + "<small>" + badges[i].small + "</small>";
+            row.appendChild(badge);
+          }
+          group.appendChild(row);
+        }
+        box.appendChild(group);
+
+        // Nassau: who wins this hole in each match
+        if (type === "nassau") {
+          const holeLine = document.createElement("div");
+          holeLine.className = "nines-hole-result";
+          holeLine.innerHTML = nassauMatches().map(function (match) {
+            const result = nassauHole(match, h, values);
+            const who = result > 0 ? match[0] : match[1];
+            const text = result === 0 ? "Halved" : sideName(who) + (who.length === 1 ? " wins" : " win") + " the hole";
+            return (nassauMatches().length > 1 ? "<span>" + sideName(match[0]) + " v " + sideName(match[1]) + "</span>" : "") + "<b>" + text + "</b>";
+          }).join("");
+          box.appendChild(holeLine);
+        }
+
+        const anyShots = everyone().some(function (i) { return ninesShots(i, h) > 0; });
+        const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
+        if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
+        box.appendChild(note);
+
+        // Save / clear / next
+        const actions = document.createElement("div");
+        actions.className = "nines-actions";
+        if (saved) {
+          const clear = document.createElement("button");
+          clear.className = "nines-plain";
+          clear.textContent = "Clear hole";
+          clear.addEventListener("click", function () {
+            nines.scores[h] = null;
+            ninesDraft = { game: ninesHere.game, hole: h, values: values.slice() };
+            drawTrip();
+          });
+          actions.appendChild(clear);
+        }
+        const go = document.createElement("button");
+        go.className = "nines-big";
+        const last = h === HOLES_PER_MATCH - 1;
+        go.textContent = saved ? (last ? "Done" : "Next hole ›") : (last ? "Save hole" : "Save & next hole ›");
+        go.disabled = saved && last;
+        go.addEventListener("click", function () {
+          if (!saved) {
+            for (let k = 0; k < HOLES_PER_MATCH; k++) if (nines.scores[k] === undefined) nines.scores[k] = null;
+            nines.scores[h] = values.slice();
+            ninesDraft = null;
+          }
+          if (!last) ninesHere.hole = h + 1;
+          drawTrip();
+        });
+        actions.appendChild(go);
+        box.appendChild(actions);
+      }
+
+      if (type === "nassau") box.appendChild(makeNassauBets());
+      box.appendChild(makeNinesStandings());
+      box.appendChild(makeNinesCard(0, "Front 9", "Out"));
+      box.appendChild(makeNinesCard(9, "Back 9", "In"));
+      box.appendChild(makeNinesAllGames());
+      return box;
+    }
+
+    // A linked game's hole: the scores from the card (no − / +), and a button to go score there
+    function makeLinkedHole(h) {
+      const wrap = document.createElement("div");
+      const values = nines.scores[h] || null;
+      const badges = values ? holeBadges(h, values) : null;
       const group = document.createElement("div");
       group.className = "nines-group";
+      group.style.marginTop = "10px";
       for (let i = 0; i < playerCount(); i++) {
         const row = document.createElement("div");
         row.className = "nines-score-row";
@@ -5798,34 +6169,14 @@
         name.textContent = ninesName(i);
         for (let k = 0; k < shots; k++) name.insertAdjacentHTML("beforeend", '<span class="nines-shot"></span>');
         const sub = document.createElement("span");
-        sub.textContent = shots ? values[i] + " · net " + net[i] : "";
+        sub.textContent = values && shots ? "net " + (values[i] - shots) : "";
         who.appendChild(name);
         who.appendChild(sub);
         row.appendChild(who);
-
-        const stepper = document.createElement("div");
-        stepper.className = "nines-stepper";
-        const minus = document.createElement("button");
-        minus.textContent = "−";
-        minus.setAttribute("aria-label", ninesName(i) + " one less");
-        const count = document.createElement("span");
-        count.textContent = values[i];
-        const plus = document.createElement("button");
-        plus.textContent = "+";
-        plus.setAttribute("aria-label", ninesName(i) + " one more");
-        function change(by) {
-          const value = values[i] + by;
-          if (value < 1 || value > 15) return;
-          values[i] = value;   // a saved hole changes straight away; a new one waits for Save
-          drawTrip();
-        }
-        minus.addEventListener("click", function () { change(-1); });
-        plus.addEventListener("click", function () { change(1); });
-        stepper.appendChild(minus);
-        stepper.appendChild(count);
-        stepper.appendChild(plus);
-        row.appendChild(stepper);
-
+        const score = document.createElement("span");
+        score.className = "linked-score";
+        score.textContent = values ? values[i] : "–";
+        row.appendChild(score);
         if (badges) {
           const badge = document.createElement("div");
           badge.className = "nines-points";
@@ -5835,63 +6186,38 @@
         }
         group.appendChild(row);
       }
-      box.appendChild(group);
-
-      // Nassau: who wins this hole in each match
-      if (type === "nassau") {
+      wrap.appendChild(group);
+      if (values && nines.type === "nassau") {
         const holeLine = document.createElement("div");
         holeLine.className = "nines-hole-result";
-        holeLine.innerHTML = nassauMatches().map(function (match) {
-          const result = nassauHole(match, h, values);
-          const who = result > 0 ? match[0] : match[1];
-          const text = result === 0 ? "Halved" : sideName(who) + (who.length === 1 ? " wins" : " win") + " the hole";
-          return (nassauMatches().length > 1 ? "<span>" + sideName(match[0]) + " v " + sideName(match[1]) + "</span>" : "") + "<b>" + text + "</b>";
-        }).join("");
-        box.appendChild(holeLine);
+        holeLine.textContent = linkedHoleTextFor(h, values);
+        wrap.appendChild(holeLine);
       }
-
-      const anyShots = everyone().some(function (i) { return ninesShots(i, h) > 0; });
-      const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
-      if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
-      box.appendChild(note);
-
-      // Save / clear / next
-      const actions = document.createElement("div");
-      actions.className = "nines-actions";
-      if (saved) {
-        const clear = document.createElement("button");
-        clear.className = "nines-plain";
-        clear.textContent = "Clear hole";
-        clear.addEventListener("click", function () {
-          nines.scores[h] = null;
-          ninesDraft = { game: ninesHere.game, hole: h, values: values.slice() };
-          drawTrip();
-        });
-        actions.appendChild(clear);
-      }
+      wrap.appendChild(ninesNote(values ? "These scores come from the group card." : "Hole " + (h + 1) + " hasn't been scored on the group card yet."));
       const go = document.createElement("button");
       go.className = "nines-big";
-      const last = h === HOLES_PER_MATCH - 1;
-      go.textContent = saved ? (last ? "Done" : "Next hole ›") : (last ? "Save hole" : "Save & next hole ›");
-      go.disabled = saved && last;
+      go.textContent = "Score on the group card ›";
       go.addEventListener("click", function () {
-        if (!saved) {
-          for (let k = 0; k < HOLES_PER_MATCH; k++) if (nines.scores[k] === undefined) nines.scores[k] = null;
-          nines.scores[h] = values.slice();
-          ninesDraft = null;
-        }
-        if (!last) ninesHere.hole = h + 1;
+        const found = findCard(nines.card);
+        if (!found) return;
+        cardHere = { round: found.r, card: nines.card, hole: h };
+        cardDraft = null;
+        screen = "matches";
         drawTrip();
+        window.scrollTo(0, 0);
       });
-      actions.appendChild(go);
-      box.appendChild(actions);
+      wrap.appendChild(go);
+      return wrap;
+    }
 
-      if (type === "nassau") box.appendChild(makeNassauBets());
-      box.appendChild(makeNinesStandings());
-      box.appendChild(makeNinesCard(0, "Front 9", "Out"));
-      box.appendChild(makeNinesCard(9, "Back 9", "In"));
-      box.appendChild(makeNinesAllGames());
-      return box;
+    // Nassau hole result in words, for the game on screen
+    function linkedHoleTextFor(h, values) {
+      return nassauMatches().map(function (match) {
+        const result = nassauHole(match, h, values);
+        const who = result > 0 ? match[0] : match[1];
+        const text = result === 0 ? "Halved" : sideName(who) + (who.length === 1 ? " wins" : " win") + " the hole";
+        return (nassauMatches().length > 1 ? sideName(match[0]) + " v " + sideName(match[1]) + ": " : "") + text;
+      }).join(" · ");
     }
 
     // Nassau: every bet in every match, with Press buttons

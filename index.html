@@ -1508,6 +1508,293 @@
       background: var(--field);
     }
 
+    /* ---------- Nines (5-3-1): its own tab, apart from the team matches ---------- */
+    body.on-nines .scoreboard,
+    body.on-nines #cup-status,
+    body.on-nines #top-buttons { display: none; }
+
+    .nines-section {
+      font-size: 12px;
+      font-weight: bold;
+      color: #5b6459;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin: 20px 4px 6px;
+    }
+
+    .nines > .nines-note:first-child { margin-top: 14px; }
+
+    .nines-note {
+      font-size: 13px;
+      color: #5b6459;
+      line-height: 1.4;
+      margin: 8px 4px 0;
+    }
+
+    .nines-group {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+      overflow: hidden;
+    }
+
+    .nines-player-row, .nines-score-row, .nines-stand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      min-height: 52px;
+    }
+
+    .nines-player-row + .nines-player-row,
+    .nines-score-row + .nines-score-row,
+    .nines-stand-row + .nines-stand-row { border-top: 1px solid #edf0eb; }
+
+    .nines-player-row input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      font-size: 16px;
+      border: 1.5px solid #d9ddd6;
+      border-radius: 10px;
+      padding: 0 10px;
+    }
+
+    .nines-player-row input.nines-strokes { flex: none; width: 56px; text-align: center; }
+    .nines-strokes-label { font-size: 13px; color: #5b6459; }
+
+    .nines-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: #5b6459;
+    }
+
+    .nines-switch b { font-size: 16px; color: #1d2a1f; }
+    .nines-switch input { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
+
+    /* The course card reuses the trip's Scorecard boxes, recoloured for a white card */
+    .nines .stroke-index { margin-top: 0; padding: 4px 14px 14px; }
+    .nines .stroke-index summary { font-weight: bold; padding: 10px 0; }
+    .nines .si-cell input, .nines .paste-row { background: #eef1ec; color: #1d2a1f; }
+    .nines .course-row select { background: #eef1ec; }
+    .nines .course-row button { background: #e3e6e1; color: #1d2a1f; }
+
+    .nines-big, .nines-plain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 52px;
+      margin-top: 14px;
+      border: 0;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: bold;
+      background: #1d5c3a;
+      color: white;
+    }
+
+    .nines-plain {
+      background: white;
+      color: #5b6459;
+      border: 1.5px solid #d9ddd6;
+      font-size: 15px;
+    }
+
+    .nines-big:disabled { opacity: 0.4; }
+
+    .nines-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .nines-bar b { font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .nines-bar button {
+      flex: none;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #e3e6e1;
+      color: #1d2a1f;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .nines-hole {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding: 8px;
+      border-radius: 14px;
+      background: #1d5c3a;
+      color: white;
+      text-align: center;
+    }
+
+    .nines-hole b { display: block; font-size: 22px; }
+    .nines-hole span { font-size: 13px; opacity: 0.85; }
+
+    .nines-hole button {
+      width: 48px;
+      height: 48px;
+      border: 0;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .nines-hole button:disabled { opacity: 0.3; }
+
+    .nines-times {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #5b6459;
+    }
+
+    .nines-seg { display: flex; background: #e3e6e1; border-radius: 10px; padding: 3px; }
+
+    .nines-seg button {
+      min-width: 52px;
+      min-height: 40px;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      font-size: 16px;
+      font-weight: bold;
+      color: #5b6459;
+    }
+
+    .nines-seg button.on { background: #c99a1e; color: white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+
+    .nines-score-row { margin-top: 0; }
+    .nines-group:has(.nines-score-row) { margin-top: 12px; }
+    .nines-who { flex: 1; min-width: 0; }
+    .nines-who b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nines-who span { font-size: 12.5px; color: #5b6459; }
+
+    .nines-shot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-left: 4px;
+      border-radius: 50%;
+      background: #c99a1e;
+      vertical-align: 2px;
+    }
+
+    .nines-stepper {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid #d9ddd6;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .nines-stepper button {
+      width: 44px;
+      height: 46px;
+      border: 0;
+      background: none;
+      color: #1d5c3a;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .nines-stepper span {
+      width: 40px;
+      line-height: 46px;
+      text-align: center;
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+      border-left: 1.5px solid #d9ddd6;
+      border-right: 1.5px solid #d9ddd6;
+    }
+
+    .nines-points {
+      flex: none;
+      width: 48px;
+      height: 46px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1;
+      background: #6f8f79;
+      color: white;
+    }
+
+    .nines-points small { font-size: 9.5px; margin-top: 2px; opacity: 0.85; }
+    .nines-points.best { background: #1d5c3a; }
+    .nines-points.worst { background: #d5ddd7; color: #24352a; }
+
+    .nines-actions { display: flex; gap: 8px; }
+    .nines-actions .nines-plain { flex: 1; }
+    .nines-actions .nines-big { flex: 2; }
+
+    .nines-rank {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #eef1ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .nines-rank.first { background: #c99a1e; color: white; }
+    .nines-stand-name { flex: 1; font-size: 16px; font-weight: bold; }
+    .nines-stand-row b { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .nines-vs { min-width: 44px; text-align: right; font-size: 13px; font-weight: bold; color: #5b6459; }
+    .nines-vs.up { color: #1d5c3a; }
+    .nines-vs.down { color: #b3261e; }
+
+    .nines-card {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nines-card th, .nines-card td { text-align: center; padding: 8px 0; }
+    .nines-card th { font-size: 11px; color: #5b6459; vertical-align: top; cursor: pointer; }
+    .nines-card th small { display: block; color: #c99a1e; font-size: 10px; }
+    .nines-card th.here { color: #1d5c3a; text-decoration: underline; }
+    .nines-card tr + tr td { border-top: 1px solid #edf0eb; }
+    .nines-card td.nines-card-name {
+      text-align: left;
+      padding-left: 12px;
+      font-weight: bold;
+      max-width: 70px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .nines-card td.top { color: #1d5c3a; font-weight: 800; }
+    .nines-card td.total { font-weight: 800; background: #f4f6f3; }
+
     /* ---------- Side games ---------- */
     .side-games {
       background: white;
@@ -1881,7 +2168,8 @@
   <!-- Scoring view only: switch between the match cards and the leaderboard -->
   <div id="tabs">
     <button id="tab-matches" data-icon="flag">Matches</button>
-    <button id="tab-board" data-icon="trophy">Leaderboard</button>
+    <button id="tab-board" data-icon="trophy">Leaders</button>
+    <button id="tab-nines" data-icon="nine">Nines</button>
     <button id="tab-history" data-icon="clock">History</button>
     <button id="tab-help" data-icon="help">Help</button>
   </div>
@@ -1922,7 +2210,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
-        <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the Leaderboard.</li>
+        <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the <b>Leaders</b> tab.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
         <li>When a team reaches the points to win, a celebration pops up 🏆. Tap the "win the cup!" line to see it again.</li>
@@ -1930,7 +2218,7 @@
     </section>
 
     <section>
-      <h3>3. Leaderboard</h3>
+      <h3>3. Leaders</h3>
       <ul>
         <li>Every match on one screen. The side that's ahead is filled in its team colour.</li>
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
@@ -1939,6 +2227,19 @@
         <li>Tap <span class="btn-name">Share the score</span> under the team scores to send the latest score and every match's status to your group chat.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
+    </section>
+
+    <section>
+      <h3>Nines (5-3-1), a game for 3</h3>
+      <ol>
+        <li>Open the <b>Nines</b> tab. It's a one-round game, kept separate from the team matches and the cup score.</li>
+        <li>Type the 3 names and each player's <b>strokes</b>: their handicap minus the lowest handicap in the group (the lowest player gets 0).</li>
+        <li>Open <b>Scorecard</b> and fill in the pars and stroke index (or pick a saved course), then tap <span class="btn-name">Start Nines</span>.</li>
+        <li>On each hole, tap − or + for each score and tap <span class="btn-name">Save &amp; next hole</span>. Points work out by themselves: 5-3-1, ties 4-4-1, 5-2-2 or 3-3-3.</li>
+        <li><b>Sweep:</b> beat both others by 2 or more (net) and take all 9 points. It can be turned off in Setup.</li>
+        <li>On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple points.</li>
+        <li>Nines is kept on the phone that's scoring it (it isn't shared live). One player keeps score for the group.</li>
+      </ol>
     </section>
 
     <section>
@@ -1967,7 +2268,7 @@
         <li><b>Live scores:</b> the captain taps <b>Edit setup</b>, then <b>Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
         <li><b>Captain PIN:</b> in <b>Live sharing</b> (before or after you start sharing), tap <b>Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
-        <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaderboard</b> once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
+        <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip. Your History is kept.</li>
       </ul>
@@ -2481,6 +2782,7 @@
       trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
       bookmark: "M6 3h12v18l-6-4-6 4z",
       plus: "M12 5v14M5 12h14",
+      nine: "M12 3l9 9-9 9-9-9zM12 9.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM13.6 10.8v1.2a2 2 0 0 1-2 2.2h-.8",
       link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
     };
 
@@ -2583,7 +2885,11 @@
       const showBoard = !editing && screen === "leaderboard";
       const showHistory = !editing && screen === "history";
       const showHelp = !editing && screen === "help";
-      document.getElementById("tab-matches").classList.toggle("active", !showBoard && !showHistory && !showHelp);
+      const showNines = !editing && screen === "nines";
+      document.body.classList.toggle("on-nines", showNines);   // hides the team scoreboard
+      localStorage.setItem(NINES_OPEN_KEY, showNines ? "yes" : "");   // reopen on Nines mid-game
+      document.getElementById("tab-matches").classList.toggle("active", !showBoard && !showHistory && !showHelp && !showNines);
+      document.getElementById("tab-nines").classList.toggle("active", showNines);
       document.getElementById("tab-board").classList.toggle("active", showBoard);
       document.getElementById("tab-history").classList.toggle("active", showHistory);
       document.getElementById("tab-help").classList.toggle("active", showHelp);
@@ -2602,6 +2908,13 @@
 
       if (showHistory) {
         drawHistory();
+        drawTotals();
+        saveTrip();
+        return;
+      }
+
+      if (showNines) {
+        drawNines();   // its own game, with its own saved data
         drawTotals();
         saveTrip();
         return;
@@ -3900,7 +4213,10 @@
     }
 
     // The scorecard boxes for a round: pars and stroke index, 18 boxes each, 9 to a row.
-    function makeStrokeIndex(round) {
+    // "round" can also be the Nines game (it has the same strokeIndex and pars lists);
+    // save is what to call after typing in a box (the trip's saveTrip unless told otherwise).
+    function makeStrokeIndex(round, save) {
+      save = save || saveTrip;
       const box = document.createElement("details");
       box.className = "stroke-index";
       box.open = openStrokeIndex.has(round);
@@ -4021,7 +4337,7 @@
           round.pars[h] = input.value.trim();
           for (let k = 0; k < HOLES_PER_MATCH; k++) if (round.pars[k] === undefined) round.pars[k] = "";
           updateSummary();
-          saveTrip();
+          save();
         });
         cell.appendChild(input);
         parGrid.appendChild(cell);
@@ -4050,7 +4366,7 @@
           round.strokeIndex[h] = input.value.trim();
           updateSummary();
           refreshShotHints();
-          saveTrip();
+          save();
         });
         cell.appendChild(input);
         grid.appendChild(cell);
@@ -4096,6 +4412,495 @@
       box.appendChild(saveRow);
 
       return box;
+    }
+
+    // ---------- Nines (5-3-1) ----------
+    // A one-round game for 3 players, kept apart from the team matches (its own saved spot,
+    // like History). Each hole is worth 9 points: 5 for the best net score, 3 for second,
+    // 1 for third. Ties share: 4-4-1, 5-2-2, 3-3-3.
+    //   players: [{ name: "Simmo", strokes: "2" }, ...]   always 3
+    //   scores: one entry per hole: null (not played yet) or the 3 gross scores, e.g. [4, 5, 5]
+    //   multipliers: back nine holes can be worth double (2) or triple (3) points
+    const NINES_KEY = "tripcup-nines";
+    const NINES_OPEN_KEY = "tripcup-nines-open";
+
+    function newNinesGame() {
+      return {
+        players: [{ name: "", strokes: "" }, { name: "", strokes: "" }, { name: "", strokes: "" }],
+        strokeIndex: [], pars: [], scores: [], multipliers: [],
+        sweep: true, hole: 0, started: false
+      };
+    }
+
+    function loadNines() {
+      const game = newNinesGame();
+      try {
+        const saved = JSON.parse(localStorage.getItem(NINES_KEY) || "null");
+        if (!saved || typeof saved !== "object") return game;
+        if (Array.isArray(saved.players)) {
+          for (let i = 0; i < 3; i++) {
+            const p = saved.players[i] || {};
+            if (typeof p.name === "string") game.players[i].name = p.name;
+            if (typeof p.strokes === "string") game.players[i].strokes = p.strokes;
+          }
+        }
+        for (const key of ["strokeIndex", "pars"]) {
+          if (Array.isArray(saved[key])) {
+            game[key] = saved[key].slice(0, HOLES_PER_MATCH).map(function (v) { return typeof v === "string" ? v : ""; });
+          }
+        }
+        if (Array.isArray(saved.scores)) {
+          game.scores = saved.scores.slice(0, HOLES_PER_MATCH).map(function (s) {
+            return Array.isArray(s) && s.length === 3 && s.every(Number.isInteger) ? s : null;
+          });
+        }
+        if (Array.isArray(saved.multipliers)) {
+          game.multipliers = saved.multipliers.slice(0, HOLES_PER_MATCH).map(function (m) { return [1, 2, 3].includes(m) ? m : 1; });
+        }
+        game.sweep = saved.sweep !== false;
+        game.started = saved.started === true;
+        if (Number.isInteger(saved.hole) && saved.hole >= 0 && saved.hole < HOLES_PER_MATCH) game.hole = saved.hole;
+      } catch (error) {
+        // damaged: start a fresh game rather than crash
+      }
+      return game;
+    }
+
+    let nines = loadNines();
+    // The scores on screen for a hole that hasn't been saved yet: { hole: 6, values: [4, 4, 4] }
+    let ninesDraft = null;
+
+    function saveNines() {
+      localStorage.setItem(NINES_KEY, JSON.stringify(nines));
+    }
+
+    function ninesStrokes(i) {
+      const n = parseInt(nines.players[i].strokes, 10);
+      return n > 0 ? n : 0;
+    }
+
+    // How many strokes player i gets on hole h (shots go on the hardest holes first)
+    function ninesShots(i, h) {
+      const strokes = ninesStrokes(i);
+      if (strokes === 0 || !strokeIndexReady(nines)) return 0;
+      return shotsOnHole(strokes, Number(nines.strokeIndex[h]));
+    }
+
+    function ninesMultiplier(h) {
+      return h >= 9 ? (nines.multipliers[h] || 1) : 1;   // only the back nine can be doubled
+    }
+
+    // The 5-3-1 split for three net scores, e.g. [3, 4, 5] → [5, 3, 1]
+    function ninesSplit(net) {
+      const best = Math.min.apply(null, net);
+      const worst = Math.max.apply(null, net);
+      const atBest = net.filter(function (n) { return n === best; }).length;
+      if (atBest === 3) return [3, 3, 3];                                       // all tied
+      if (atBest === 2) return net.map(function (n) { return n === best ? 4 : 1; });   // two tie for best
+      const others = net.filter(function (n) { return n !== best; });
+      // Sweep: beat both others by 2 or more strokes and take all 9
+      if (nines.sweep && others.every(function (n) { return n - best >= 2; })) {
+        return net.map(function (n) { return n === best ? 9 : 0; });
+      }
+      if (others[0] === others[1]) return net.map(function (n) { return n === best ? 5 : 2; });   // two tie for last
+      return net.map(function (n) { return n === best ? 5 : n === worst ? 1 : 3; });
+    }
+
+    function ninesNet(gross, h) {
+      return gross.map(function (g, i) { return g - ninesShots(i, h); });
+    }
+
+    // Points for one hole (with the back nine multiplier), or null if it hasn't been played
+    function ninesHolePoints(h) {
+      const gross = nines.scores[h];
+      if (!gross) return null;
+      const times = ninesMultiplier(h);
+      return ninesSplit(ninesNet(gross, h)).map(function (p) { return p * times; });
+    }
+
+    function ninesTotals() {
+      const totals = [0, 0, 0];
+      let played = 0;
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const points = ninesHolePoints(h);
+        if (!points) continue;
+        played++;
+        for (let i = 0; i < 3; i++) totals[i] += points[i];
+      }
+      return { totals: totals, played: played };
+    }
+
+    function ninesName(i) {
+      return nines.players[i].name.trim() || "Player " + (i + 1);
+    }
+
+    function drawNines() {
+      roundsBox.appendChild(nines.started ? makeNinesGame() : makeNinesSetup());
+      saveNines();
+    }
+
+    function sectionTitle(text) {
+      const h = document.createElement("h3");
+      h.className = "nines-section";
+      h.textContent = text;
+      return h;
+    }
+
+    function ninesNote(text) {
+      const p = document.createElement("p");
+      p.className = "nines-note";
+      p.textContent = text;
+      return p;
+    }
+
+    // Setup: the 3 players and their strokes, the sweep rule and the course
+    function makeNinesSetup() {
+      const box = document.createElement("div");
+      box.className = "nines";
+      box.appendChild(ninesNote("A game for 3 players, separate from the team matches. Every hole is worth 9 points: " +
+        "5 for the best net score, 3 for second and 1 for third. Ties share: 4-4-1, 5-2-2 or 3-3-3."));
+
+      box.appendChild(sectionTitle("Players and strokes"));
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      for (let i = 0; i < 3; i++) {
+        const row = document.createElement("div");
+        row.className = "nines-player-row";
+        const name = document.createElement("input");
+        name.type = "text";
+        name.maxLength = 20;
+        name.placeholder = "Player " + (i + 1);
+        name.value = nines.players[i].name;
+        name.setAttribute("aria-label", "Player " + (i + 1) + " name");
+        name.addEventListener("input", function () { nines.players[i].name = name.value; saveNines(); });
+        const strokes = document.createElement("input");
+        strokes.type = "text";
+        strokes.inputMode = "numeric";
+        strokes.maxLength = 2;
+        strokes.placeholder = "0";
+        strokes.value = nines.players[i].strokes;
+        strokes.className = "nines-strokes";
+        strokes.setAttribute("aria-label", "Player " + (i + 1) + " strokes");
+        strokes.addEventListener("input", function () { nines.players[i].strokes = strokes.value.trim(); saveNines(); });
+        const strokesLabel = document.createElement("span");
+        strokesLabel.className = "nines-strokes-label";
+        strokesLabel.textContent = "strokes";
+        row.appendChild(name);
+        row.appendChild(strokes);
+        row.appendChild(strokesLabel);
+        group.appendChild(row);
+      }
+      box.appendChild(group);
+      box.appendChild(ninesNote("Strokes: your handicap minus the lowest handicap in the group. The lowest player gets 0. " +
+        "Strokes go on the hardest holes first (stroke index 1, 2, 3 …)."));
+
+      box.appendChild(sectionTitle("Rules"));
+      const sweep = document.createElement("label");
+      sweep.className = "nines-group nines-switch";
+      const sweepBox = document.createElement("input");
+      sweepBox.type = "checkbox";
+      sweepBox.checked = nines.sweep;
+      sweepBox.addEventListener("change", function () { nines.sweep = sweepBox.checked; saveNines(); });
+      const sweepText = document.createElement("span");
+      sweepText.innerHTML = "<b>Sweep</b><br>Beat both others by 2 or more (net) and take all 9 points";
+      sweep.appendChild(sweepText);
+      sweep.appendChild(sweepBox);
+      box.appendChild(sweep);
+      box.appendChild(ninesNote("Back nine: on holes 10 to 18 you can make any hole worth double or triple points while you play."));
+
+      box.appendChild(sectionTitle("Course"));
+      const card = makeStrokeIndex(nines, saveNines);
+      card.classList.add("nines-group");
+      box.appendChild(card);
+
+      const anyScores = nines.scores.some(Boolean);
+      const start = document.createElement("button");
+      start.className = "nines-big";
+      start.innerHTML = icon(anyScores ? "check" : "plus") + (anyScores ? "Back to the game" : "Start Nines");
+      start.addEventListener("click", function () {
+        const missing = nines.players.filter(function (p) { return !p.name.trim(); }).length;
+        if (missing) { alert("Type all 3 players' names first."); return; }
+        const anyStrokes = [0, 1, 2].some(function (i) { return ninesStrokes(i) > 0; });
+        if (anyStrokes && !strokeIndexReady(nines)) {
+          alert("Fill in the course's stroke index first (open Scorecard), so the strokes go on the right holes.");
+          return;
+        }
+        nines.started = true;
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
+      box.appendChild(start);
+      if (anyScores) box.appendChild(makeNinesNewGame());
+      return box;
+    }
+
+    function makeNinesNewGame() {
+      const button = document.createElement("button");
+      button.className = "nines-plain";
+      button.innerHTML = icon("trash") + "New game (clear the scores)";
+      button.addEventListener("click", function () {
+        if (!confirm("Clear all the Nines scores and start a new game? The players and course stay.")) return;
+        nines.scores = [];
+        nines.multipliers = [];
+        nines.hole = 0;
+        nines.started = false;
+        ninesDraft = null;
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
+      return button;
+    }
+
+    // The scoring screen: one hole at a time, then the standings and the points card
+    function makeNinesGame() {
+      const h = nines.hole;
+      const box = document.createElement("div");
+      box.className = "nines";
+
+      const bar = document.createElement("div");
+      bar.className = "nines-bar";
+      const names = document.createElement("b");
+      names.textContent = [0, 1, 2].map(ninesName).join(" · ");
+      const setup = document.createElement("button");
+      setup.innerHTML = icon("edit") + "Setup";
+      setup.addEventListener("click", function () { nines.started = false; drawTrip(); });
+      bar.appendChild(names);
+      bar.appendChild(setup);
+      box.appendChild(bar);
+
+      // Hole header with arrows to move between holes
+      const head = document.createElement("div");
+      head.className = "nines-hole";
+      const prev = document.createElement("button");
+      prev.innerHTML = "‹";
+      prev.setAttribute("aria-label", "Previous hole");
+      prev.disabled = h === 0;
+      prev.addEventListener("click", function () { nines.hole = h - 1; drawTrip(); });
+      const next = document.createElement("button");
+      next.innerHTML = "›";
+      next.setAttribute("aria-label", "Next hole");
+      next.disabled = h === HOLES_PER_MATCH - 1;
+      next.addEventListener("click", function () { nines.hole = h + 1; drawTrip(); });
+      const mid = document.createElement("div");
+      const facts = [];
+      if (nines.pars[h]) facts.push("Par " + nines.pars[h]);
+      if (nines.strokeIndex[h]) facts.push("SI " + nines.strokeIndex[h]);
+      mid.innerHTML = "<b>Hole " + (h + 1) + "</b><span>" + (facts.join(" · ") || "&nbsp;") + "</span>";
+      head.appendChild(prev);
+      head.appendChild(mid);
+      head.appendChild(next);
+      box.appendChild(head);
+
+      // Back nine: double or triple this hole
+      if (h >= 9) {
+        const times = document.createElement("div");
+        times.className = "nines-times";
+        const label = document.createElement("span");
+        label.textContent = "Points on this hole";
+        times.appendChild(label);
+        const seg = document.createElement("div");
+        seg.className = "nines-seg";
+        for (const m of [1, 2, 3]) {
+          const b = document.createElement("button");
+          b.textContent = "×" + m;
+          if (ninesMultiplier(h) === m) b.classList.add("on");
+          b.addEventListener("click", function () {
+            for (let k = 0; k < HOLES_PER_MATCH; k++) if (!nines.multipliers[k]) nines.multipliers[k] = 1;
+            nines.multipliers[h] = m;
+            drawTrip();
+          });
+          seg.appendChild(b);
+        }
+        times.appendChild(seg);
+        box.appendChild(times);
+      }
+
+      // The 3 players: strokes taken (− / +) and the points they'd get
+      const saved = Boolean(nines.scores[h]);
+      if (!saved && (!ninesDraft || ninesDraft.hole !== h)) {
+        const par = parseInt(nines.pars[h], 10) || 4;   // scores start at par
+        ninesDraft = { hole: h, values: [par, par, par] };
+      }
+      const values = saved ? nines.scores[h] : ninesDraft.values;
+      const net = ninesNet(values, h);
+      const points = ninesSplit(net).map(function (p) { return p * ninesMultiplier(h); });
+      const top = Math.max.apply(null, points);
+      const bottom = Math.min.apply(null, points);
+
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      for (let i = 0; i < 3; i++) {
+        const row = document.createElement("div");
+        row.className = "nines-score-row";
+        const who = document.createElement("div");
+        who.className = "nines-who";
+        const shots = ninesShots(i, h);
+        const name = document.createElement("b");
+        name.textContent = ninesName(i);
+        for (let k = 0; k < shots; k++) name.insertAdjacentHTML("beforeend", '<span class="nines-shot"></span>');
+        const sub = document.createElement("span");
+        sub.textContent = shots ? values[i] + " · net " + net[i] : "";
+        who.appendChild(name);
+        who.appendChild(sub);
+        row.appendChild(who);
+
+        const stepper = document.createElement("div");
+        stepper.className = "nines-stepper";
+        const minus = document.createElement("button");
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", ninesName(i) + " one less");
+        const count = document.createElement("span");
+        count.textContent = values[i];
+        const plus = document.createElement("button");
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", ninesName(i) + " one more");
+        function change(by) {
+          const value = values[i] + by;
+          if (value < 1 || value > 15) return;
+          values[i] = value;   // a saved hole changes straight away; a new one waits for Save
+          drawTrip();
+        }
+        minus.addEventListener("click", function () { change(-1); });
+        plus.addEventListener("click", function () { change(1); });
+        stepper.appendChild(minus);
+        stepper.appendChild(count);
+        stepper.appendChild(plus);
+        row.appendChild(stepper);
+
+        const badge = document.createElement("div");
+        badge.className = "nines-points";
+        if (points[i] === top) badge.classList.add("best");
+        else if (points[i] === bottom) badge.classList.add("worst");
+        badge.innerHTML = points[i] + "<small>" + (points[i] === 1 ? "PT" : "PTS") + "</small>";
+        row.appendChild(badge);
+        group.appendChild(row);
+      }
+      box.appendChild(group);
+      const anyShots = [0, 1, 2].some(function (i) { return ninesShots(i, h) > 0; });
+      const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
+      if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
+      box.appendChild(note);
+
+      // Save / clear / next
+      const actions = document.createElement("div");
+      actions.className = "nines-actions";
+      if (saved) {
+        const clear = document.createElement("button");
+        clear.className = "nines-plain";
+        clear.textContent = "Clear hole";
+        clear.addEventListener("click", function () {
+          nines.scores[h] = null;
+          ninesDraft = { hole: h, values: values.slice() };
+          drawTrip();
+        });
+        actions.appendChild(clear);
+      }
+      const go = document.createElement("button");
+      go.className = "nines-big";
+      const last = h === HOLES_PER_MATCH - 1;
+      go.textContent = saved ? (last ? "Done" : "Next hole ›") : (last ? "Save hole" : "Save & next hole ›");
+      go.disabled = saved && last;
+      go.addEventListener("click", function () {
+        if (!saved) {
+          for (let k = 0; k < HOLES_PER_MATCH; k++) if (nines.scores[k] === undefined) nines.scores[k] = null;
+          nines.scores[h] = values.slice();
+          ninesDraft = null;
+        }
+        if (!last) nines.hole = h + 1;
+        drawTrip();
+      });
+      actions.appendChild(go);
+      box.appendChild(actions);
+
+      box.appendChild(makeNinesStandings());
+      box.appendChild(makeNinesCard(0, "Front 9", "Out"));
+      box.appendChild(makeNinesCard(9, "Back 9", "In"));
+      box.appendChild(makeNinesNewGame());
+      return box;
+    }
+
+    // Who's winning: total points, and + / − against an even share (3 a hole)
+    function makeNinesStandings() {
+      const wrap = document.createElement("div");
+      const result = ninesTotals();
+      wrap.appendChild(sectionTitle(result.played === HOLES_PER_MATCH ? "Final" : "Standings · thru " + result.played));
+      const order = [0, 1, 2].sort(function (x, y) { return result.totals[y] - result.totals[x]; });
+      const pot = result.totals[0] + result.totals[1] + result.totals[2];
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      order.forEach(function (i, place) {
+        const row = document.createElement("div");
+        row.className = "nines-stand-row";
+        const rank = document.createElement("span");
+        rank.className = "nines-rank" + (place === 0 && result.played ? " first" : "");
+        rank.textContent = place + 1;
+        const name = document.createElement("span");
+        name.className = "nines-stand-name";
+        name.textContent = ninesName(i);
+        const total = document.createElement("b");
+        total.textContent = result.totals[i];
+        const vs = document.createElement("span");
+        vs.className = "nines-vs";
+        const diff = result.totals[i] - pot / 3;   // against an even share of the points
+        vs.textContent = result.played ? (diff > 0 ? "+" : diff < 0 ? "−" : "") + formatPoints(Math.abs(Math.round(diff * 2) / 2)) : "";
+        if (diff > 0) vs.classList.add("up");
+        if (diff < 0) vs.classList.add("down");
+        row.appendChild(rank);
+        row.appendChild(name);
+        row.appendChild(total);
+        row.appendChild(vs);
+        group.appendChild(row);
+      });
+      wrap.appendChild(group);
+      return wrap;
+    }
+
+    // Points for each hole of one nine, like a scorecard (tap a hole number to go to it)
+    function makeNinesCard(first, title, totalLabel) {
+      const wrap = document.createElement("div");
+      wrap.appendChild(sectionTitle(title + " · points"));
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      const table = document.createElement("table");
+      table.className = "nines-card";
+      const headRow = document.createElement("tr");
+      headRow.innerHTML = "<th></th>";
+      for (let h = first; h < first + 9; h++) {
+        const th = document.createElement("th");
+        th.textContent = h + 1;
+        if (ninesMultiplier(h) > 1) th.innerHTML += "<small>×" + ninesMultiplier(h) + "</small>";
+        if (h === nines.hole) th.className = "here";
+        th.addEventListener("click", function () { nines.hole = h; drawTrip(); window.scrollTo(0, 0); });
+        headRow.appendChild(th);
+      }
+      headRow.insertAdjacentHTML("beforeend", "<th>" + totalLabel + "</th>");
+      table.appendChild(headRow);
+      for (let i = 0; i < 3; i++) {
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.className = "nines-card-name";
+        name.textContent = ninesName(i);
+        tr.appendChild(name);
+        let sum = 0;
+        for (let h = first; h < first + 9; h++) {
+          const td = document.createElement("td");
+          const points = ninesHolePoints(h);
+          if (points) {
+            td.textContent = points[i];
+            sum += points[i];
+            if (points[i] === Math.max.apply(null, points) && points[i] !== Math.min.apply(null, points)) td.className = "top";
+          }
+          tr.appendChild(td);
+        }
+        const total = document.createElement("td");
+        total.className = "total";
+        total.textContent = sum;
+        tr.appendChild(total);
+        table.appendChild(tr);
+      }
+      group.appendChild(table);
+      wrap.appendChild(group);
+      return wrap;
     }
 
     // One match card: players, status, hole buttons and undo.
@@ -4692,6 +5497,11 @@
     document.getElementById("tab-history").addEventListener("click", function () {
       screen = "history";
       drawTrip();
+    });
+    document.getElementById("tab-nines").addEventListener("click", function () {
+      screen = "nines";
+      drawTrip();
+      window.scrollTo(0, 0);
     });
     document.getElementById("tab-help").addEventListener("click", function () {
       screen = "help";
@@ -5423,6 +6233,7 @@
     loadTrip();
     // Open in the edit view on a brand-new trip (nothing saved yet), otherwise in the scoring view
     const savedView = localStorage.getItem(VIEW_KEY);
+    if (localStorage.getItem(NINES_OPEN_KEY) === "yes" && savedView !== "edit") screen = "nines";
     if (savedView) {
       editing = savedView === "edit";
     } else {

@@ -599,19 +599,6 @@
     }
 
     /* Scoring view: "Simmo & CP3  v  Bolding & Mike" */
-    .player-names {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-weight: bold;
-      font-size: 15px;
-    }
-
-    .player-names .names-a { flex: 1; color: var(--team-a); text-align: left; }
-    .player-names .names-b { flex: 1; color: var(--team-b); text-align: right; }
-    .player-names .vs { color: #6b6f69; font-weight: normal; font-size: 13px; }
-
     /* ---------- The matches list ---------- */
     /* ---------- Rounds ---------- */
     .round {
@@ -809,6 +796,137 @@
       padding-left: 18px;
       padding-right: 18px;
     }
+
+    /* ---------- Match cards in the scoring view ---------- */
+    /* A coloured stripe down the left shows who's ahead (grey when level),
+       the score is a bold tag on the right, and the three buttons are one strip. */
+    .hole-label.final { background: #6b6f69; }
+
+    body.playing .match,
+    body.playing .match.won-a,
+    body.playing .match.won-b,
+    body.playing .match.finished {
+      position: relative;
+      overflow: hidden;
+      padding: 12px 14px 12px 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    body.playing .match::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: #c8ccc5;
+    }
+
+    body.playing .match.lead-a::before, body.playing .match.won-a::before { background: var(--team-a); }
+    body.playing .match.lead-b::before, body.playing .match.won-b::before { background: var(--team-b); }
+    body.playing .match.finished::before { background: linear-gradient(var(--team-a) 50%, var(--team-b) 50%); }
+
+    body.playing .match-title {
+      margin-bottom: 6px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #5b6459;
+    }
+
+    body.playing .hole-label {
+      padding: 0;
+      background: none;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    body.playing .hole-label.final { color: #5b6459; }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .score-names { flex: 1; min-width: 0; }
+
+    .who {
+      font-size: 16px;
+      font-weight: bold;
+      line-height: 1.5;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* A small dot in the team's colour before each side's names */
+    .who::before {
+      content: "";
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 8px;
+      border-radius: 50%;
+      vertical-align: 1px;
+    }
+
+    .who-a::before { background: var(--team-a); }
+    .who-b::before { background: var(--team-b); }
+
+    .score-box { flex: none; text-align: right; }
+
+    .score-tag {
+      display: inline-block;
+      min-width: 56px;
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: #6b6f69;
+      color: white;
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-tag.tag-a { background: var(--team-a); }
+    .score-tag.tag-b { background: var(--team-b); }
+
+    .score-sub {
+      margin-top: 3px;
+      font-size: 13px;
+      color: #5b6459;
+    }
+
+    /* The three buttons become one strip with thin dividers */
+    body.playing .result-buttons {
+      gap: 0;
+      border: 1.5px solid #d9ddd6;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    body.playing .result-buttons button,
+    body.playing .result-buttons button.hole-a,
+    body.playing .result-buttons button.hole-b,
+    body.playing .result-buttons button.hole-halved {
+      min-height: 50px;
+      border-radius: 0;
+      background: white;
+    }
+
+    body.playing .result-buttons button + button { border-left: 1.5px solid #d9ddd6; }
+    body.playing .result-buttons button.hole-a { color: var(--team-a); }
+    body.playing .result-buttons button.hole-b { color: var(--team-b); }
+    body.playing .result-buttons button.hole-halved { color: #5b6459; }
+
+    /* A quick flash of the team's colour when tapped */
+    body.playing .result-buttons button.hole-a:active { background: var(--team-a-light); }
+    body.playing .result-buttons button.hole-b:active { background: var(--team-b-light); }
+    body.playing .result-buttons button.hole-halved:active { background: #ecedeb; }
+
+    body.playing .undo { margin-top: 4px; background: none; min-height: 36px; color: #5b6459; }
 
     /* Player pickers on each match: Team A's on the left, Team B's on the right */
     .players {
@@ -3682,50 +3800,32 @@
       if (m.result === "a") card.classList.add("won-a");
       if (m.result === "b") card.classList.add("won-b");
       if (m.result === "halved") card.classList.add("finished");
+      // Who's ahead right now: colours the stripe down the card's side in the scoring view
+      if (!m.finished && m.lead > 0) card.classList.add("lead-a");
+      if (!m.finished && m.lead < 0) card.classList.add("lead-b");
 
       const title = document.createElement("div");
       title.className = "match-title";
       title.textContent = "Match " + (i + 1);
       // While the match is going, show which hole is being scored next
-      if (!m.finished) {
-        const holeLabel = document.createElement("span");
-        holeLabel.className = "hole-label";
-        holeLabel.textContent = "Hole " + (m.played + 1);
-        title.appendChild(holeLabel);
-      }
+      const holeLabel = document.createElement("span");
+      holeLabel.className = "hole-label";
+      holeLabel.textContent = m.finished ? "Final" : "Hole " + (m.played + 1);
+      if (m.finished) holeLabel.classList.add("final");
+      title.appendChild(holeLabel);
       card.appendChild(title);
 
       if (editing) {
         appendPlayerSetup(card, round, match);
+        const status = document.createElement("div");
+        status.className = "match-status";
+        if (m.lead > 0) status.classList.add("leading-a");
+        if (m.lead < 0) status.classList.add("leading-b");
+        status.textContent = statusText(match);
+        card.appendChild(status);
       } else {
-        // Scoring view: just the names, e.g. "Simmo & CP3  v  Bolding & Mike"
-        const namesA = sideNames(round, match, "a");
-        const namesB = sideNames(round, match, "b");
-        if (namesA || namesB) {
-          const line = document.createElement("div");
-          line.className = "player-names";
-          const a = document.createElement("span");
-          a.className = "names-a";
-          a.textContent = namesA || nameA();
-          const vs = document.createElement("span");
-          vs.className = "vs";
-          vs.textContent = "v";
-          const b = document.createElement("span");
-          b.className = "names-b";
-          b.textContent = namesB || nameB();
-          line.appendChild(a);
-          line.appendChild(vs);
-          line.appendChild(b);
-          card.appendChild(line);
-        }
+        card.appendChild(makeScoreRow(round, match, m));
       }
-
-      const status = document.createElement("div");
-      status.className = "match-status";
-      if (m.lead > 0) status.classList.add("leading-a");
-      if (m.lead < 0) status.classList.add("leading-b");
-      status.textContent = statusText(match);
-      card.appendChild(status);
 
       // Which hole is next, and who gets a shot on it
       if (!m.finished) {
@@ -3758,6 +3858,47 @@
       card.appendChild(undo);
 
       return card;
+    }
+
+    // Scoring view: the two sides on the left, the score as a bold tag on the right.
+    //   ● Simmo & CP3        [2 UP]
+    //   ● Bolding & Mike     thru 5
+    function makeScoreRow(round, match, m) {
+      const row = document.createElement("div");
+      row.className = "score-row";
+
+      const names = document.createElement("div");
+      names.className = "score-names";
+      for (const side of ["a", "b"]) {
+        const who = document.createElement("div");
+        who.className = "who who-" + side;
+        who.textContent = sideNames(round, match, side) || (side === "a" ? nameA() : nameB());
+        names.appendChild(who);
+      }
+      row.appendChild(names);
+
+      const leader = m.lead > 0 ? "a" : m.lead < 0 ? "b" : "";
+      const leaderName = leader === "a" ? nameA() : nameB();
+      const margin = Math.abs(m.lead);
+      let tag, sub;
+      if (m.finished && m.result === "halved") { tag = "Halved"; sub = "½ point each"; }
+      else if (m.finished) { tag = m.left > 0 ? margin + " & " + m.left : margin + " UP"; sub = leaderName + " win"; }
+      else if (m.played === 0) { tag = "–"; sub = "Not started"; }
+      else if (m.lead === 0) { tag = "A/S"; sub = "thru " + m.played; }
+      else { tag = margin + " UP"; sub = "thru " + m.played + (margin === m.left ? " · dormie" : ""); }
+
+      const score = document.createElement("div");
+      score.className = "score-box";
+      const tagBox = document.createElement("div");
+      tagBox.className = "score-tag" + (leader ? " tag-" + leader : "");
+      tagBox.textContent = tag;
+      const subLine = document.createElement("div");
+      subLine.className = "score-sub";
+      subLine.textContent = sub;
+      score.appendChild(tagBox);
+      score.appendChild(subLine);
+      row.appendChild(score);
+      return row;
     }
 
     // Edit view: the player dropdowns, shots boxes and handicaps line for a match.

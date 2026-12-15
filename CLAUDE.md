@@ -38,7 +38,8 @@ It's a side project and a possible small business later.
   (On iPhone the Home Screen app keeps its own separate saved data from Safari;
   move a trip across with Backup & restore in Edit trip setup.)
 - Mobile-first design. It must look and work great on a phone.
-- Look and feel: tabs fixed at the bottom, trip name in a slim top bar (`#app-bar`, with a LIVE pill).
+- Look and feel: tabs fixed at the bottom; top bar (`#app-bar`) with the sun button and LIVE pill on the left,
+  Share and Edit on the right, and the trip name centred below (`#trip-title`, wraps rather than cutting off).
   No browser pop-ups: use the in-app sheet helpers `ask`, `tell`, `askText`, `choose`, `toast`
   (they take callbacks, not return values). One main button per scoring screen (`.sticky-actions`);
   destructive actions are red text links (`.danger-link`). Line icons via `icon()` / `iconBadge()`

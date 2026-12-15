@@ -95,18 +95,23 @@
     /* Edit view: the bar's parts lay out as before (big name box, then a sticky Done button) */
     body.editing #app-bar { display: contents; }
 
-    body.playing h1 {
-      flex: 1;
-      min-width: 0;
-      margin: 0;
-      text-align: left;
-      font-size: 22px;
-      line-height: 1.15;
-    }
 
-    /* A small "TRIPCUP" over the trip's name (left off when the name is blank: it says TripCup) */
-    body.playing h1::before {
-      content: "TripCup";
+    /* Scoring view: sun button (and Live label) left, "TRIPCUP" in the middle, Share and Edit right,
+       then the trip's name centred on its own line. The name is plain text here (#trip-title),
+       so a long name wraps onto a second line instead of being cut off. */
+    #trip-title, #bar-left, #bar-brand { display: none; }
+    body.playing #app-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      grid-template-areas: "left brand right" "name name name";
+      align-items: center;
+      row-gap: 2px;
+      margin: 0 0 14px;
+    }
+    body.playing #bar-left { grid-area: left; display: flex; align-items: center; gap: 8px; }
+    body.playing #bar-left .icon { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
+    body.playing #bar-brand {
+      grid-area: brand;
       display: block;
       font-size: 12px;
       font-weight: 700;
@@ -114,15 +119,15 @@
       text-transform: uppercase;
       color: var(--muted);
     }
-    body.playing h1:has(#trip-name:placeholder-shown)::before { display: none; }
-
-    body.playing #trip-name {
-      text-align: left;
-      padding: 0;
-      border: 0;
-      text-overflow: ellipsis;
-    }
-
+    body.playing #top-buttons { grid-area: right; justify-self: end; }
+    body.playing h1 { grid-area: name; margin: 0; text-align: center; font-size: 28px; line-height: 1.15; }
+    body.playing #trip-name { display: none; }
+    body.playing #trip-title { display: block; overflow-wrap: anywhere; padding: 0 8px; }
+    body.playing #trip-title.long { font-size: 22px; }
+    body.playing #trip-title.longer { font-size: 20px; }
+    body.playing #bar-brand.blank { visibility: hidden; }   /* no trip name: the title already says TripCup */
+    body.playing #live-pill { padding: 5px 8px; }
+    body.editing #bar-left { display: none; }
     /* Share and Edit become two round icon buttons */
     body.playing #top-buttons { margin: 0; flex: none; }
     #sun-toggle { display: none; }   /* only in the scoring view */
@@ -2799,14 +2804,17 @@
 </head>
 
 <body>
-  <!-- The top bar. Scoring view: the trip name on the left; the Live label, Share and Edit on the right.
+  <!-- The top bar. Scoring view: Sunlight and Live on the left, Share and Edit on the right, the trip name centred below.
        Edit view: the name is a big box to type in, and Edit becomes a "Done" button. -->
   <header id="app-bar">
-    <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"></h1>
-    <div id="live-pill" hidden></div>
+    <div id="bar-left">
+      <button id="sun-toggle" data-icon="sun" aria-label="Sunlight mode" aria-pressed="false">Sunlight mode</button>
+      <div id="live-pill" hidden></div>
+    </div>
+    <div id="bar-brand">TripCup</div>
+    <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"><div id="trip-title"></div></h1>
     <!-- In the edit view only the big "Done" button shows -->
     <div id="top-buttons">
-      <button id="sun-toggle" data-icon="sun" aria-label="Sunlight mode" aria-pressed="false">Sunlight mode</button>
       <button id="share-score" data-icon="share" aria-label="Share the score">Share the score</button>
       <button id="edit-toggle"></button>
     </div>
@@ -3111,12 +3119,17 @@
 
     const tripNameInput = document.getElementById("trip-name");
 
-    // Name the browser tab after the trip, and shrink the heading for long names so it fits
+    // Name the browser tab after the trip, and shrink the heading for long names (it wraps if needed)
     function showTripName() {
       const name = tripNameInput.value.trim();
       document.title = name || "TripCup";
       if (editing) tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "22px" : "";
-      else tripNameInput.style.fontSize = name.length > 22 ? "17px" : name.length > 15 ? "20px" : "";
+      else tripNameInput.style.fontSize = "";
+      const title = document.getElementById("trip-title");
+      title.textContent = name || "TripCup";
+      title.classList.toggle("long", name.length > 20);
+      title.classList.toggle("longer", name.length > 30);
+      document.getElementById("bar-brand").classList.toggle("blank", !name);
     }
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");

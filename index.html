@@ -2880,7 +2880,7 @@
     <section>
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
-        <li>Tap the pencil (<span class="btn-name">Edit setup</span>) at the top right.</li>
+        <li>Tap the pencil (<span class="btn-name">Edit setup</span>) at the top right. The <b>Get the trip ready</b> list at the top ticks off each step as you do it; tap <b>Set up ›</b> to jump to the next one.</li>
         <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
@@ -2889,6 +2889,7 @@
         <li>Open <b>Scorecard</b> and fill in the Par and "Handicap" (SI) rows (1 = hardest hole). Quick way on iPhone: point the Camera at the scorecard, tap the text button, select one row, Copy, and paste it into the box. Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
         <li>In each match, pick the players and type how many <b>shots</b> each gets (leave blank for none).</li>
         <li>Tap <span class="btn-name">Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
+        <li>Removed something by mistake (a player, match, round, game or saved trip)? Tap <b>Undo</b> in the message at the top straight away.</li>
       </ol>
     </section>
 
@@ -2900,7 +2901,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
-        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">Add a side game</span> starts Skins, Nassau or Nines with the card's players and scores, so nothing is typed twice.</li>
+        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and tap each player's score once per hole (eagle, birdie, par, bogey, or More for anything else). Swipe left or right to change hole. The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">Add a side game</span> starts Skins, Nassau or Nines with the card's players and scores, so nothing is typed twice.</li>
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the <b>Leaders</b> tab.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
@@ -2927,7 +2928,7 @@
         <li>Open the <b>Games</b> tab and pick <b>Nines</b>, <b>Skins</b> or <b>Nassau</b>. Each is a one-round game, kept separate from the team matches and the cup score.</li>
         <li>Type the 3 names and each player's <b>strokes</b>: their handicap minus the lowest handicap in the group (the lowest player gets 0).</li>
         <li>Open <b>Scorecard</b> and fill in the pars and stroke index (or pick a saved course), then tap <span class="btn-name">Start Nines</span>.</li>
-        <li>On each hole, tap − or + for each score and tap <span class="btn-name">Save &amp; next hole</span>. Points work out by themselves: 5-3-1, ties 4-4-1, 5-2-2 or 3-3-3.</li>
+        <li>On each hole, tap each player's score (eagle, birdie, par, bogey, or More) and tap <span class="btn-name">Save &amp; next hole</span>. Points work out by themselves: 5-3-1, ties 4-4-1, 5-2-2 or 3-3-3.</li>
         <li><b>Sweep:</b> beat both others by 2 or more (net) and take all 9 points. It can be turned off in Setup.</li>
         <li>Nines: on holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple points.</li>
         <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple skins.</li>
@@ -7399,7 +7400,7 @@
       if (nines.card) {
         box.appendChild(makeLinkedHole(h));
       } else {
-        // The players: strokes taken (− / +) and what the hole is worth to them
+        // The players: strokes taken (one-tap score buttons) and what the hole is worth to them
         const saved = Boolean(nines.scores[h]);
         if (!saved && (!ninesDraft || ninesDraft.hole !== h || ninesDraft.game !== ninesHere.game)) {
           const par = parseInt(nines.pars[h], 10) || 4;   // scores start at par
@@ -7501,7 +7502,7 @@
       return box;
     }
 
-    // A linked game's hole: the scores from the card (no − / +), and a button to go score there
+    // A linked game's hole: the scores from the card (no score buttons), and a button to go score there
     function makeLinkedHole(h) {
       const wrap = document.createElement("div");
       const values = nines.scores[h] || null;

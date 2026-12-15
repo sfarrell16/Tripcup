@@ -49,7 +49,15 @@ It's a side project and a possible small business later.
   from the scores plus the time each hole was scored (`times` on matches, cards and games; 0 = not known,
   filled in by `stampHoleTimes()` before every redraw). Totals count up with a "+1" when they rise while
   watching (`countUp`, off if the phone reduces motion). Share offers Picture + link (a canvas drawn by
-  `drawScorePicture()`, shared as a PNG file) or Just the text. Text sizes come
+  `drawScorePicture()`, shared as a PNG file) or Just the text. Colours are named CSS variables (`--page`, `--surface`,
+  `--ink`, `--muted`, `--line`...) with a dark set in `@media (prefers-color-scheme: dark)` (follows the phone).
+  The sun button turns on Sunlight mode (`body.sunlight`, saved per phone as `tripcup-sunlight`): white, black,
+  bold outlines. Empty screens use `makeEmpty()` (icon, title, one line, optional button). Deletes happen
+  straight away with an Undo button in the toast (`deleteWithUndo()` keeps a copy of the trip; History and
+  saved courses keep their own copy) instead of "Are you sure?". Hole-by-hole screens (group cards, Games)
+  use one-tap score buttons (`makeScorePicks()`: eagle, birdie, par, bogey, More), hole dots (`makeHoleDots()`)
+  and swipe left/right to change hole (`addSwipe()`). Edit setup opens with the captain's checklist
+  (`drawChecklist()`, worked out from the trip; hidden per phone with `tripcup-checklist`). Text sizes come
   from a fixed scale: 11, 12, 13, 15, 17, 20, 22, 28, 34, 48 (72 for the big total); numbers use tabular figures.
 - Hosted free on GitHub Pages (repo is public).
 - Data saved in the browser (localStorage). Live sharing uses a free Firebase

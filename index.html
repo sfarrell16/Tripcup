@@ -2055,6 +2055,57 @@
       border-right: 1.5px solid var(--line-strong);
     }
 
+    /* One-tap score buttons: a row of five under each player's name */
+    .nines-score-row:has(.score-picks) { flex-wrap: wrap; row-gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+    .score-picks {
+      flex-basis: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .score-picks button {
+      min-height: 54px;
+      padding: 4px 0;
+      border: 0;
+      border-radius: 12px;
+      background: var(--chip);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+    .score-picks b { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .score-picks small { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .score-picks small:empty { display: none; }
+    .score-picks button.on { background: var(--accent); color: white; }
+    .score-picks button.on small { color: rgba(255, 255, 255, 0.85); }
+
+    /* Hole dots: where you are in this nine */
+    .hole-dots { display: flex; justify-content: center; gap: 2px; margin: 6px 0 2px; }
+    .hole-dot {
+      width: 20px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      background: none;
+      position: relative;
+    }
+    .hole-dot::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--line-strong);
+    }
+    .hole-dot.scored::after { background: var(--faint); }
+    .hole-dot.here { width: 32px; }
+    .hole-dot.here::after { width: 20px; background: var(--accent); }
+
     .nines-points {
       flex: none;
       width: 48px;
@@ -2681,8 +2732,11 @@
     body.sunlight #race .race-track { border: 2px solid #000; box-shadow: none; }
     body.sunlight input,
     body.sunlight select,
-    body.sunlight button:not(#sun-toggle):not(#share-score):not(#edit-toggle):not([id^="tab-"]) { border: 2px solid #000; }
+    body.sunlight button:not(#sun-toggle):not(#share-score):not(#edit-toggle):not([id^="tab-"]):not(.hole-dot) { border: 2px solid #000; }
     body.sunlight #tabs { background: #ffffff; border-top: 2px solid #000; }
+    body.sunlight .hole-dot::after { background: #fff; border: 2px solid #000; box-sizing: border-box; }
+    body.sunlight .hole-dot.scored::after { background: #000; }
+    body.sunlight .hole-dot.here::after { background: var(--accent); border-color: var(--accent); }
     body.sunlight #tabs button { color: #000; }
     body.sunlight #tabs button.active { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
     body.sunlight .icon-badge { background: #fff; color: #000; border: 2px solid #000; }
@@ -4205,6 +4259,8 @@
       head.appendChild(mid);
       head.appendChild(next);
       box.appendChild(head);
+      const goToHole = function (hole) { cardHere.hole = hole; drawTrip(); };
+      box.appendChild(makeHoleDots(h, function (k) { return Boolean(card.scores[k]); }, goToHole));
 
       // Scores for this hole: the saved ones, or a draft starting at par
       const saved = Boolean(card.scores[h]);
@@ -4236,33 +4292,17 @@
         who.appendChild(sub);
         line.appendChild(who);
 
-        const stepper = document.createElement("div");
-        stepper.className = "nines-stepper";
-        const minus = document.createElement("button");
-        minus.textContent = "−";
-        minus.setAttribute("aria-label", row.name + " one less");
-        const count = document.createElement("span");
-        count.textContent = values[row.key];
-        const plus = document.createElement("button");
-        plus.textContent = "+";
-        plus.setAttribute("aria-label", row.name + " one more");
-        function change(by) {
-          const value = values[row.key] + by;
-          if (value < 1 || value > 15) return;
+        line.appendChild(makeScorePicks(round.pars[h], values[row.key], row.name, function (value) {
           values[row.key] = value;   // a saved hole changes straight away; a new one waits for Save
           drawTrip();
-        }
-        minus.addEventListener("click", function () { change(-1); });
-        plus.addEventListener("click", function () { change(1); });
-        stepper.appendChild(minus);
-        stepper.appendChild(count);
-        stepper.appendChild(plus);
-        line.appendChild(stepper);
+        }));
         group.appendChild(line);
       }
+      addSwipe(head, h, goToHole);
+      addSwipe(group, h, goToHole);
       box.appendChild(group);
       const anyShots = rows.some(function (row) { return rowShots(round, row, h) > 0; });
-      const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
+      const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.");
       if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a shot on this hole. ');
       box.appendChild(note);
 
@@ -5105,6 +5145,87 @@
         box.appendChild(button);
       }
       return box;
+    }
+
+    // ---------- One-handed hole scoring ----------
+    // The name golfers use for a score on a hole, e.g. 4 on a par 5 is a "birdie"
+    function scoreName(value, par) {
+      if (!par) return "";
+      if (value === 1) return "ace";
+      const names = { "-3": "albatross", "-2": "eagle", "-1": "birdie", "0": "par", "1": "bogey", "2": "double", "3": "triple" };
+      return names[value - par] || "";
+    }
+
+    // A row of five score buttons, par in the middle: eagle, birdie, par, bogey, and "More"
+    // for anything else (it shows the score once one is picked). One tap instead of − / + presses.
+    // If the hole's par isn't known yet, the buttons are 3 to 6 and 7+.
+    function makeScorePicks(parText, value, who, pick) {
+      const par = parseInt(parText, 10) || 0;
+      const middle = par || 5;
+      const box = document.createElement("div");
+      box.className = "score-picks";
+      const quick = [middle - 2, middle - 1, middle, middle + 1].filter(function (n) { return n >= 1; });
+      const addButton = function (number, word, on, run) {
+        const button = document.createElement("button");
+        button.innerHTML = "<b></b><small></small>";
+        button.querySelector("b").textContent = number;
+        button.querySelector("small").textContent = word;
+        if (on) button.classList.add("on");
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+        button.setAttribute("aria-label", who + " " + number + (word && word !== "more" ? " " + word : ""));
+        button.addEventListener("click", run);
+        box.appendChild(button);
+      };
+      for (const n of quick) {
+        addButton(n, scoreName(n, par), n === value, function () { pick(n); });
+      }
+      // The last button: "7+" until a score off the quick buttons is picked, then that score
+      const other = !quick.includes(value);
+      addButton(other ? value : (middle + 2) + "+", other ? (scoreName(value, par) || "more") : "", other, function () {
+        const choices = [];
+        for (let n = 1; n <= Math.max(12, middle + 6); n++) {
+          if (quick.includes(n)) continue;
+          const word = scoreName(n, par);
+          choices.push({ label: n + (word ? " · " + word : ""), run: function () { pick(n); } });
+        }
+        choose({ title: who + "'s score", text: "Hole score, before any shots.", choices: choices });
+      });
+      return box;
+    }
+
+    // Small dots under the hole number: one per hole of this nine, filled once scored.
+    // Tapping a dot jumps to that hole.
+    function makeHoleDots(h, isScored, goToHole) {
+      const row = document.createElement("div");
+      row.className = "hole-dots";
+      const start = h < 9 ? 0 : 9;
+      for (let k = start; k < start + 9; k++) {
+        const dot = document.createElement("button");
+        dot.className = "hole-dot" + (k === h ? " here" : "") + (isScored(k) ? " scored" : "");
+        dot.setAttribute("aria-label", "Hole " + (k + 1) + (isScored(k) ? ", scored" : ""));
+        if (k !== h) dot.addEventListener("click", function () { goToHole(k); });
+        row.appendChild(dot);
+      }
+      return row;
+    }
+
+    // Swipe left for the next hole, right for the one before (like flicking through photos).
+    // Only a clear sideways swipe counts, so scrolling up and down still works.
+    function addSwipe(element, h, goToHole) {
+      let startX = 0;
+      let startY = 0;
+      element.addEventListener("touchstart", function (e) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      element.addEventListener("touchend", function (e) {
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+        const hole = dx < 0 ? h + 1 : h - 1;
+        if (hole < 0 || hole >= HOLES_PER_MATCH) return;
+        goToHole(hole);
+      });
     }
 
     // ---------- Live feed ----------
@@ -7119,6 +7240,9 @@
       head.appendChild(mid);
       head.appendChild(next);
       box.appendChild(head);
+      const goToHole = function (hole) { ninesHere.hole = hole; drawTrip(); };
+      box.appendChild(makeHoleDots(h, function (k) { return Boolean(nines.scores[k]); }, goToHole));
+      addSwipe(head, h, goToHole);
 
       // Back nine (Nines and Skins): double or triple this hole, chosen while playing
       if ((type === "nines" || type === "skins") && h >= 9) {
@@ -7177,29 +7301,6 @@
           who.appendChild(sub);
           row.appendChild(who);
 
-          const stepper = document.createElement("div");
-          stepper.className = "nines-stepper";
-          const minus = document.createElement("button");
-          minus.textContent = "−";
-          minus.setAttribute("aria-label", ninesName(i) + " one less");
-          const count = document.createElement("span");
-          count.textContent = values[i];
-          const plus = document.createElement("button");
-          plus.textContent = "+";
-          plus.setAttribute("aria-label", ninesName(i) + " one more");
-          function change(by) {
-            const value = values[i] + by;
-            if (value < 1 || value > 15) return;
-            values[i] = value;   // a saved hole changes straight away; a new one waits for Save
-            drawTrip();
-          }
-          minus.addEventListener("click", function () { change(-1); });
-          plus.addEventListener("click", function () { change(1); });
-          stepper.appendChild(minus);
-          stepper.appendChild(count);
-          stepper.appendChild(plus);
-          row.appendChild(stepper);
-
           if (badges) {
             const badge = document.createElement("div");
             badge.className = "nines-points";
@@ -7207,8 +7308,13 @@
             badge.innerHTML = badges[i].text + "<small>" + badges[i].small + "</small>";
             row.appendChild(badge);
           }
+          row.appendChild(makeScorePicks(nines.pars[h], values[i], ninesName(i), function (value) {
+            values[i] = value;   // a saved hole changes straight away; a new one waits for Save
+            drawTrip();
+          }));
           group.appendChild(row);
         }
+        addSwipe(group, h, goToHole);
         box.appendChild(group);
 
         // Nassau: who wins this hole in each match
@@ -7225,7 +7331,7 @@
         }
 
         const anyShots = everyone().some(function (i) { return ninesShots(i, h) > 0; });
-        const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
+        const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.");
         if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
         box.appendChild(note);
 

@@ -2374,6 +2374,33 @@
     .icon-badge.blue { background: #e3ebf8; color: #1f4e9c; }
     .icon-badge.gold { background: #f7efd6; color: #7a5c0c; }
     .icon-badge.red { background: #f8e4e2; color: #b3261e; }
+    .icon-badge.team-a { background: var(--team-a-light); color: var(--team-a); }
+    .icon-badge.team-b { background: var(--team-b-light); color: var(--team-b); }
+
+    /* ---------- Live feed (Leaders tab) ---------- */
+    .feed { margin-bottom: 20px; }
+    .feed-title {
+      display: flex; align-items: center; gap: 8px; margin: 0 4px 8px;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6459;
+    }
+    .feed-dot { width: 8px; height: 8px; border-radius: 50%; background: #2e9d57; box-shadow: 0 0 0 4px #d6efdf; }
+    .feed-list { background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); overflow: hidden; }
+    .feed-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; }
+    .feed-item + .feed-item { border-top: 1px solid #edf0eb; }
+    .feed-item .icon-badge { flex: none; }
+    .feed-words { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; }
+    .feed-item.big .feed-words > div:first-child { font-size: 17px; font-weight: 700; }
+    .feed-meta { font-size: 12px; color: #5b6459; margin-top: 2px; }
+    .team-text-a { color: var(--team-a); }
+    .team-text-b { color: var(--team-b); }
+    .feed-new {
+      margin-left: 6px; padding: 1px 6px; border-radius: 6px; vertical-align: 2px;
+      font-size: 11px; font-weight: 800; color: white; background: #1d5c3a;
+    }
+    .feed-more {
+      display: block; width: 100%; padding: 14px; border: 0; border-top: 1px solid #edf0eb;
+      background: none; font: inherit; font-size: 15px; font-weight: 700; color: #1d5c3a;
+    }
     .side-line > span:first-child { display: flex; align-items: center; gap: 10px; }
     .award-what { font-size: 13px; color: #6b6f69; }
     .award-who { font-size: 17px; font-weight: bold; }
@@ -2756,7 +2783,7 @@
     let rosterOpen = false;
 
     function newMatch() {
-      return { holes: "", a: ["", ""], b: ["", ""], shots: { a: [0, 0], b: [0, 0] } };
+      return { holes: "", times: [], a: ["", ""], b: ["", ""], shots: { a: [0, 0], b: [0, 0] } };
     }
 
     // In Foursomes and Scramble the pair plays one ball, so shots are given to the pair.
@@ -2860,6 +2887,11 @@
       const match = newMatch();
       if (!saved) return match;
       if (typeof saved.holes === "string") match.holes = saved.holes;
+      // When each hole was scored (for the live feed). Trips saved before this was added
+      // have no times: those holes get 0, meaning "time not known".
+      match.times = Array.isArray(saved.times)
+        ? saved.times.slice(0, match.holes.length).map(cleanTime)
+        : match.holes.split("").map(function () { return 0; });
       match.a = cleanPicks("a", saved.a);
       match.b = cleanPicks("b", saved.b);
       if (saved.shots) {
@@ -2898,6 +2930,37 @@
         .map(function (p) {
           return { id: p.id, name: p.name, handicap: typeof p.handicap === "string" ? p.handicap : "" };
         });
+    }
+
+    // A saved time: milliseconds since 1970 (like an Excel date serial number, just counted in ms), or 0 = not known
+    function cleanTime(t) {
+      return typeof t === "number" && t > 0 ? t : 0;
+    }
+
+    // Note when each hole was scored, for the live feed. Holes with no time yet get "now";
+    // holes that were undone lose their time. Runs before every redraw, like syncAllCards().
+    function stampHoleTimes() {
+      const now = Date.now();
+      for (const round of rounds) {
+        for (const id of Object.keys(round.cards)) stampScoreTimes(round.cards[id], now);
+        round.matches.forEach(function (match, i) {
+          // A match scored on a group card takes each hole's time from the card
+          const card = round.cards[cardOfMatch(round, i)];
+          match.times = match.times.slice(0, match.holes.length);
+          while (match.times.length < match.holes.length) {
+            match.times.push((card && card.times[match.times.length]) || now);
+          }
+        });
+      }
+      for (const id of Object.keys(ninesGames)) stampScoreTimes(ninesGames[id], now);
+    }
+
+    // Same for a list of scores by hole (a group card or a game): a time for each hole with scores
+    function stampScoreTimes(thing, now) {
+      const old = thing.times || [];
+      thing.times = thing.scores.map(function (scores, h) {
+        return scores ? old[h] || now : 0;
+      });
     }
 
     // Shots must be a whole number from 0 to 54 (three a hole); anything else counts as 0.
@@ -3183,6 +3246,7 @@
       edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
       lock: "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4",
       check: "M5 12l5 5L20 7",
+      trend: "M4 17l6-6 4 4 6-7M14 8h6v6",
       flag: "M6 21V4M6 4h11l-3 4 3 4H6",
       trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 21v-2h6v2",
       clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2",
@@ -3431,6 +3495,7 @@
       if (editing && setupLocked()) editing = false;   // the captain locked setup with a PIN
       syncAllCards();   // matches scored on a group card get their holes from the card
       syncLinkedGames();   // ...and so do side games linked to a card
+      stampHoleTimes();   // note when each new hole was scored, for the live feed
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
       document.body.classList.toggle("playing", !editing);
@@ -3593,7 +3658,7 @@
       for (const id of Object.keys(saved)) {
         const c = saved[id];
         if (!/^c[a-z0-9]+$/.test(id) || !c || !Array.isArray(c.matches)) continue;
-        const card = { created: typeof c.created === "number" ? c.created : 0, matches: c.matches.filter(Number.isInteger), scores: [] };
+        const card = { created: typeof c.created === "number" ? c.created : 0, matches: c.matches.filter(Number.isInteger), scores: [], times: [] };
         if (Array.isArray(c.scores)) {
           card.scores = c.scores.slice(0, HOLES_PER_MATCH).map(function (s) {
             if (!s || typeof s !== "object") return null;
@@ -3602,6 +3667,10 @@
             return Object.keys(hole).length ? hole : null;
           });
         }
+        // When each hole was scored (0 = not known, e.g. saved before times were added)
+        card.times = card.scores.map(function (scores, h) {
+          return Array.isArray(c.times) ? cleanTime(c.times[h]) : 0;
+        });
         cards[id] = card;
       }
       return cards;
@@ -3856,7 +3925,7 @@
           return;
         }
         const id = newCardId();
-        round.cards[id] = { created: Date.now(), matches: list, scores: [] };
+        round.cards[id] = { created: Date.now(), matches: list, scores: [], times: [] };
         cardPickerRound = null;
         openCard(r, id);
       });
@@ -4792,7 +4861,219 @@
       return points;
     }
 
+    // ---------- Live feed ----------
+    // The trip's moments, newest first, worked out from the scores (nobody types anything extra):
+    // holes won, birdies on group cards, matches finished, lead changes and big skins.
+    // Each moment: { time, order, icon, tone, parts: [text or { text, side }], meta, big }
+    // "order" keeps moments from the same tap (or with no known time) in a sensible order.
+    let feedOpen = false;   // "Show all" tapped
+    const FEED_SHORT = 6;
+
+    function feedMoments() {
+      const moments = [];
+      let order = 0;
+      function add(moment) { moment.order = order++; moments.push(moment); }
+      function teamName(side) { return side === "a" ? nameA() : nameB(); }
+
+      // Birdies (or better) typed on group cards, found first so a hole won with a birdie
+      // can be told as one moment: "Mike birdies 14 · 2 UP"
+      const birdies = {};   // "r:m:h" -> [{ name, side, word, time }]
+      rounds.forEach(function (round, r) {
+        for (const id of Object.keys(round.cards)) {
+          const card = round.cards[id];
+          const rows = cardRows(round, card);
+          card.scores.forEach(function (scores, h) {
+            const par = Number(round.pars[h]);
+            if (!scores || !par) return;
+            for (const row of rows) {
+              const under = par - scores[row.key];
+              if (!(under >= 1)) continue;
+              const word = under === 1 ? "birdies" : under === 2 ? "eagles" : "makes an albatross on";
+              const key = r + ":" + row.m + ":" + h;
+              (birdies[key] = birdies[key] || []).push({ name: row.name, side: row.side, word: word, time: card.times[h] || 0 });
+            }
+          });
+        }
+      });
+
+      // Holes won and matches finished
+      const finished = [];   // for lead changes: { time, order, result }
+      rounds.forEach(function (round, r) {
+        round.matches.forEach(function (match, i) {
+          const where = (round.name || "Round") + " · Match " + (i + 1);
+          let lead = 0;
+          for (let h = 0; h < match.holes.length; h++) {
+            const letter = match.holes[h];
+            if (letter === "A") lead++;
+            if (letter === "B") lead--;
+            const time = match.times[h] || 0;
+            const last = h === match.holes.length - 1 && matchInfo(match).finished;
+            const winner = letter === "A" ? "a" : letter === "B" ? "b" : "";
+            const status = lead === 0 ? "back to A/S" : Math.abs(lead) + " UP";
+            // Birdies on this hole: one by the hole's winner is told with the hole
+            const found = birdies[r + ":" + i + ":" + h] || [];
+            delete birdies[r + ":" + i + ":" + h];
+            const star = found.find(function (b) { return b.side === winner; });
+            for (const b of found) {
+              if (b === star && !last) continue;
+              add({ time: time || b.time, icon: "target", tone: "gold", meta: where,
+                parts: [{ text: b.name, side: b.side }, " " + b.word + " " + (h + 1)] });
+            }
+            if (last) continue;   // the match result says the rest
+            if (!winner) continue;   // halved holes are left out, to keep the feed short
+            const who = sideNames(round, match, winner) || teamName(winner);
+            if (star) {
+              add({ time: time, icon: "target", tone: "gold", meta: where,
+                parts: [{ text: star.name, side: winner }, " " + star.word + " " + (h + 1) + " · " + status] });
+            } else {
+              add({ time: time, icon: "check", tone: winner, meta: where,
+                parts: [{ text: who, side: winner }, (who.includes(" & ") ? " win " : " wins ") + (h + 1) + " · " + status] });
+            }
+          }
+          const info = matchInfo(match);
+          if (!info.finished) return;
+          const time = match.times[match.holes.length - 1] || 0;
+          const a = sideNames(round, match, "a") || nameA();
+          const b = sideNames(round, match, "b") || nameB();
+          if (info.result === "halved") {
+            add({ time: time, icon: "flag", tone: "green", meta: where + " · ½ point each", big: true,
+              parts: [a + " v " + b + " halved"] });
+          } else {
+            const side = info.result;
+            const margin = Math.abs(info.lead);
+            const score = info.left === 0 ? margin + " UP" : margin + " & " + info.left;
+            const who = side === "a" ? a : b;
+            add({ time: time, icon: "flag", tone: side, meta: where + " · +1 " + teamName(side), big: true,
+              parts: [{ text: who, side: side }, (who.includes(" & ") ? " win " : " wins ") + score + " v " + (side === "a" ? b : a)] });
+          }
+          finished.push({ time: time, order: order - 1, result: info.result });
+        });
+      });
+
+      // Birdies on holes after a match ended (the card carries on for the others)
+      for (const key of Object.keys(birdies)) {
+        const r = Number(key.split(":")[0]);
+        const i = Number(key.split(":")[1]);
+        const h = Number(key.split(":")[2]);
+        for (const b of birdies[key]) {
+          add({ time: b.time, icon: "target", tone: "gold", meta: (rounds[r].name || "Round") + " · Match " + (i + 1),
+            parts: [{ text: b.name, side: b.side }, " " + b.word + " " + (h + 1)] });
+        }
+      }
+
+      // Lead changes: replay the finished matches in the order they ended
+      finished.sort(function (x, y) { return x.time - y.time || x.order - y.order; });
+      const target = cupScore().target;
+      const points = { a: 0, b: 0 };
+      let leader = "";
+      let won = false;
+      for (const f of finished) {
+        if (f.result === "halved") { points.a += 0.5; points.b += 0.5; }
+        else points[f.result] += 1;
+        const now = points.a > points.b ? "a" : points.b > points.a ? "b" : "";
+        const score = formatPoints(points.a) + "–" + formatPoints(points.b);
+        const moment = { time: f.time, order: f.order + 0.5, big: true, meta: nameA() + " " + score + " " + nameB() };
+        if (!won && (points.a >= target || points.b >= target)) {
+          won = true;
+          const side = points.a >= target ? "a" : "b";
+          Object.assign(moment, { icon: "trophy", tone: side, parts: [{ text: teamName(side), side: side }, " win the cup!"] });
+          moments.push(moment);
+        } else if (now !== leader && now) {
+          Object.assign(moment, { icon: "trend", tone: now, parts: [{ text: teamName(now), side: now }, " take the lead " + score] });
+          moments.push(moment);
+        } else if (now !== leader) {
+          Object.assign(moment, { icon: "trend", tone: "green", parts: ["All square " + score] });
+          moments.push(moment);
+        }
+        leader = now;
+      }
+
+      // Big skins in the Games tab (2 or more on one hole)
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.type !== "skins") continue;
+        withGame(game, function () {
+          skinsResults().holes.forEach(function (hole, h) {
+            if (!hole || hole.winner < 0 || hole.value < 2) return;
+            add({ time: game.times[h] || 0, icon: "coins", tone: "gold", meta: "Skins · Games",
+              parts: [ninesName(hole.winner) + " takes ", { text: hole.value + " skins" }, " on " + (h + 1)] });
+          });
+        });
+      }
+
+      // Newest first; moments from the same moment keep a sensible order
+      return moments.sort(function (x, y) { return y.time - x.time || y.order - x.order; });
+    }
+
+    // "Just now", "5 min ago", "1:05 pm", or "Sat 1:05 pm" for another day ("" if not known)
+    function feedWhen(time) {
+      if (!time) return "";
+      const ago = Date.now() - time;
+      if (ago < 60000) return "Just now";
+      if (ago < 3600000) return Math.floor(ago / 60000) + " min ago";
+      const date = new Date(time);
+      const clock = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
+      if (date.toDateString() === new Date().toDateString()) return clock;
+      return date.toLocaleDateString([], { weekday: "short" }) + " " + clock;
+    }
+
+    function makeFeed() {
+      const moments = feedMoments();
+      if (moments.length === 0) return null;
+      const wrap = document.createElement("div");
+      wrap.className = "feed";
+      const title = document.createElement("div");
+      title.className = "feed-title";
+      title.innerHTML = "<span class=\"feed-dot\"></span>Live feed";
+      wrap.appendChild(title);
+      const list = document.createElement("div");
+      list.className = "feed-list";
+      const shown = feedOpen ? moments : moments.slice(0, FEED_SHORT);
+      for (const moment of shown) {
+        const row = document.createElement("div");
+        row.className = "feed-item" + (moment.big ? " big" : "");
+        // Team moments use the team's own colours; others a fixed colour
+        const badge = iconBadge(moment.icon, moment.tone === "a" || moment.tone === "b" ? "team-" + moment.tone : moment.tone);
+        row.appendChild(badge);
+        const words = document.createElement("div");
+        words.className = "feed-words";
+        const line = document.createElement("div");
+        for (const part of moment.parts) {
+          if (typeof part === "string") { line.append(part); continue; }
+          const b = document.createElement("b");
+          b.textContent = part.text;
+          if (part.side) b.className = "team-text-" + part.side;
+          line.appendChild(b);
+        }
+        if (moment === moments[0] && moment.time && Date.now() - moment.time < 120000) {
+          const chip = document.createElement("span");
+          chip.className = "feed-new";
+          chip.textContent = "NEW";
+          line.appendChild(chip);
+        }
+        words.appendChild(line);
+        const meta = document.createElement("div");
+        meta.className = "feed-meta";
+        meta.textContent = [feedWhen(moment.time), moment.meta].filter(Boolean).join(" · ");
+        words.appendChild(meta);
+        row.appendChild(words);
+        list.appendChild(row);
+      }
+      if (moments.length > FEED_SHORT) {
+        const more = document.createElement("button");
+        more.className = "feed-more";
+        more.textContent = feedOpen ? "Show less" : "Show all " + moments.length;
+        more.addEventListener("click", function () { feedOpen = !feedOpen; drawTrip(); });
+        list.appendChild(more);
+      }
+      wrap.appendChild(list);
+      return wrap;
+    }
+
     function drawLeaderboard() {
+      const feed = makeFeed();   // right under the scoreboard
+      if (feed) roundsBox.appendChild(feed);
+
       const awards = makeAwards();
       if (awards) roundsBox.appendChild(awards);
 
@@ -5848,7 +6129,7 @@
         created: Date.now(),
         players: newPlayers(GAME_TYPES[type].players),
         strokeIndex: [], pars: [], scores: [], multipliers: [], sweep: true,
-        carry: true, backDouble: false, autoPress: true, presses: []
+        carry: true, backDouble: false, autoPress: true, presses: [], times: []
       };
     }
 
@@ -5881,6 +6162,10 @@
       if (Array.isArray(saved.multipliers)) {
         game.multipliers = saved.multipliers.slice(0, HOLES_PER_MATCH).map(function (m) { return [1, 2, 3].includes(m) ? m : 1; });
       }
+      // When each hole was scored (0 = not known, e.g. saved before times were added)
+      game.times = game.scores.map(function (scores, h) {
+        return Array.isArray(saved.times) ? cleanTime(saved.times[h]) : 0;
+      });
       game.sweep = saved.sweep !== false;
       game.carry = saved.carry !== false;
       game.backDouble = saved.backDouble === true;

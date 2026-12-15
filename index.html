@@ -2706,41 +2706,44 @@
 
     /* ---------- Dark mode ----------
        Follows the phone's setting. Mostly it just gives the named colours at the top
-       new values; a few pale fills that would glare on a dark page get dark tints. */
+       new values: a black page with charcoal cards (like Apple's own apps) and a calm green.
+       A few pale fills that would glare on a dark page get dark tints. */
     @media (prefers-color-scheme: dark) {
       :root {
         color-scheme: dark;
-        --page: #0f1512;
-        --surface: #18211c;
-        --ink: #e8ede9;
-        --ink-2: #c9d1cb;
-        --muted: #9aa79f;
-        --faint: #6f7c74;
-        --line: #26312b;
-        --line-strong: #3a4740;
-        --chip: #2a352f;
-        --field: #232e28;
-        --accent: #2f7d52;
-        --accent-light: #1f3a2a;
-        --accent-ink: #7fcf9c;
-        --danger-ink: #f08a80;
-        --track: #2a352f;
-        --halved: #222b26;
+        --page: #000000;
+        --surface: #1c1c1e;
+        --ink: #f2f2f7;
+        --ink-2: #d1d1d6;
+        --muted: #98989f;
+        --faint: #6c6c70;
+        --line: #2c2c2e;
+        --line-strong: #3a3a3c;
+        --chip: #2c2c2e;
+        --field: #2c2c2e;
+        --accent: #2a7350;
+        --accent-light: #1d3328;
+        --accent-ink: #6fcf97;
+        --danger-ink: #ff6961;
+        --track: #2c2c2e;
+        --halved: #2c2c2e;
       }
-      .sheet-icon.danger { background: #43211f; }
-      #tabs { background: rgba(24, 33, 28, 0.94); border-top-color: #26312b; }
-      .icon-badge.green { background: #1f3a2a; color: #7fcf9c; }
-      .icon-badge.blue { background: #1e2d48; color: #9db8ee; }
-      .icon-badge.gold { background: #3a311a; color: #e3c46a; }
-      .icon-badge.red { background: #43211f; color: #f08a80; }
-      .nines-card td.won-1 { background: #1e2d48; }
-      .nines-card td.won-2 { background: #45291a; }
+      .sheet-icon.danger { background: #3a1d1b; }
+      #tabs { background: rgba(28, 28, 30, 0.94); border-top-color: #2c2c2e; }
+      .icon-badge.green, .icon-badge.blue, .icon-badge.gold, .icon-badge.red { background: #2c2c2e; }
+      .icon-badge.green { color: #6fcf97; }
+      .icon-badge.blue { color: #7fa7f0; }
+      .icon-badge.gold { color: #e3c46a; }
+      .icon-badge.red { color: #ff6961; }
+      .nines-card td.won-1 { background: #1d2a44; }
+      .nines-card td.won-2 { background: #3d2616; }
       .nines-card td.won-skin { background: #3a311a; }
-      .nines-card .side-1 { color: #9db8ee; }
+      .nines-card .side-1 { color: #7fa7f0; }
       .nines-card .side-2 { color: #f0a56c; }
-      .nines-card td.stripe-1 { box-shadow: inset 4px 0 #6f93d6; }
+      .nines-card td.stripe-1 { box-shadow: inset 4px 0 #5b86d6; }
       .nines-card td.stripe-2 { box-shadow: inset 4px 0 #e08a4c; }
       .nines-card tr.status-row td.skin-won { color: #e3c46a; }
+      body.playing #sun-toggle, body.playing #share-score, body.playing #edit-toggle { box-shadow: none; }
       input, select, textarea { color: inherit; }
     }
 
@@ -3484,13 +3487,13 @@
         element.style.setProperty("--team-b-light", "#ffffff");
         return;
       }
-      // In dark mode the team colours are lifted (so they read on a dark page)
-      // and the pale backgrounds become dark tints instead
+      // In dark mode the team colours are lifted a little (so they read on a dark page)
+      // and the pale backgrounds become the plain dark card colour
       const dark = darkMode();
-      element.style.setProperty("--team-a", dark ? mixColours(a.main, "#ffffff", 0.3) : a.main);
-      element.style.setProperty("--team-a-light", dark ? mixColours(a.main, "#18211c", 0.72) : a.light);
-      element.style.setProperty("--team-b", dark ? mixColours(b.main, "#ffffff", 0.3) : b.main);
-      element.style.setProperty("--team-b-light", dark ? mixColours(b.main, "#18211c", 0.72) : b.light);
+      element.style.setProperty("--team-a", dark ? mixColours(a.main, "#ffffff", 0.15) : a.main);
+      element.style.setProperty("--team-a-light", dark ? "#1c1c1e" : a.light);
+      element.style.setProperty("--team-b", dark ? mixColours(b.main, "#ffffff", 0.15) : b.main);
+      element.style.setProperty("--team-b-light", dark ? "#1c1c1e" : b.light);
     }
 
     // Sunlight mode: on or off, kept on this phone only

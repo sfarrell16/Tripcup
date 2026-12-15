@@ -30,7 +30,21 @@
       /* TripCup's own colours, used for everything that isn't a team colour */
       --accent: #1d5c3a;         /* deep fairway green: round headers, Hole labels, main buttons */
       --accent-light: #e2efe6;   /* pale green: "+ Add" buttons */
-      --field: #eef1ec;          /* light grey-green fill for boxes you type in, instead of outlines */
+      --field: #eef1ec;
+      /* Named colours for the page itself, so dark mode only has to change these */
+      --page: #f4f6f3;           /* the page behind the cards */
+      --surface: white;          /* cards, sheets, tables */
+      --ink: #1d2a1f;            /* main text */
+      --ink-2: #4a5548;          /* slightly softer text */
+      --muted: #5b6459;          /* small grey labels */
+      --faint: #9aa59c;          /* the faintest hints */
+      --line: #edf0eb;           /* thin lines between rows */
+      --line-strong: #d9ddd6;    /* outlines */
+      --chip: #e3e6e1;           /* grey buttons */
+      --accent-ink: #1d5c3a;     /* green text */
+      --danger-ink: #b3261e;     /* red text (Delete, Stop) */
+      --track: #eceee9;          /* empty part of bars */
+      --halved: #ecedeb;         /* a halved match's card */          /* light grey-green fill for boxes you type in, instead of outlines */
     }
 
     /* ---------- Page basics ---------- */
@@ -38,8 +52,8 @@
       margin: 0;
       padding: 20px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f4f6f3;
-      color: #1d2a1f;
+      background: var(--page);
+      color: var(--ink);
       /* Same-width digits everywhere, so columns of scores line up and "10" doesn't jump to "11" */
       font-variant-numeric: tabular-nums;
     }
@@ -65,7 +79,7 @@
 
     /* Edit view: it looks like a box you can type in */
     body.editing #trip-name { background: var(--field); }
-    body.editing #trip-name:focus { outline: none; border-color: var(--accent); background: white; }
+    body.editing #trip-name:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     /* Scoring view: a blank name shows "TripCup" in normal heading colour */
     body.playing #trip-name::placeholder { color: inherit; opacity: 1; }
@@ -98,7 +112,7 @@
       font-weight: 700;
       letter-spacing: 0.8px;
       text-transform: uppercase;
-      color: #5b6459;
+      color: var(--muted);
     }
     body.playing h1:has(#trip-name:placeholder-shown)::before { display: none; }
 
@@ -121,8 +135,8 @@
       border: 0;
       border-radius: 50%;
       font-size: 0;            /* the words stay for screen readers, only the icon shows */
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
     body.playing #top-buttons .icon { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
@@ -141,7 +155,7 @@
       color: var(--accent);
     }
     #live-pill[hidden], body.editing #live-pill { display: none; }
-    #live-pill.offline, #live-pill.error { background: #eceee9; color: #5b6459; }
+    #live-pill.offline, #live-pill.error { background: var(--track); color: var(--muted); }
     #live-pill .status-dot { margin-right: 6px; }
 
     /* ---------- The two team cards, side by side ---------- */
@@ -200,13 +214,13 @@
       text-align: center;
       font-size: 17px;
       margin-top: 12px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     #cup-status.winner {
       font-size: 20px;
       font-weight: bold;
-      color: #1d2a1f;
+      color: var(--ink);
     }
 
     /* ---------- Cup-won celebration ---------- */
@@ -258,7 +272,7 @@
       font-weight: bold;
     }
 
-    #welcome-start { border: 0; background: white; color: var(--accent); }
+    #welcome-start { border: 0; background: var(--surface); color: var(--accent); }
     #welcome-join { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
 
     .welcome-fine {
@@ -317,8 +331,8 @@
       font-weight: bold;
       border-radius: 999px;
       border: 0;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
     }
 
     /* Confetti: little coloured pieces that fall from the top */
@@ -375,7 +389,7 @@
       gap: 8px;
       margin-top: 8px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .target-row input {
@@ -400,7 +414,7 @@
       font-weight: bold;
       border-radius: 999px;
       border: 2px solid var(--accent-light);
-      background: white;
+      background: var(--surface);
       color: var(--accent);
     }
 
@@ -479,7 +493,7 @@
     body.playing .scoreboard {
       padding: 14px;
       border-radius: 18px;
-      background: white;
+      background: var(--surface);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
@@ -532,7 +546,7 @@
       display: block;
       font-size: 22px;
       letter-spacing: 0;
-      color: #1d2a1f;
+      color: var(--ink);
     }
 
     body.playing #race { display: block; margin-top: 12px; }
@@ -543,7 +557,7 @@
       display: flex;
       height: 22px;
       border-radius: 999px;
-      background: #eceee9;
+      background: var(--track);
       overflow: hidden;
     }
 
@@ -593,7 +607,7 @@
       justify-content: space-between;
       margin-top: 6px;
       font-size: 13px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .race-key {
@@ -602,7 +616,7 @@
       gap: 14px;
       margin-top: 6px;
       font-size: 12px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .race-key i {
@@ -635,7 +649,7 @@
       background: rgba(255, 255, 255, 0.94);
       -webkit-backdrop-filter: blur(14px);
       backdrop-filter: blur(14px);
-      border-top: 1px solid #e1e4de;
+      border-top: 1px solid var(--line);
     }
 
     /* Room at the bottom of the page so the tabs never cover the last thing on it */
@@ -662,10 +676,10 @@
       margin-top: 16px;
       text-align: center;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
-    .projected b { color: #1d2a1f; }
+    .projected b { color: var(--ink); }
 
     .board-round {
       margin-top: 20px;
@@ -679,13 +693,13 @@
       font-weight: bold;
       letter-spacing: 0.8px;
       text-transform: uppercase;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .board-round h3 span {
       font-weight: bold;
       font-size: 12px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .board-round h3 span::before { content: "· "; }
@@ -700,13 +714,13 @@
       margin: 0;
       padding: 0;
       border: 0;
-      border-top: 1px solid #edf0eb;
+      border-top: 1px solid var(--line);
       border-radius: 0;
       overflow: hidden;
-      background: white;
+      background: var(--surface);
       font-size: 15px;
       text-align: left;
-      color: #1d2a1f;
+      color: var(--ink);
     }
 
     .board-row .cell {
@@ -728,11 +742,11 @@
       min-width: 84px;
       font-size: 15px;
       text-align: center;
-      color: #4a5548;
-      background: #f4f6f3;
+      color: var(--ink-2);
+      background: var(--page);
     }
 
-    .board-row.done .cell-status { font-weight: bold; color: #1d2a1f; }
+    .board-row.done .cell-status { font-weight: bold; color: var(--ink); }
 
     /* Scoring view: the round's name and format as a simple heading */
     .round-title {
@@ -762,8 +776,8 @@
       font-size: 15px;
       border-radius: 10px;
       border: 0;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
     }
 
     /* Scoring view: "Simmo & CP3  v  Bolding & Mike" */
@@ -825,7 +839,7 @@
       font-weight: bold;
       border-radius: 10px;
       border: 0;
-      background: white;
+      background: var(--surface);
       color: var(--accent);
     }
 
@@ -864,7 +878,7 @@
     }
 
     .match {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       padding: 12px;
       margin-bottom: 12px;
@@ -901,8 +915,8 @@
       font-weight: bold;
       border-radius: 10px;
       border: 0;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -924,7 +938,7 @@
       border-radius: 10px;
       border: 0;
       background: var(--field);
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .undo:disabled { opacity: 0.4; }
@@ -935,7 +949,7 @@
       font-size: 20px;
       font-weight: bold;
       margin-bottom: 10px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .match-status.leading-a { color: var(--team-a); }
@@ -959,7 +973,7 @@
 
     /* Halved: a thinner stripe of each team's colour, one on each side */
     .match.finished {
-      background: #ecedeb;
+      background: var(--halved);
       box-shadow: inset 6px 0 0 var(--team-a), inset -6px 0 0 var(--team-b), 0 1px 3px rgba(0, 0, 0, 0.1);
       padding-left: 18px;
       padding-right: 18px;
@@ -999,7 +1013,7 @@
       font-size: 13px;
       letter-spacing: 0.5px;
       text-transform: uppercase;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     body.playing .hole-label {
@@ -1009,7 +1023,7 @@
       color: var(--accent);
     }
 
-    body.playing .hole-label.final { color: #5b6459; }
+    body.playing .hole-label.final { color: var(--muted); }
 
     .score-row {
       display: flex;
@@ -1064,13 +1078,13 @@
     .score-sub {
       margin-top: 3px;
       font-size: 13px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     /* The three buttons become one strip with thin dividers */
     body.playing .result-buttons {
       gap: 0;
-      border: 1.5px solid #d9ddd6;
+      border: 1.5px solid var(--line-strong);
       border-radius: 12px;
       overflow: hidden;
     }
@@ -1081,20 +1095,20 @@
     body.playing .result-buttons button.hole-halved {
       min-height: 50px;
       border-radius: 0;
-      background: white;
+      background: var(--surface);
     }
 
-    body.playing .result-buttons button + button { border-left: 1.5px solid #d9ddd6; }
+    body.playing .result-buttons button + button { border-left: 1.5px solid var(--line-strong); }
     body.playing .result-buttons button.hole-a { color: var(--team-a); }
     body.playing .result-buttons button.hole-b { color: var(--team-b); }
-    body.playing .result-buttons button.hole-halved { color: #5b6459; }
+    body.playing .result-buttons button.hole-halved { color: var(--muted); }
 
     /* A quick flash of the team's colour when tapped */
     body.playing .result-buttons button.hole-a:active { background: var(--team-a-light); }
     body.playing .result-buttons button.hole-b:active { background: var(--team-b-light); }
-    body.playing .result-buttons button.hole-halved:active { background: #ecedeb; }
+    body.playing .result-buttons button.hole-halved:active { background: var(--halved); }
 
-    body.playing .undo { margin-top: 4px; background: none; min-height: 36px; color: #5b6459; }
+    body.playing .undo { margin-top: 4px; background: none; min-height: 36px; color: var(--muted); }
 
     /* Player pickers on each match: Team A's on the left, Team B's on the right */
     .players {
@@ -1117,7 +1131,7 @@
       font-size: 17px;         /* 16px stops iPhones zooming in when you tap it */
       border-radius: 10px;
       border: 2px solid;
-      background: white;
+      background: var(--surface);
       padding: 0 6px;
     }
 
@@ -1155,14 +1169,14 @@
       justify-content: center;
       gap: 6px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     /* "Handicaps: Simmo 12, CP3 8 · Bolding 15" */
     .hcp-line {
       text-align: center;
       font-size: 13px;
-      color: #6b6f69;
+      color: var(--muted);
       margin: -4px 0 8px;
     }
 
@@ -1170,7 +1184,7 @@
     .shot-hint {
       text-align: center;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
       margin-bottom: 10px;
     }
 
@@ -1250,8 +1264,8 @@
       border-radius: 10px;
       border: 0;
       padding: 0 8px;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
     }
 
     .course-row button {
@@ -1271,7 +1285,7 @@
     /* ---------- Team rosters ---------- */
     #roster {
       margin-top: 20px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -1282,7 +1296,7 @@
       text-align: center;
       margin-top: 8px;
       font-size: 13px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     #sync-status:empty { display: none; }
@@ -1329,7 +1343,7 @@
     /* The Live sharing box in the edit view */
     #live {
       margin-top: 20px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -1365,14 +1379,14 @@
       background: var(--field);
     }
 
-    #join-code:focus { outline: none; border-color: var(--accent); background: white; }
+    #join-code:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     body.playing #live { display: none; }
 
     /* ---------- Backup & restore (edit view, near the bottom) ---------- */
     #backup {
       margin-top: 20px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -1391,7 +1405,7 @@
     .backup-body p {
       margin: 0 0 10px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .backup-body h3 {
@@ -1438,7 +1452,7 @@
       background: var(--field);
     }
 
-    #backup-code:focus { outline: none; border-color: var(--accent); background: white; }
+    #backup-code:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     /* The tappable "Players" heading that opens and closes the rosters */
     #roster summary {
@@ -1492,7 +1506,7 @@
       border-radius: 10px;
       border: 0;
       background: var(--field);
-      color: #6b6f69;
+      color: var(--muted);
     }
 
     .add-player {
@@ -1530,7 +1544,7 @@
     }
 
     #help section {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       padding: 4px 14px 12px;
@@ -1556,7 +1570,7 @@
       display: inline-block;
       padding: 0 6px;
       border-radius: 6px;
-      background: #e3e6e1;
+      background: var(--chip);
       font-weight: bold;
       white-space: nowrap;
     }
@@ -1566,13 +1580,13 @@
     .history-empty {
       margin-top: 24px;
       text-align: center;
-      color: #6b6f69;
+      color: var(--muted);
       line-height: 1.5;
     }
 
     .history-trip {
       margin-top: 12px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       overflow: hidden;
@@ -1586,7 +1600,7 @@
       border: 0;
       background: none;
       text-align: left;
-      color: #1d2a1f;
+      color: var(--ink);
       font-size: 15px;
     }
 
@@ -1597,7 +1611,7 @@
 
     .history-date {
       font-size: 13px;
-      color: #6b6f69;
+      color: var(--muted);
       margin-top: 2px;
     }
 
@@ -1639,7 +1653,7 @@
     .nines-section {
       font-size: 12px;
       font-weight: bold;
-      color: #5b6459;
+      color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.8px;
       margin: 20px 4px 6px;
@@ -1649,13 +1663,13 @@
 
     .nines-note {
       font-size: 13px;
-      color: #5b6459;
+      color: var(--muted);
       line-height: 1.4;
       margin: 8px 4px 0;
     }
 
     .nines-group {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
       overflow: hidden;
@@ -1671,20 +1685,20 @@
 
     .nines-player-row + .nines-player-row,
     .nines-score-row + .nines-score-row,
-    .nines-stand-row + .nines-stand-row { border-top: 1px solid #edf0eb; }
+    .nines-stand-row + .nines-stand-row { border-top: 1px solid var(--line); }
 
     .nines-player-row input {
       flex: 1;
       min-width: 0;
       min-height: 44px;
       font-size: 17px;
-      border: 1.5px solid #d9ddd6;
+      border: 1.5px solid var(--line-strong);
       border-radius: 10px;
       padding: 0 10px;
     }
 
     .nines-player-row input.nines-strokes { flex: none; width: 56px; text-align: center; }
-    .nines-strokes-label { font-size: 13px; color: #5b6459; }
+    .nines-strokes-label { font-size: 13px; color: var(--muted); }
 
     .nines-game-row {
       display: flex;
@@ -1696,17 +1710,17 @@
       border: 0;
       background: none;
       text-align: left;
-      color: #1d2a1f;
+      color: var(--ink);
       font: inherit;
     }
 
-    .nines-game-row + .nines-game-row { border-top: 1px solid #edf0eb; }
+    .nines-game-row + .nines-game-row { border-top: 1px solid var(--line); }
     .nines-game-row > span:first-child { flex: 1; min-width: 0; }
     .nines-game-row > .icon-badge + span { flex: 1; min-width: 0; }
     .nines-game-row > span.icon-badge { flex: none; }
     .nines-game-row b { display: block; font-size: 17px; }
-    .nines-game-row span span { font-size: 13px; color: #5b6459; }
-    .nines-chevron { font-size: 22px; color: #9aa59c; }
+    .nines-game-row span span { font-size: 13px; color: var(--muted); }
+    .nines-chevron { font-size: 22px; color: var(--faint); }
 
     .game-kind {
       display: block;
@@ -1735,8 +1749,8 @@
       margin-top: 10px;
       padding: 10px 14px;
       border-radius: 12px;
-      background: #e2efe6;
-      color: #1d5c3a;
+      background: var(--accent-light);
+      color: var(--accent-ink);
       font-size: 15px;
       display: grid;
       grid-template-columns: 1fr auto;
@@ -1744,7 +1758,7 @@
     }
 
     .nines-hole-result b:only-child { grid-column: 1 / -1; text-align: center; }
-    .nines-hole-result span { font-size: 13px; color: #5b6459; }
+    .nines-hole-result span { font-size: 13px; color: var(--muted); }
 
     .nines-bet-row {
       display: flex;
@@ -1754,7 +1768,7 @@
       min-height: 56px;
     }
 
-    .nines-bet-row + .nines-bet-row { border-top: 1px solid #edf0eb; }
+    .nines-bet-row + .nines-bet-row { border-top: 1px solid var(--line); }
 
     .nines-press {
       flex: none;
@@ -1768,7 +1782,7 @@
       font-weight: bold;
     }
 
-    .nines-press.undo-press { min-width: 40px; background: #e3e6e1; color: #5b6459; }
+    .nines-press.undo-press { min-width: 40px; background: var(--chip); color: var(--muted); }
     .nines-card td.faint { color: #c3cbc4; }
     .nines-seg button:disabled { opacity: 0.35; }
 
@@ -1783,8 +1797,8 @@
       margin-top: 10px;
       border: 0;
       border-radius: 12px;
-      background: #e3e6e1;
-      color: #1d2a1f;
+      background: var(--chip);
+      color: var(--ink);
       font-size: 15px;
       font-weight: bold;
     }
@@ -1794,10 +1808,10 @@
     .nines-card { table-layout: fixed; }
     .nines-card th:first-child { width: 70px; }
     .nines-card th:last-child { width: 34px; }
-    .open-card:disabled { background: #e3e6e1; color: #5b6459; opacity: 1; }
+    .open-card:disabled { background: var(--chip); color: var(--muted); opacity: 1; }
     .card-picker { margin-bottom: 12px; }
     .card-picker .nines-section { margin-top: 12px; }
-    .card-picker .nines-switch + .nines-switch { border-top: 1px solid #edf0eb; }
+    .card-picker .nines-switch + .nines-switch { border-top: 1px solid var(--line); }
 
     .card-dot {
       display: inline-block;
@@ -1812,8 +1826,8 @@
     .card-dot.dot-b { background: var(--team-b); }
     .nines-bet-row .score-tag { flex: none; font-size: 17px; min-width: 48px; padding: 5px 9px; }
     .card-matches .score-row { padding: 10px 14px; margin-bottom: 0; }
-    .card-matches .score-row + .score-row { border-top: 1px solid #edf0eb; }
-    .nines-card th small.par { color: #9aa59c; }
+    .card-matches .score-row + .score-row { border-top: 1px solid var(--line); }
+    .nines-card th small.par { color: var(--faint); }
     .nines-game-row.card-add-game { color: var(--accent); font-weight: bold; font-size: 17px; }
     .nines-game-row.card-add-game:disabled { opacity: 0.4; }
 
@@ -1824,7 +1838,7 @@
       z-index: 20;
       margin: 0 -4px;
       padding: 0 4px 8px;
-      background: linear-gradient(to bottom, rgba(244, 246, 243, 0), #f4f6f3 14px);
+      background: linear-gradient(to bottom, transparent, var(--page) 14px);
     }
 
     /* Anything that removes something: a quiet red link, never a big button */
@@ -1835,7 +1849,7 @@
       margin-top: 18px;
       border: 0;
       background: none;
-      color: #b3261e;
+      color: var(--danger-ink);
       font-size: 15px;
       font-weight: bold;
     }
@@ -1852,11 +1866,11 @@
       height: 22px;
       border: 1.5px solid transparent;
     }
-    .mark.birdie, .mark.eagle { border-color: #b3261e; border-radius: 50%; color: #b3261e; font-weight: 700; }
+    .mark.birdie, .mark.eagle { border-color: #b3261e; border-radius: 50%; color: var(--danger-ink); font-weight: 700; }
     .mark.eagle { outline: 1.5px solid #b3261e; outline-offset: 1.5px; }
     .mark.bogey, .mark.double { border-color: #5b6459; border-radius: 2px; }
     .mark.double { outline: 1.5px solid #5b6459; outline-offset: 1.5px; }
-    .mark-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 4px 0; font-size: 13px; color: #5b6459; }
+    .mark-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 4px 0; font-size: 13px; color: var(--muted); }
     .mark-key > span { display: inline-flex; align-items: center; gap: 6px; }
     .mark-key .mark { min-width: 14px; height: 14px; }
 
@@ -1867,18 +1881,18 @@
       gap: 12px;
       padding: 12px 14px;
       font-size: 15px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
-    .nines-switch b { font-size: 17px; color: #1d2a1f; }
+    .nines-switch b { font-size: 17px; color: var(--ink); }
     .nines-switch input { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
 
     /* The course card reuses the trip's Scorecard boxes, recoloured for a white card */
     .nines .stroke-index { margin-top: 0; padding: 4px 14px 14px; }
     .nines .stroke-index summary { font-weight: bold; padding: 10px 0; }
-    .nines .si-cell input, .nines .paste-row { background: #eef1ec; color: #1d2a1f; }
-    .nines .course-row select { background: #eef1ec; }
-    .nines .course-row button { background: #e3e6e1; color: #1d2a1f; }
+    .nines .si-cell input, .nines .paste-row { background: var(--field); color: var(--ink); }
+    .nines .course-row select { background: var(--field); }
+    .nines .course-row button { background: var(--chip); color: var(--ink); }
 
     .nines-big, .nines-plain {
       display: flex;
@@ -1897,9 +1911,9 @@
     }
 
     .nines-plain {
-      background: white;
-      color: #5b6459;
-      border: 1.5px solid #d9ddd6;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1.5px solid var(--line-strong);
       font-size: 15px;
     }
 
@@ -1921,8 +1935,8 @@
       padding: 0 12px;
       border: 0;
       border-radius: 10px;
-      background: #e3e6e1;
-      color: #1d2a1f;
+      background: var(--chip);
+      color: var(--ink);
       font-size: 15px;
       font-weight: bold;
     }
@@ -1962,10 +1976,10 @@
       margin-top: 10px;
       font-size: 15px;
       font-weight: bold;
-      color: #5b6459;
+      color: var(--muted);
     }
 
-    .nines-seg { display: flex; background: #e3e6e1; border-radius: 10px; padding: 3px; }
+    .nines-seg { display: flex; background: var(--chip); border-radius: 10px; padding: 3px; }
 
     .nines-seg button {
       min-width: 52px;
@@ -1975,7 +1989,7 @@
       background: none;
       font-size: 17px;
       font-weight: bold;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .nines-seg button.on { background: #c99a1e; color: white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
@@ -1984,7 +1998,7 @@
     .nines-group:has(.nines-score-row) { margin-top: 12px; }
     .nines-who { flex: 1; min-width: 0; }
     .nines-who b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .nines-who span { font-size: 13px; color: #5b6459; }
+    .nines-who span { font-size: 13px; color: var(--muted); }
 
     .nines-shot {
       display: inline-block;
@@ -1999,7 +2013,7 @@
     .nines-stepper {
       display: flex;
       align-items: center;
-      border: 1.5px solid #d9ddd6;
+      border: 1.5px solid var(--line-strong);
       border-radius: 12px;
       overflow: hidden;
     }
@@ -2009,7 +2023,7 @@
       height: 46px;
       border: 0;
       background: none;
-      color: #1d5c3a;
+      color: var(--accent-ink);
       font-size: 22px;
       font-weight: bold;
     }
@@ -2020,8 +2034,8 @@
       text-align: center;
       font-size: 22px;
       font-variant-numeric: tabular-nums;
-      border-left: 1.5px solid #d9ddd6;
-      border-right: 1.5px solid #d9ddd6;
+      border-left: 1.5px solid var(--line-strong);
+      border-right: 1.5px solid var(--line-strong);
     }
 
     .nines-points {
@@ -2053,7 +2067,7 @@
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: #eef1ec;
+      background: var(--field);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2064,9 +2078,9 @@
     .nines-rank.first { background: #c99a1e; color: white; }
     .nines-stand-name { flex: 1; font-size: 17px; font-weight: bold; }
     .nines-stand-row b { font-size: 20px; font-variant-numeric: tabular-nums; }
-    .nines-vs { min-width: 44px; text-align: right; font-size: 13px; font-weight: bold; color: #5b6459; }
-    .nines-vs.up { color: #1d5c3a; }
-    .nines-vs.down { color: #b3261e; }
+    .nines-vs { min-width: 44px; text-align: right; font-size: 13px; font-weight: bold; color: var(--muted); }
+    .nines-vs.up { color: var(--accent-ink); }
+    .nines-vs.down { color: var(--danger-ink); }
 
     .nines-card {
       width: 100%;
@@ -2076,10 +2090,10 @@
     }
 
     .nines-card th, .nines-card td { text-align: center; padding: 8px 0; }
-    .nines-card th { font-size: 11px; color: #5b6459; vertical-align: top; cursor: pointer; }
+    .nines-card th { font-size: 11px; color: var(--muted); vertical-align: top; cursor: pointer; }
     .nines-card th small { display: block; color: #c99a1e; font-size: 11px; }
-    .nines-card th.here { color: #1d5c3a; text-decoration: underline; }
-    .nines-card tr + tr td { border-top: 1px solid #edf0eb; }
+    .nines-card th.here { color: var(--accent-ink); text-decoration: underline; }
+    .nines-card tr + tr td { border-top: 1px solid var(--line); }
     .nines-card td.nines-card-name {
       text-align: left;
       padding-left: 12px;
@@ -2089,8 +2103,8 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .nines-card td.top { color: #1d5c3a; font-weight: 800; }
-    .nines-card td.total { font-weight: 800; background: #f4f6f3; }
+    .nines-card td.top { color: var(--accent-ink); font-weight: 800; }
+    .nines-card td.total { font-weight: 800; background: var(--page); }
 
     /* Who won each hole: the winners' scores are shaded in their colour, so streaks stand out.
        Team colours on cup cards; side 1 / side 2 (blue / orange) in Nassau; gold for a skin. */
@@ -2106,9 +2120,9 @@
     .nines-card .side-1 { color: #1f4e9c; }
     .nines-card .side-2 { color: #c0631a; }
     /* Rows under the scores: where each match or bet stands after every hole */
-    .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: #5b6459; }
+    .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: var(--muted); }
     .nines-card tr.status-row td.nines-card-name { padding-left: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .nines-card tr:not(.status-row) + tr.status-row td { border-top: 2px solid #dfe4dd; }
+    .nines-card tr:not(.status-row) + tr.status-row td { border-top: 2px solid var(--line-strong); }
     .nines-card tr.status-row .pairing { text-transform: none; letter-spacing: 0; }
     .nines-card tr.status-row .pairing span { display: block; overflow: hidden; text-overflow: ellipsis; }
     .nines-card tr.status-row td.lead-a { background: var(--team-a); color: white; }
@@ -2119,7 +2133,7 @@
 
     /* ---------- Side games ---------- */
     .side-games {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       padding: 12px;
       margin-bottom: 12px;
@@ -2133,7 +2147,7 @@
 
     .contest {
       padding: 8px 0;
-      border-top: 1px solid #eef1ec;
+      border-top: 1px solid var(--line);
     }
 
     .contest:first-of-type { border-top: 0; }
@@ -2203,7 +2217,7 @@
       border-radius: 14px;
       background: none;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .my-match-note {
@@ -2228,7 +2242,7 @@
     .contest-row input:focus {
       outline: none;
       border-color: var(--accent);
-      background: white;
+      background: var(--surface);
     }
 
     .contest-row button {
@@ -2239,7 +2253,7 @@
       border-radius: 10px;
       border: 0;
       background: var(--field);
-      color: #6b6f69;
+      color: var(--muted);
     }
 
     .add-contests {
@@ -2265,7 +2279,7 @@
     .skins-count {
       margin-top: 6px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .skins-count b.team-a { color: var(--team-a); }
@@ -2285,7 +2299,7 @@
       text-align: center;
       font-size: 12px;
       background: var(--field);
-      color: #6b6f69;
+      color: var(--muted);
     }
 
     .skins-holes span.team-a { background: var(--team-a); color: white; font-weight: bold; }
@@ -2301,8 +2315,8 @@
       justify-content: space-between;
       gap: 8px;
       padding: 12px 14px;
-      border-top: 1px solid #edf0eb;
-      background: white;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
       font-size: 15px;
     }
 
@@ -2337,7 +2351,7 @@
       margin-top: 16px;
       padding: 18px 16px 10px;
       border-radius: 16px;
-      background: white;
+      background: var(--surface);
       border-top: 6px solid #d4a72c;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
       text-align: center;
@@ -2377,7 +2391,7 @@
       align-items: center;
       gap: 12px;
       padding: 10px 0;
-      border-top: 1px solid #e6e8e4;
+      border-top: 1px solid var(--line);
       text-align: left;
     }
 
@@ -2393,10 +2407,10 @@
       vertical-align: middle;
     }
     .icon-badge .icon { width: 20px; height: 20px; margin: 0; }
-    .icon-badge.green { background: #e2efe6; color: #1d5c3a; }
+    .icon-badge.green { background: var(--accent-light); color: var(--accent-ink); }
     .icon-badge.blue { background: #e3ebf8; color: #1f4e9c; }
     .icon-badge.gold { background: #f7efd6; color: #7a5c0c; }
-    .icon-badge.red { background: #f8e4e2; color: #b3261e; }
+    .icon-badge.red { background: #f8e4e2; color: var(--danger-ink); }
     .icon-badge.team-a { background: var(--team-a-light); color: var(--team-a); }
     .icon-badge.team-b { background: var(--team-b-light); color: var(--team-b); }
 
@@ -2404,16 +2418,16 @@
     .feed { margin-bottom: 20px; }
     .feed-title {
       display: flex; align-items: center; gap: 8px; margin: 0 4px 8px;
-      font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6459;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
     }
     .feed-dot { width: 8px; height: 8px; border-radius: 50%; background: #2e9d57; box-shadow: 0 0 0 4px #d6efdf; }
-    .feed-list { background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); overflow: hidden; }
+    .feed-list { background: var(--surface); border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); overflow: hidden; }
     .feed-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; }
-    .feed-item + .feed-item { border-top: 1px solid #edf0eb; }
+    .feed-item + .feed-item { border-top: 1px solid var(--line); }
     .feed-item .icon-badge { flex: none; }
     .feed-words { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; }
     .feed-item.big .feed-words > div:first-child { font-size: 17px; font-weight: 700; }
-    .feed-meta { font-size: 12px; color: #5b6459; margin-top: 2px; }
+    .feed-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .team-text-a { color: var(--team-a); }
     .team-text-b { color: var(--team-b); }
     .feed-new {
@@ -2421,23 +2435,23 @@
       font-size: 11px; font-weight: 800; color: white; background: #1d5c3a;
     }
     .feed-more {
-      display: block; width: 100%; padding: 14px; border: 0; border-top: 1px solid #edf0eb;
-      background: none; font: inherit; font-size: 15px; font-weight: 700; color: #1d5c3a;
+      display: block; width: 100%; padding: 14px; border: 0; border-top: 1px solid var(--line);
+      background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--accent-ink);
     }
     .side-line > span:first-child { display: flex; align-items: center; gap: 10px; }
-    .award-what { font-size: 13px; color: #6b6f69; }
+    .award-what { font-size: 13px; color: var(--muted); }
     .award-who { font-size: 17px; font-weight: bold; }
-    .award-detail { font-size: 15px; color: #4a5548; }
+    .award-detail { font-size: 15px; color: var(--ink-2); }
 
     /* Player records: the small grey key under the heading, and the record on the right */
     .records-key {
       margin: -2px 4px 6px;
       font-size: 13px;
-      color: #6b6f69;
+      color: var(--muted);
     }
 
-    .side-line .record { color: #4a5548; white-space: nowrap; }
-    .side-line .record b { color: #1d2a1f; }
+    .side-line .record { color: var(--ink-2); white-space: nowrap; }
+    .side-line .record b { color: var(--ink); }
     .side-line b.team-a { color: var(--team-a); }
     .side-line b.team-b { color: var(--team-b); }
 
@@ -2449,7 +2463,7 @@
       font-size: 13px;
       border: 0;
       background: none;
-      color: #b3261e;
+      color: var(--danger-ink);
       text-decoration: underline;
     }
 
@@ -2461,8 +2475,8 @@
       font-size: 15px;
       border-radius: 10px;
       border: 2px solid #b3261e;
-      background: white;
-      color: #b3261e;
+      background: var(--surface);
+      color: var(--danger-ink);
     }
     /* Filled boxes show a green outline only while you're typing in them */
     .target-row input:focus,
@@ -2470,7 +2484,7 @@
     .roster-row input:focus {
       outline: none;
       border-color: var(--accent);
-      background: white;
+      background: var(--surface);
     }
 
     /* ---------- Sheets and toasts (in-app pop-ups) ---------- */
@@ -2488,7 +2502,7 @@
     .sheet {
       width: 100%;
       max-width: 520px;
-      background: white;
+      background: var(--surface);
       border-radius: 24px 24px 0 0;
       padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
       text-align: center;
@@ -2505,11 +2519,11 @@
       display: flex; align-items: center; justify-content: center;
       background: var(--accent-light); color: var(--accent);
     }
-    .sheet-icon.danger { background: #f8e4e2; color: #b3261e; }
+    .sheet-icon.danger { background: #f8e4e2; color: var(--danger-ink); }
     .sheet-icon .icon { width: 26px; height: 26px; margin: 0; }
 
     .sheet h3 { margin: 0 0 8px; font-size: 22px; }
-    .sheet p { margin: 0 0 16px; color: #5b6459; font-size: 15px; line-height: 1.45; white-space: pre-line; }
+    .sheet p { margin: 0 0 16px; color: var(--muted); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 
     .sheet-input {
       display: block; width: 100%; box-sizing: border-box;
@@ -2519,7 +2533,7 @@
       background: var(--field); color: inherit;
     }
     textarea.sheet-input { min-height: 120px; font-size: 13px; }
-    .sheet-input:focus { outline: none; border-color: var(--accent); background: white; }
+    .sheet-input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     .sheet button {
       display: block; width: 100%;
@@ -2531,7 +2545,7 @@
     .sheet .sheet-yes { background: var(--accent); color: white; }
     .sheet .sheet-yes.danger { background: #b3261e; }
     .sheet .sheet-yes + .sheet-yes { margin-top: 10px; }
-    .sheet .sheet-no { background: none; color: #5b6459; margin-top: 6px; min-height: 48px; }
+    .sheet .sheet-no { background: none; color: var(--muted); margin-top: 6px; min-height: 48px; }
 
     @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
     @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -2560,6 +2574,46 @@
     }
     #toast.show { transform: translate(-50%, 0); }
     #toast .icon { color: #6fd39a; margin: 0; flex: none; }
+
+    /* ---------- Dark mode ----------
+       Follows the phone's setting. Mostly it just gives the named colours at the top
+       new values; a few pale fills that would glare on a dark page get dark tints. */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --page: #0f1512;
+        --surface: #18211c;
+        --ink: #e8ede9;
+        --ink-2: #c9d1cb;
+        --muted: #9aa79f;
+        --faint: #6f7c74;
+        --line: #26312b;
+        --line-strong: #3a4740;
+        --chip: #2a352f;
+        --field: #232e28;
+        --accent: #2f7d52;
+        --accent-light: #1f3a2a;
+        --accent-ink: #7fcf9c;
+        --danger-ink: #f08a80;
+        --track: #2a352f;
+        --halved: #222b26;
+      }
+      .sheet-icon.danger { background: #43211f; }
+      #tabs { background: rgba(24, 33, 28, 0.94); border-top-color: #26312b; }
+      .icon-badge.green { background: #1f3a2a; color: #7fcf9c; }
+      .icon-badge.blue { background: #1e2d48; color: #9db8ee; }
+      .icon-badge.gold { background: #3a311a; color: #e3c46a; }
+      .icon-badge.red { background: #43211f; color: #f08a80; }
+      .nines-card td.won-1 { background: #1e2d48; }
+      .nines-card td.won-2 { background: #45291a; }
+      .nines-card td.won-skin { background: #3a311a; }
+      .nines-card .side-1 { color: #9db8ee; }
+      .nines-card .side-2 { color: #f0a56c; }
+      .nines-card td.stripe-1 { box-shadow: inset 4px 0 #6f93d6; }
+      .nines-card td.stripe-2 { box-shadow: inset 4px 0 #e08a4c; }
+      .nines-card tr.status-row td.skin-won { color: #e3c46a; }
+      input, select, textarea { color: inherit; }
+    }
   </style>
 </head>
 
@@ -3237,10 +3291,30 @@
     function applyColours(element, keyA, keyB) {
       const a = findColour(keyA, "navy");
       const b = findColour(keyB, "red");
-      element.style.setProperty("--team-a", a.main);
-      element.style.setProperty("--team-a-light", a.light);
-      element.style.setProperty("--team-b", b.main);
-      element.style.setProperty("--team-b-light", b.light);
+      // In dark mode the team colours are lifted (so they read on a dark page)
+      // and the pale backgrounds become dark tints instead
+      const dark = darkMode();
+      element.style.setProperty("--team-a", dark ? mixColours(a.main, "#ffffff", 0.3) : a.main);
+      element.style.setProperty("--team-a-light", dark ? mixColours(a.main, "#18211c", 0.72) : a.light);
+      element.style.setProperty("--team-b", dark ? mixColours(b.main, "#ffffff", 0.3) : b.main);
+      element.style.setProperty("--team-b-light", dark ? mixColours(b.main, "#18211c", 0.72) : b.light);
+    }
+
+    // Is the phone set to dark mode?
+    function darkMode() {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    }
+
+    // Blend two "#rrggbb" colours: share 0 = all the first, 1 = all the second
+    // (like mixing paint; each of red, green and blue is averaged)
+    function mixColours(first, second, share) {
+      let out = "#";
+      for (let i = 1; i < 7; i += 2) {
+        const x = parseInt(first.slice(i, i + 2), 16);
+        const y = parseInt(second.slice(i, i + 2), 16);
+        out += Math.round(x + (y - x) * share).toString(16).padStart(2, "0");
+      }
+      return out;
     }
 
     // The row of colour dots under a team's name
@@ -8938,6 +9012,11 @@
     if (firstVisit) welcome.hidden = false;
 
     loadTrip();
+    // The phone switched between light and dark (e.g. at sunset): redraw in the new colours
+    if (window.matchMedia) {
+      const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+      if (scheme.addEventListener) scheme.addEventListener("change", function () { drawTrip(); });
+    }
     // Open in the edit view on a brand-new trip (nothing saved yet), otherwise in the scoring view
     const savedView = localStorage.getItem(VIEW_KEY);
     if (localStorage.getItem(NINES_OPEN_KEY) === "yes" && savedView !== "edit") screen = "nines";

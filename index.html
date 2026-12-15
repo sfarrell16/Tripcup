@@ -214,11 +214,17 @@
     #cup-status.winner { cursor: pointer; }
 
     /* Share button under the status line: scoring view only */
+    /* Share and Edit: one row of two equal buttons under the score */
+    #top-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
     #share-score {
-      display: block;
-      margin: 10px auto 0;
+      flex: 1;
       min-height: 44px;
-      padding: 0 20px;
+      padding: 0 8px;
       font-size: 15px;
       font-weight: bold;
       border-radius: 999px;
@@ -255,25 +261,33 @@
     /* The button stays stuck to the top of the screen while editing,
        so "Done" is always one tap away */
     #edit-toggle {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 8px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 999px;
+      border: 2px solid var(--accent-light);
+      background: white;
+      color: var(--accent);
+    }
+
+    /* Edit view: "Done" is one big button that stays at the top while you scroll */
+    body.editing #top-buttons {
       position: sticky;
       top: 8px;
       z-index: 10;
-      display: block;
-      width: 100%;
-      min-height: 48px;
       margin-top: 16px;
-      font-size: 16px;
-      font-weight: bold;
-      border-radius: 14px;
-      border: 2px solid var(--accent);
-      background: white;
-      color: var(--accent);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
 
     body.editing #edit-toggle {
+      min-height: 48px;
+      font-size: 16px;
+      border-radius: 14px;
+      border-color: var(--accent);
       background: var(--accent);
       color: white;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
 
     /* Scoring view: hide everything that's only needed for setup */
@@ -1068,7 +1082,7 @@
       margin-bottom: 6px;
     }
 
-    /* Little pill showing a button's name, e.g. [✏️ Edit trip setup] */
+    /* Little pill showing a button's name, e.g. [✏️ Edit setup] */
     #help .btn-name {
       display: inline-block;
       padding: 0 6px;
@@ -1447,11 +1461,12 @@
     <img id="celebration-gif" alt="Celebration">
     <button id="celebration-close">Back to the scores</button>
   </div>
-  <button id="share-score">📤 Share the score</button>
+  <!-- Two small buttons side by side. In the edit view only the big "Done" button shows. -->
+  <div id="top-buttons">
+    <button id="share-score">📤 Share the score</button>
+    <button id="edit-toggle"></button>
+  </div>
   <div id="sync-status"></div>
-
-  <!-- The captain sets this before the trip, since matches get added day by day -->
-  <button id="edit-toggle"></button>
 
   <!-- Scoring view only: switch between the match cards and the leaderboard -->
   <div id="tabs">
@@ -1477,7 +1492,7 @@
     <section>
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
-        <li>Tap <span class="btn-name">✏️ Edit trip setup</span>.</li>
+        <li>Tap <span class="btn-name">✏️ Edit setup</span>.</li>
         <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
@@ -1519,7 +1534,7 @@
     <section>
       <h3>4. When the trip is over</h3>
       <ol>
-        <li>Tap <span class="btn-name">✏️ Edit trip setup</span>, scroll to the bottom and tap <span class="btn-name">🏁 Finish trip &amp; save to history</span>.</li>
+        <li>Tap <span class="btn-name">✏️ Edit setup</span>, scroll to the bottom and tap <span class="btn-name">🏁 Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. It's saved on the <b>History</b> tab.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
@@ -1543,8 +1558,8 @@
         <li><b>Captain PIN:</b> in <b>📡 Live sharing</b> (before or after you start sharing), tap <b>🔒 Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
         <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaderboard</b> once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
-        <li><b>💾 Backup &amp; restore</b> (bottom of Edit trip setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
-        <li><span class="btn-name">Start over</span> (bottom of Edit trip setup) clears the current trip. Your History is kept.</li>
+        <li><b>💾 Backup &amp; restore</b> (bottom of ✏️ Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
+        <li><span class="btn-name">Start over</span> (bottom of ✏️ Edit setup) clears the current trip. Your History is kept.</li>
       </ul>
     </section>
   </div>
@@ -2101,7 +2116,7 @@
       document.body.classList.toggle("editing", editing);
       document.body.classList.toggle("playing", !editing);
       document.getElementById("edit-toggle").textContent =
-        editing ? "✓ Done — back to scoring" : (setupLocked() ? "🔒 Edit trip setup (captain)" : "✏️ Edit trip setup");
+        editing ? "✓ Done — back to scoring" : (setupLocked() ? "🔒 Edit setup" : "✏️ Edit setup");
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
       tripNameInput.readOnly = !editing;
@@ -3062,7 +3077,7 @@
       if (history.length === 0) {
         const empty = document.createElement("p");
         empty.className = "history-empty";
-        empty.textContent = "No past trips yet. When a trip is over, tap ✏️ Edit trip setup, " +
+        empty.textContent = "No past trips yet. When a trip is over, tap ✏️ Edit setup, " +
           "then 🏁 Finish trip & save to history at the bottom.";
         roundsBox.appendChild(empty);
         return;

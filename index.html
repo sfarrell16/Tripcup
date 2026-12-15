@@ -2069,6 +2069,31 @@
     .nines-card td.top { color: #1d5c3a; font-weight: 800; }
     .nines-card td.total { font-weight: 800; background: #f4f6f3; }
 
+    /* Who won each hole: the winners' scores are shaded in their colour, so streaks stand out.
+       Team colours on cup cards; side 1 / side 2 (blue / orange) in Nassau; gold for a skin. */
+    .nines-card td.won-a { background: var(--team-a-light); }
+    .nines-card td.won-b { background: var(--team-b-light); }
+    .nines-card td.won-1 { background: #dfe8f7; }
+    .nines-card td.won-2 { background: #fbe6d3; }
+    .nines-card td.won-skin { background: #f6ebc8; font-weight: 800; }
+    .nines-card td.stripe-a { box-shadow: inset 4px 0 var(--team-a); }
+    .nines-card td.stripe-b { box-shadow: inset 4px 0 var(--team-b); }
+    .nines-card td.stripe-1 { box-shadow: inset 4px 0 #1f4e9c; }
+    .nines-card td.stripe-2 { box-shadow: inset 4px 0 #c0631a; }
+    .nines-card .side-1 { color: #1f4e9c; }
+    .nines-card .side-2 { color: #c0631a; }
+    /* Rows under the scores: where each match or bet stands after every hole */
+    .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: #5b6459; }
+    .nines-card tr.status-row td.nines-card-name { padding-left: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .nines-card tr:not(.status-row) + tr.status-row td { border-top: 2px solid #dfe4dd; }
+    .nines-card tr.status-row .pairing { text-transform: none; letter-spacing: 0; }
+    .nines-card tr.status-row .pairing span { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .nines-card tr.status-row td.lead-a { background: var(--team-a); color: white; }
+    .nines-card tr.status-row td.lead-b { background: var(--team-b); color: white; }
+    .nines-card tr.status-row td.lead-1 { background: #1f4e9c; color: white; }
+    .nines-card tr.status-row td.lead-2 { background: #c0631a; color: white; }
+    .nines-card tr.status-row td.skin-won { color: #8a6a0e; line-height: 1.2; }
+
     /* ---------- Side games ---------- */
     .side-games {
       background: white;
@@ -4138,6 +4163,37 @@
       return key;
     }
 
+    // A row under a scorecard showing where a match (or bet) stands after each hole:
+    // "2" shaded in the leader's colour, or "AS" when all square.
+    // results: one entry per hole, 1 = first side won it, -1 = second side, 0 = halved, null = not played.
+    // from: the hole the bet starts on. The row shows holes first to first + 8.
+    // label: text, or an element (e.g. two coloured names). colours: [class for side 1, class for side 2].
+    function addStatusRow(table, label, results, from, first, colours) {
+      const tr = document.createElement("tr");
+      tr.className = "status-row";
+      const name = document.createElement("td");
+      name.className = "nines-card-name";
+      if (typeof label === "string") name.textContent = label;
+      else name.appendChild(label);
+      tr.appendChild(name);
+      let up = 0;
+      for (let h = from; h < first + 9; h++) {
+        const result = results[h];
+        if (result === null || result === undefined) {
+          if (h >= first) tr.appendChild(document.createElement("td"));
+          continue;
+        }
+        up += result;
+        if (h < first) continue;   // a hole from the front nine, counted in an 18-hole bet
+        const td = document.createElement("td");
+        td.textContent = up === 0 ? "AS" : Math.abs(up);
+        if (up !== 0) td.className = up > 0 ? colours[0] : colours[1];
+        tr.appendChild(td);
+      }
+      tr.appendChild(document.createElement("td"));   // under the Out / In column
+      table.appendChild(tr);
+    }
+
     function makeCardTable(round, card, rows, first, title, totalLabel) {
       const wrap = document.createElement("div");
       wrap.appendChild(sectionTitle(title + " · scores"));
@@ -4160,9 +4216,10 @@
       for (const row of rows) {
         const tr = document.createElement("tr");
         const name = document.createElement("td");
-        name.className = "nines-card-name";
+        name.className = "nines-card-name stripe-" + row.side;
         name.textContent = row.name;
         tr.appendChild(name);
+        const holes = round.matches[row.m].holes;
         let sum = 0;
         for (let h = first; h < first + 9; h++) {
           const td = document.createElement("td");
@@ -4171,6 +4228,8 @@
             markScore(td, scores[row.key], round.pars[h]);
             sum += scores[row.key];
           }
+          // Shade the score if this player's side won the hole in their match
+          if (holes[h] === row.side.toUpperCase()) td.classList.add("won-" + row.side);
           tr.appendChild(td);
         }
         const total = document.createElement("td");
@@ -4178,6 +4237,12 @@
         total.textContent = sum || "";
         tr.appendChild(total);
         table.appendChild(tr);
+      }
+      // One row per match: where it stands after each hole, in the leading team's colour
+      const toNumber = { A: 1, B: -1, H: 0 };
+      for (const m of cardMatches(round, card)) {
+        const results = round.matches[m].holes.split("").map(function (letter) { return toNumber[letter]; });
+        addStatusRow(table, "Match " + (m + 1), results, 0, first, ["lead-a", "lead-b"]);
       }
       group.appendChild(table);
       wrap.appendChild(group);
@@ -6650,7 +6715,7 @@
       box.appendChild(makeNinesStandings());
       box.appendChild(makeNinesCard(0, "Front 9", "Out"));
       box.appendChild(makeNinesCard(9, "Back 9", "In"));
-      if (nines.type === "nassau" && parsReady(nines)) box.appendChild(makeMarkKey());
+      if (nines.type !== "nines" && parsReady(nines)) box.appendChild(makeMarkKey());
       box.appendChild(makeNinesAllGames());
       return box;
     }
@@ -6848,7 +6913,7 @@
     function makeNinesCard(first, title, totalLabel) {
       const type = nines.type;
       const wrap = document.createElement("div");
-      wrap.appendChild(sectionTitle(title + " · " + (type === "nines" ? "points" : type === "skins" ? "skins" : "scores")));
+      wrap.appendChild(sectionTitle(title + " · " + (type === "nines" ? "points" : "scores")));
       const group = document.createElement("div");
       group.className = "nines-group";
       const table = document.createElement("table");
@@ -6868,10 +6933,16 @@
       }
       headRow.insertAdjacentHTML("beforeend", "<th>" + totalLabel + "</th>");
       table.appendChild(headRow);
+      // Nassau with 2 or 4 players is one match: side 1 (blue) against side 2 (orange).
+      // With 3 it's everyone against everyone, so there are no sides to shade.
+      const matches = type === "nassau" ? nassauMatches() : [];
+      const oneMatch = matches.length === 1 ? matches[0] : null;
+      const sideOf = function (i) { return oneMatch ? (oneMatch[0].includes(i) ? 1 : 2) : 0; };
       for (let i = 0; i < playerCount(); i++) {
         const tr = document.createElement("tr");
         const name = document.createElement("td");
         name.className = "nines-card-name";
+        if (sideOf(i)) name.classList.add("stripe-" + sideOf(i));
         name.textContent = ninesName(i);
         tr.appendChild(name);
         let sum = 0;
@@ -6885,18 +6956,17 @@
               if (points[i] === Math.max.apply(null, points) && points[i] !== Math.min.apply(null, points)) td.className = "top";
             }
           } else if (type === "skins") {
+            // Everyone's score, with the skin winner's shaded gold; the total is skins won
             const hole = skins.holes[h];
+            if (hole) markScore(td, nines.scores[h][i], nines.pars[h]);
             if (hole && hole.winner === i) {
-              td.textContent = hole.value;
-              td.className = "top";
+              td.classList.add("won-skin");
               sum += hole.value;
-            } else if (hole) {
-              td.textContent = "·";
-              td.classList.add("faint");
             }
           } else if (nines.scores[h]) {
             markScore(td, nines.scores[h][i], nines.pars[h]);
             sum += nines.scores[h][i];
+            if (oneMatch && nassauHole(oneMatch, h) === (sideOf(i) === 1 ? 1 : -1)) td.classList.add("won-" + sideOf(i));
           }
           tr.appendChild(td);
         }
@@ -6906,9 +6976,50 @@
         tr.appendChild(total);
         table.appendChild(tr);
       }
+      if (type === "skins") addSkinsRow(table, skins, first);
+      if (type === "nassau") {
+        // Where each bet stands after every hole: this nine's bet, plus the 18-hole bet on the back
+        matches.forEach(function (match) {
+          const results = [];
+          for (let h = 0; h < HOLES_PER_MATCH; h++) results.push(nassauHole(match, h));
+          // With 3 players each row is one pairing: its two names, in their colours
+          let label = first === 0 ? "Front 9" : "Back 9";
+          if (!oneMatch) {
+            label = document.createElement("span");
+            label.innerHTML = "<span class=\"side-1\"></span><span class=\"side-2\"></span>";
+            label.className = "pairing";
+            label.children[0].textContent = sideName(match[0]);   // one name above the other
+            label.children[1].textContent = sideName(match[1]);
+          }
+          addStatusRow(table, label, results, first, first, ["lead-1", "lead-2"]);
+          if (oneMatch && first === 9) addStatusRow(table, "18 holes", results, 0, first, ["lead-1", "lead-2"]);
+        });
+      }
       group.appendChild(table);
       wrap.appendChild(group);
       return wrap;
+    }
+
+    // Skins: a row under the scores saying who took each skin (×2 when skins carried over to it),
+    // or "–" when the hole was tied
+    function addSkinsRow(table, skins, first) {
+      const tr = document.createElement("tr");
+      tr.className = "status-row";
+      tr.innerHTML = "<td class=\"nines-card-name\">Skin</td>";
+      for (let h = first; h < first + 9; h++) {
+        const td = document.createElement("td");
+        const hole = skins.holes[h];
+        if (hole && hole.winner >= 0) {
+          td.className = "skin-won";
+          td.textContent = ninesName(hole.winner).slice(0, 3);
+          if (hole.value > 1) td.innerHTML += "<br>×" + hole.value;
+        } else if (hole) {
+          td.textContent = "–";
+        }
+        tr.appendChild(td);
+      }
+      tr.appendChild(document.createElement("td"));
+      table.appendChild(tr);
     }
 
     // One match card: players, status, hole buttons and undo.

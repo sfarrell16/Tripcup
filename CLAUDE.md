@@ -38,6 +38,12 @@ It's a side project and a possible small business later.
   (On iPhone the Home Screen app keeps its own separate saved data from Safari;
   move a trip across with Backup & restore in Edit trip setup.)
 - Mobile-first design. It must look and work great on a phone.
+- Look and feel: tabs fixed at the bottom, trip name in a slim top bar (`#app-bar`, with a LIVE pill).
+  No browser pop-ups: use the in-app sheet helpers `ask`, `tell`, `askText`, `choose`, `toast`
+  (they take callbacks, not return values). One main button per scoring screen (`.sticky-actions`);
+  destructive actions are red text links (`.danger-link`). Line icons via `icon()` / `iconBadge()`
+  (no emoji in the UI). Scorecards circle birdies and box bogeys (`markScore`). Text sizes come
+  from a fixed scale: 11, 12, 13, 15, 17, 20, 22, 28, 34, 48 (72 for the big total); numbers use tabular figures.
 - Hosted free on GitHub Pages (repo is public).
 - Data saved in the browser (localStorage). Live sharing uses a free Firebase
   Realtime Database (project `tripcup-f81dd`), talked to directly with fetch + EventSource

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <!-- This line makes the page fit a phone screen instead of a shrunken desktop page -->
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TripCup</title>
 
   <!-- Home Screen app: the icon, name and colours used when someone taps "Add to Home Screen".
@@ -40,12 +40,14 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #f4f6f3;
       color: #1d2a1f;
+      /* Same-width digits everywhere, so columns of scores line up and "10" doesn't jump to "11" */
+      font-variant-numeric: tabular-nums;
     }
 
     h1 {
       text-align: center;
       margin: 8px 0 24px;
-      font-size: 32px;
+      font-size: 34px;
     }
 
     /* The trip name is a text box made to look like the heading */
@@ -67,6 +69,80 @@
 
     /* Scoring view: a blank name shows "TripCup" in normal heading colour */
     body.playing #trip-name::placeholder { color: inherit; opacity: 1; }
+
+    /* ---------- Top bar (scoring view): trip name, Live label, Share and Edit ---------- */
+    #app-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+
+    /* Edit view: the bar's parts lay out as before (big name box, then a sticky Done button) */
+    body.editing #app-bar { display: contents; }
+
+    body.playing h1 {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      text-align: left;
+      font-size: 22px;
+      line-height: 1.15;
+    }
+
+    /* A small "TRIPCUP" over the trip's name (left off when the name is blank: it says TripCup) */
+    body.playing h1::before {
+      content: "TripCup";
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #5b6459;
+    }
+    body.playing h1:has(#trip-name:placeholder-shown)::before { display: none; }
+
+    body.playing #trip-name {
+      text-align: left;
+      padding: 0;
+      border: 0;
+      text-overflow: ellipsis;
+    }
+
+    /* Share and Edit become two round icon buttons */
+    body.playing #top-buttons { margin: 0; flex: none; }
+    body.playing #share-score,
+    body.playing #edit-toggle {
+      flex: none;
+      width: 42px;
+      height: 42px;
+      min-height: 42px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      font-size: 0;            /* the words stay for screen readers, only the icon shows */
+      background: white;
+      color: #1d2a1f;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    body.playing #top-buttons .icon { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
+
+    /* The short Live label */
+    #live-pill {
+      flex: none;
+      display: flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+    #live-pill[hidden], body.editing #live-pill { display: none; }
+    #live-pill.offline, #live-pill.error { background: #eceee9; color: #5b6459; }
+    #live-pill .status-dot { margin-right: 6px; }
 
     /* ---------- The two team cards, side by side ---------- */
     .teams {
@@ -122,7 +198,7 @@
     /* The line under the team cards: "3½ points needed to win the cup" */
     #cup-status {
       text-align: center;
-      font-size: 16px;
+      font-size: 17px;
       margin-top: 12px;
       color: #4a5548;
     }
@@ -161,7 +237,7 @@
 
     #welcome h2 {
       margin: 22px 0 4px;
-      font-size: 40px;
+      font-size: 34px;
       letter-spacing: -1px;
     }
 
@@ -221,7 +297,7 @@
 
     #celebration h2 {
       margin: 0;
-      font-size: 30px;
+      font-size: 28px;
       line-height: 1.2;
     }
 
@@ -237,7 +313,7 @@
     #celebration button {
       min-height: 48px;
       padding: 0 28px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 999px;
       border: 0;
@@ -270,7 +346,7 @@
     #cup-status.winner { cursor: pointer; }
 
     /* Share button under the status line: scoring view only */
-    /* Share and Edit: one row of two equal buttons under the score */
+    /* Share and Edit: in the top bar (see "Top bar" above for the scoring view) */
     #top-buttons {
       display: flex;
       gap: 8px;
@@ -298,7 +374,7 @@
       justify-content: center;
       gap: 8px;
       margin-top: 8px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
@@ -306,7 +382,7 @@
       width: 96px;
       min-height: 40px;
       box-sizing: border-box;
-      font-size: 16px;
+      font-size: 17px;
       text-align: center;
       border-radius: 10px;
       border: 2px solid transparent;
@@ -338,7 +414,7 @@
 
     body.editing #edit-toggle {
       min-height: 48px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 14px;
       border-color: var(--accent);
       background: var(--accent);
@@ -429,7 +505,7 @@
 
     body.playing .points {
       margin-top: 2px;
-      font-size: 46px;
+      font-size: 48px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -437,7 +513,7 @@
       display: block;
       height: 18px;            /* keeps its room when empty, so nothing jumps */
       margin-top: 4px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
     }
 
@@ -454,7 +530,7 @@
 
     .to-win b {
       display: block;
-      font-size: 24px;
+      font-size: 22px;
       letter-spacing: 0;
       color: #1d2a1f;
     }
@@ -523,33 +599,38 @@
     body.playing #cup-status:not(.winner) { display: none; }
 
     /* ---------- Matches / Leaderboard tabs ---------- */
+    /* The tabs sit at the bottom of the screen, where your thumb is, like most iPhone apps */
     #tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
       display: flex;
-      gap: 6px;
-      margin-top: 12px;
-      padding: 4px;
-      border-radius: 14px;
-      background: #e3e6e1;
+      /* on a wide screen the five tabs stay together in the middle */
+      padding: 6px max(6px, calc((100% - 520px) / 2)) calc(6px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.94);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid #e1e4de;
     }
+
+    /* Room at the bottom of the page so the tabs never cover the last thing on it */
+    body.playing { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
     #tabs button {
-      flex: 1 1 auto;          /* each tab is as wide as its label, sharing out any spare room */
+      flex: 1 1 0;
       min-width: 0;
-      min-height: 52px;
-      padding: 4px 2px;
-      font-size: 13px;
+      min-height: 50px;
+      padding: 2px;
+      font-size: 11px;
       font-weight: bold;
       border: 0;
-      border-radius: 10px;
       background: none;
-      color: #4a5548;
+      color: #7c8579;
     }
 
-    #tabs button.active {
-      background: white;
-      color: #1d2a1f;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-    }
+    #tabs button.active { color: var(--accent); }
 
     body.editing #tabs { display: none; }
 
@@ -622,7 +703,7 @@
     .board-row .cell-status {
       justify-content: center;
       min-width: 84px;
-      font-size: 14px;
+      font-size: 15px;
       text-align: center;
       color: #4a5548;
       background: #f4f6f3;
@@ -637,7 +718,7 @@
     }
 
     .round-format {
-      font-size: 14px;
+      font-size: 15px;
       opacity: 0.8;
       margin-top: 2px;
     }
@@ -655,7 +736,7 @@
     .round-summary button {
       min-height: 40px;
       padding: 0 12px;
-      font-size: 14px;
+      font-size: 15px;
       border-radius: 10px;
       border: 0;
       background: white;
@@ -701,7 +782,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       padding: 0 8px;
     }
@@ -711,7 +792,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 14px;
+      font-size: 15px;
     }
 
     .stepper button {
@@ -751,7 +832,7 @@
       width: 100%;
       min-height: 52px;
       margin-top: 16px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 14px;
       border: 0;
@@ -793,7 +874,7 @@
     .result-buttons button {
       flex: 1;
       min-height: 52px;          /* big enough to tap with a thumb */
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 10px;
       border: 0;
@@ -816,7 +897,7 @@
       margin: 8px auto 0;
       min-height: 40px;
       padding: 0 20px;
-      font-size: 14px;
+      font-size: 15px;
       border-radius: 10px;
       border: 0;
       background: var(--field);
@@ -828,7 +909,7 @@
     /* The match status line: "Eagles 2 UP thru 5" */
     .match-status {
       text-align: center;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       margin-bottom: 10px;
       color: #4a5548;
@@ -917,7 +998,7 @@
     .score-names { flex: 1; min-width: 0; }
 
     .who {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       line-height: 1.5;
       overflow: hidden;
@@ -1010,7 +1091,7 @@
     .players select {
       width: 100%;
       min-height: 44px;
-      font-size: 16px;         /* 16px stops iPhones zooming in when you tap it */
+      font-size: 17px;         /* 16px stops iPhones zooming in when you tap it */
       border-radius: 10px;
       border: 2px solid;
       background: white;
@@ -1037,7 +1118,7 @@
       flex: none;
       min-height: 44px;
       box-sizing: border-box;
-      font-size: 16px;
+      font-size: 17px;
       text-align: center;
       border-radius: 10px;
       border: 2px solid transparent;
@@ -1050,7 +1131,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
@@ -1079,7 +1160,7 @@
     }
 
     .stroke-index summary {
-      font-size: 14px;
+      font-size: 15px;
       cursor: pointer;
       padding: 6px 0;
     }
@@ -1101,7 +1182,7 @@
       width: 100%;
       box-sizing: border-box;
       min-height: 40px;
-      font-size: 16px;
+      font-size: 17px;
       text-align: center;
       border-radius: 8px;
       border: 0;
@@ -1118,7 +1199,7 @@
       width: 100%;
       box-sizing: border-box;
       margin-top: 6px;
-      font-size: 16px;   /* 16px stops iPhone zooming in when you tap it */
+      font-size: 17px;   /* 16px stops iPhone zooming in when you tap it */
       border-radius: 10px;
       border: 0;
       padding: 8px 10px;
@@ -1154,7 +1235,7 @@
       flex: none;
       min-height: 44px;
       padding: 0 12px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
       border-radius: 10px;
       border: 0;
@@ -1182,6 +1263,7 @@
     }
 
     #sync-status:empty { display: none; }
+    body.playing #sync-status.live { display: none; }   /* all well: the LIVE label in the top bar says it */
 
     .status-dot {
       display: inline-block;
@@ -1214,7 +1296,9 @@
     /* Tabs: the icon sits above the word */
     #tabs button .icon {
       display: block;
-      margin: 0 auto 2px;
+      width: 24px;
+      height: 24px;
+      margin: 0 auto 3px;
     }
 
     .me-row .icon, .course-row button .icon:only-child { margin-right: 0; }
@@ -1229,7 +1313,7 @@
 
     #live summary {
       padding: 14px 12px;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -1272,7 +1356,7 @@
 
     #backup summary {
       padding: 14px 12px;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -1283,13 +1367,13 @@
 
     .backup-body p {
       margin: 0 0 10px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
     .backup-body h3 {
       margin: 16px 0 8px;
-      font-size: 16px;
+      font-size: 17px;
     }
 
     .backup-buttons {
@@ -1324,7 +1408,7 @@
       margin-bottom: 8px;
       box-sizing: border-box;
       padding: 8px;
-      font-size: 14px;
+      font-size: 15px;
       font-family: monospace;
       border-radius: 10px;
       border: 2px solid transparent;
@@ -1336,7 +1420,7 @@
     /* The tappable "Players" heading that opens and closes the rosters */
     #roster summary {
       padding: 14px 12px;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -1347,7 +1431,7 @@
 
     .roster-team h3 {
       margin: 12px 0 8px;
-      font-size: 16px;
+      font-size: 17px;
     }
 
     .roster-team-a h3 { color: var(--team-a); }
@@ -1372,7 +1456,7 @@
       min-height: 44px;
       box-sizing: border-box;
       padding: 6px 10px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -1406,7 +1490,7 @@
       width: 100%;
       min-height: 52px;
       margin-top: 24px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 14px;
       border: 0;
@@ -1484,7 +1568,7 @@
     }
 
     .history-name {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
     }
 
@@ -1510,6 +1594,9 @@
 
     /* One Games tab result on a past trip: name and status, then the scores */
     .history-game {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       background: var(--field);
       border-radius: 12px;
       padding: 10px 14px;
@@ -1567,7 +1654,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border: 1.5px solid #d9ddd6;
       border-radius: 10px;
       padding: 0 10px;
@@ -1592,9 +1679,11 @@
 
     .nines-game-row + .nines-game-row { border-top: 1px solid #edf0eb; }
     .nines-game-row > span:first-child { flex: 1; min-width: 0; }
-    .nines-game-row b { display: block; font-size: 16px; }
+    .nines-game-row > .icon-badge + span { flex: 1; min-width: 0; }
+    .nines-game-row > span.icon-badge { flex: none; }
+    .nines-game-row b { display: block; font-size: 17px; }
     .nines-game-row span span { font-size: 13px; color: #5b6459; }
-    .nines-chevron { font-size: 24px; color: #9aa59c; }
+    .nines-chevron { font-size: 22px; color: #9aa59c; }
 
     .game-kind {
       display: block;
@@ -1698,26 +1787,55 @@
 
     .card-dot.dot-a { background: var(--team-a); }
     .card-dot.dot-b { background: var(--team-b); }
-    .nines-bet-row .score-tag { flex: none; font-size: 16px; min-width: 48px; padding: 5px 9px; }
+    .nines-bet-row .score-tag { flex: none; font-size: 17px; min-width: 48px; padding: 5px 9px; }
     .card-matches .score-row { padding: 10px 14px; margin-bottom: 0; }
     .card-matches .score-row + .score-row { border-top: 1px solid #edf0eb; }
     .nines-card th small.par { color: #9aa59c; }
-    .card-add-games { display: flex; gap: 8px; margin-top: 10px; }
-    .card-add-games button {
-      flex: 1;
-      min-height: 46px;
-      border: 1.5px dashed #c9cfc6;
-      border-radius: 12px;
-      background: white;
-      color: #1d5c3a;
+    .nines-game-row.card-add-game { color: var(--accent); font-weight: bold; font-size: 17px; }
+    .nines-game-row.card-add-game:disabled { opacity: 0.4; }
+
+    /* The screen's main button stays in reach at the bottom (just above the tabs) while you scroll */
+    .sticky-actions {
+      position: sticky;
+      bottom: calc(70px + env(safe-area-inset-bottom));
+      z-index: 20;
+      margin: 0 -4px;
+      padding: 0 4px 8px;
+      background: linear-gradient(to bottom, rgba(244, 246, 243, 0), #f4f6f3 14px);
+    }
+
+    /* Anything that removes something: a quiet red link, never a big button */
+    .danger-link {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 18px;
+      border: 0;
+      background: none;
+      color: #b3261e;
       font-size: 15px;
       font-weight: bold;
     }
-    .card-add-games button:disabled { opacity: 0.4; }
     .linked-tick { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
-    .linked-name { flex: 1; font-size: 16px; font-weight: bold; }
+    .linked-name { flex: 1; font-size: 17px; font-weight: bold; }
     .linked-score { min-width: 44px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
-    .nines-card td.under-par { color: #1d5c3a; font-weight: 800; text-decoration: underline; }
+    /* Scorecard marks: circle = birdie, two circles = eagle, square = bogey, two squares = double */
+    .mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-width: 22px;
+      height: 22px;
+      border: 1.5px solid transparent;
+    }
+    .mark.birdie, .mark.eagle { border-color: #b3261e; border-radius: 50%; color: #b3261e; font-weight: 700; }
+    .mark.eagle { outline: 1.5px solid #b3261e; outline-offset: 1.5px; }
+    .mark.bogey, .mark.double { border-color: #5b6459; border-radius: 2px; }
+    .mark.double { outline: 1.5px solid #5b6459; outline-offset: 1.5px; }
+    .mark-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 4px 0; font-size: 13px; color: #5b6459; }
+    .mark-key > span { display: inline-flex; align-items: center; gap: 6px; }
+    .mark-key .mark { min-width: 14px; height: 14px; }
 
     .nines-switch {
       display: flex;
@@ -1725,11 +1843,11 @@
       justify-content: space-between;
       gap: 12px;
       padding: 12px 14px;
-      font-size: 14px;
+      font-size: 15px;
       color: #5b6459;
     }
 
-    .nines-switch b { font-size: 16px; color: #1d2a1f; }
+    .nines-switch b { font-size: 17px; color: #1d2a1f; }
     .nines-switch input { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
 
     /* The course card reuses the trip's Scorecard boxes, recoloured for a white card */
@@ -1782,7 +1900,7 @@
       border-radius: 10px;
       background: #e3e6e1;
       color: #1d2a1f;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
     }
 
@@ -1819,7 +1937,7 @@
       align-items: center;
       justify-content: space-between;
       margin-top: 10px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
       color: #5b6459;
     }
@@ -1832,7 +1950,7 @@
       border: 0;
       border-radius: 8px;
       background: none;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       color: #5b6459;
     }
@@ -1842,8 +1960,8 @@
     .nines-score-row { margin-top: 0; }
     .nines-group:has(.nines-score-row) { margin-top: 12px; }
     .nines-who { flex: 1; min-width: 0; }
-    .nines-who b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .nines-who span { font-size: 12.5px; color: #5b6459; }
+    .nines-who b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nines-who span { font-size: 13px; color: #5b6459; }
 
     .nines-shot {
       display: inline-block;
@@ -1869,7 +1987,7 @@
       border: 0;
       background: none;
       color: #1d5c3a;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: bold;
     }
 
@@ -1899,7 +2017,7 @@
       color: white;
     }
 
-    .nines-points small { font-size: 9.5px; margin-top: 2px; opacity: 0.85; }
+    .nines-points small { font-size: 11px; margin-top: 2px; opacity: 0.85; }
     .nines-points.best { background: #1d5c3a; }
     .nines-points.worst { background: #d5ddd7; color: #24352a; }
 
@@ -1916,12 +2034,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 800;
     }
 
     .nines-rank.first { background: #c99a1e; color: white; }
-    .nines-stand-name { flex: 1; font-size: 16px; font-weight: bold; }
+    .nines-stand-name { flex: 1; font-size: 17px; font-weight: bold; }
     .nines-stand-row b { font-size: 20px; font-variant-numeric: tabular-nums; }
     .nines-vs { min-width: 44px; text-align: right; font-size: 13px; font-weight: bold; color: #5b6459; }
     .nines-vs.up { color: #1d5c3a; }
@@ -1930,13 +2048,13 @@
     .nines-card {
       width: 100%;
       border-collapse: collapse;
-      font-size: 14px;
+      font-size: 15px;
       font-variant-numeric: tabular-nums;
     }
 
     .nines-card th, .nines-card td { text-align: center; padding: 8px 0; }
     .nines-card th { font-size: 11px; color: #5b6459; vertical-align: top; cursor: pointer; }
-    .nines-card th small { display: block; color: #c99a1e; font-size: 10px; }
+    .nines-card th small { display: block; color: #c99a1e; font-size: 11px; }
     .nines-card th.here { color: #1d5c3a; text-decoration: underline; }
     .nines-card tr + tr td { border-top: 1px solid #edf0eb; }
     .nines-card td.nines-card-name {
@@ -1988,7 +2106,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -2015,7 +2133,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -2049,7 +2167,7 @@
       min-width: 0;
       min-height: 44px;
       box-sizing: border-box;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -2087,7 +2205,7 @@
       flex: 1 1 auto;
       min-height: 44px;
       padding: 0 10px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
       border-radius: 10px;
       border: 0;
@@ -2098,7 +2216,7 @@
     /* Skins: one picker for the hole being played, and a running count */
     .skins-count {
       margin-top: 6px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
@@ -2192,13 +2310,13 @@
     }
 
     .awards-result {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       margin-top: 10px;
     }
 
     .awards-score {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: bold;
       margin: 2px 0 12px;
     }
@@ -2215,10 +2333,26 @@
       text-align: left;
     }
 
-    .award-icon { font-size: 26px; }
+    /* Icons in small tinted squares (awards, side games, games on the History page) */
+    .icon-badge {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      vertical-align: middle;
+    }
+    .icon-badge .icon { width: 20px; height: 20px; margin: 0; }
+    .icon-badge.green { background: #e2efe6; color: #1d5c3a; }
+    .icon-badge.blue { background: #e3ebf8; color: #1f4e9c; }
+    .icon-badge.gold { background: #f7efd6; color: #7a5c0c; }
+    .icon-badge.red { background: #f8e4e2; color: #b3261e; }
+    .side-line > span:first-child { display: flex; align-items: center; gap: 10px; }
     .award-what { font-size: 13px; color: #6b6f69; }
     .award-who { font-size: 17px; font-weight: bold; }
-    .award-detail { font-size: 14px; color: #4a5548; }
+    .award-detail { font-size: 15px; color: #4a5548; }
 
     /* Player records: the small grey key under the heading, and the record on the right */
     .records-key {
@@ -2249,7 +2383,7 @@
       margin: 24px auto 8px;
       min-height: 44px;
       padding: 0 20px;
-      font-size: 14px;
+      font-size: 15px;
       border-radius: 10px;
       border: 2px solid #b3261e;
       background: white;
@@ -2263,11 +2397,109 @@
       border-color: var(--accent);
       background: white;
     }
+
+    /* ---------- Sheets and toasts (in-app pop-ups) ---------- */
+    .sheet-back {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(20, 28, 22, 0.42);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: sheet-fade 0.18s ease-out;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: white;
+      border-radius: 24px 24px 0 0;
+      padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+      text-align: center;
+      animation: sheet-up 0.22s ease-out;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .sheet-grab { width: 40px; height: 5px; border-radius: 3px; background: #d5d9d2; margin: 0 auto 16px; }
+
+    .sheet-icon {
+      width: 56px; height: 56px; border-radius: 50%;
+      margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--accent-light); color: var(--accent);
+    }
+    .sheet-icon.danger { background: #f8e4e2; color: #b3261e; }
+    .sheet-icon .icon { width: 26px; height: 26px; margin: 0; }
+
+    .sheet h3 { margin: 0 0 8px; font-size: 22px; }
+    .sheet p { margin: 0 0 16px; color: #5b6459; font-size: 15px; line-height: 1.45; white-space: pre-line; }
+
+    .sheet-input {
+      display: block; width: 100%; box-sizing: border-box;
+      font: inherit; font-size: 17px;
+      padding: 14px; margin: 0 0 16px;
+      border: 2px solid transparent; border-radius: 12px;
+      background: var(--field); color: inherit;
+    }
+    textarea.sheet-input { min-height: 120px; font-size: 13px; }
+    .sheet-input:focus { outline: none; border-color: var(--accent); background: white; }
+
+    .sheet button {
+      display: block; width: 100%;
+      min-height: 52px; margin: 0;
+      border: none; border-radius: 14px;
+      font: inherit; font-size: 17px; font-weight: 700;
+      cursor: pointer;
+    }
+    .sheet .sheet-yes { background: var(--accent); color: white; }
+    .sheet .sheet-yes.danger { background: #b3261e; }
+    .sheet .sheet-yes + .sheet-yes { margin-top: 10px; }
+    .sheet .sheet-no { background: none; color: #5b6459; margin-top: 6px; min-height: 48px; }
+
+    @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+    @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      top: calc(12px + env(safe-area-inset-top));
+      z-index: 210;
+      transform: translate(-50%, -150%);
+      width: max-content;
+      max-width: calc(100% - 32px);
+      box-sizing: border-box;
+      background: #1d2a1f;
+      color: white;
+      border-radius: 18px;
+      padding: 11px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      transition: transform 0.25s ease;
+      pointer-events: none;
+    }
+    #toast.show { transform: translate(-50%, 0); }
+    #toast .icon { color: #6fd39a; margin: 0; flex: none; }
   </style>
 </head>
 
 <body>
-  <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"></h1>
+  <!-- The top bar. Scoring view: the trip name on the left; the Live label, Share and Edit on the right.
+       Edit view: the name is a big box to type in, and Edit becomes a "Done" button. -->
+  <header id="app-bar">
+    <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"></h1>
+    <div id="live-pill" hidden></div>
+    <!-- In the edit view only the big "Done" button shows -->
+    <div id="top-buttons">
+      <button id="share-score" data-icon="share" aria-label="Share the score">Share the score</button>
+      <button id="edit-toggle"></button>
+    </div>
+  </header>
 
   <!-- The scoreboard. In the scoring view it's one white card: each team's points,
        the target in the middle, and a bar racing toward the winning line. -->
@@ -2314,11 +2546,6 @@
     <button id="welcome-join" data-icon="link">Join with a code</button>
     <div class="welcome-fine">Free · no accounts · no app store</div>
   </div>
-  <!-- Two small buttons side by side. In the edit view only the big "Done" button shows. -->
-  <div id="top-buttons">
-    <button id="share-score" data-icon="share">Share the score</button>
-    <button id="edit-toggle"></button>
-  </div>
   <div id="sync-status"></div>
 
   <!-- Scoring view only: switch between the match cards and the leaderboard -->
@@ -2346,7 +2573,7 @@
     <section>
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
-        <li>Tap <span class="btn-name">Edit setup</span>.</li>
+        <li>Tap the pencil (<span class="btn-name">Edit setup</span>) at the top right.</li>
         <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
@@ -2366,7 +2593,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
-        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">+ Skins</span>, <span class="btn-name">+ Nassau</span> or <span class="btn-name">+ Nines</span> starts a side game with the card's players and scores, so nothing is typed twice.</li>
+        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">Add a side game</span> starts Skins, Nassau or Nines with the card's players and scores, so nothing is typed twice.</li>
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the <b>Leaders</b> tab.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
@@ -2381,7 +2608,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
-        <li>Tap <span class="btn-name">Share the score</span> under the team scores to send the latest score and every match's status to your group chat.</li>
+        <li>Tap the share button at the top right (next to the pencil) to send the latest score and every match's status to your group chat.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
     </section>
@@ -2404,7 +2631,7 @@
     <section>
       <h3>4. When the trip is over</h3>
       <ol>
-        <li>Tap <span class="btn-name">Edit setup</span>, scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
+        <li>Tap the pencil at the top right (<span class="btn-name">Edit setup</span>), scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. It's saved on the <b>History</b> tab, with every match, side game and Games tab result.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
@@ -2427,7 +2654,7 @@
         <li><b>Live scores:</b> the captain taps <b>Edit setup</b>, then <b>Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
         <li><b>Captain PIN:</b> in <b>Live sharing</b> (before or after you start sharing), tap <b>Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
-        <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
+        <li><b>Trip awards</b> sit at the top of the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip. Your History is kept.</li>
       </ul>
@@ -2571,7 +2798,8 @@
     function showTripName() {
       const name = tripNameInput.value.trim();
       document.title = name || "TripCup";
-      tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "24px" : "";
+      if (editing) tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "22px" : "";
+      else tripNameInput.style.fontSize = name.length > 22 ? "17px" : name.length > 15 ? "20px" : "";
     }
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
@@ -2947,17 +3175,161 @@
       bookmark: "M6 3h12v18l-6-4-6 4z",
       plus: "M12 5v14M5 12h14",
       nine: "M12 3l9 9-9 9-9-9zM12 9.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM13.6 10.8v1.2a2 2 0 0 1-2 2.2h-.8",
-      link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+      link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+      info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5M12 8v.01",
+      medal: "M7 2l3.5 6.5M17 2l-3.5 6.5M12 8a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM12 12l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z",
+      coins: "M9 4c3.3 0 6 1.3 6 3s-2.7 3-6 3-6-1.3-6-3 2.7-3 6-3zM3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7M9 14v3c0 1.7 2.7 3 6 3s6-1.3 6-3v-4c0-1.6-2.4-2.9-5.5-3",
+      target: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11.5v1",
+      swords: "M4 4l10 10M4 4h4M4 4v4M20 4L10 14M20 4h-4M20 4v4M7 17l-3 3M17 17l3 3M8 14l2 2M16 14l-2 2",
+      flame: "M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z",
+      star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
     };
 
     function icon(name) {
       return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>';
     }
 
+    // An icon in a small tinted square, at the start of a list row. tone: green, blue, gold or red.
+    function iconBadge(name, tone) {
+      const badge = document.createElement("span");
+      badge.className = "icon-badge " + (tone || "green");
+      badge.innerHTML = icon(name);
+      return badge;
+    }
+
+    // Which icon (and colour) each kind of game or prize uses, everywhere in the app
+    const GAME_ICONS = {
+      nines: ["nine", "green"], skins: ["coins", "gold"], nassau: ["swords", "red"],
+      contest: ["target", "green"], mvp: ["medal", "gold"], biggest: ["flame", "red"], star: ["star", "blue"]
+    };
+
     // Put an icon in front of anything in the page marked data-icon="..."
     document.querySelectorAll("[data-icon]").forEach(function (el) {
       el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon));
     });
+
+    // ---------- Sheets and toasts ----------
+    // In-app versions of the browser's pop-ups (alert, confirm, prompt), in TripCup's own look.
+    // A sheet slides up from the bottom. It doesn't stop the code like confirm() did, so the
+    // "what happens next" goes in a function that runs when the button is tapped.
+    //   ask({ title, text, yes, danger }, onYes)   two buttons: yes and Cancel
+    //   tell(title, text)                          one OK button: for problems and instructions
+    //   askText({ title, text, value, yes, numbers }, onDone)   a box to type in
+    //   toast("Saved")                             a little message that fades away by itself
+    let sheetBox = null;
+
+    function closeSheet() {
+      if (sheetBox) sheetBox.remove();
+      sheetBox = null;
+    }
+
+    function openSheet(options) {
+      closeSheet();
+      const back = document.createElement("div");
+      back.className = "sheet-back";
+      const sheet = document.createElement("div");
+      sheet.className = "sheet";
+      sheet.setAttribute("role", "dialog");
+      sheet.setAttribute("aria-modal", "true");
+      sheet.insertAdjacentHTML("beforeend", '<div class="sheet-grab"></div>');
+      if (options.icon) {
+        const ring = document.createElement("div");
+        ring.className = "sheet-icon" + (options.danger ? " danger" : "");
+        ring.innerHTML = icon(options.icon);
+        sheet.appendChild(ring);
+      }
+      const title = document.createElement("h3");
+      title.textContent = options.title;
+      sheet.appendChild(title);
+      if (options.text) {
+        const text = document.createElement("p");
+        text.textContent = options.text;
+        sheet.appendChild(text);
+      }
+      let input = null;
+      if (options.input) {
+        input = document.createElement(options.input.long ? "textarea" : "input");
+        input.className = "sheet-input";
+        input.value = options.input.value || "";
+        if (options.input.placeholder) input.placeholder = options.input.placeholder;
+        if (options.input.numbers) input.inputMode = "numeric";
+        if (options.input.readOnly) input.readOnly = true;
+        input.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" && !options.input.long) yes.click();
+        });
+        sheet.appendChild(input);
+      }
+      // A choice of several buttons (e.g. Front 9 / Back 9), each running its own function
+      for (const choice of options.choices || []) {
+        const button = document.createElement("button");
+        button.className = "sheet-yes";
+        button.textContent = choice.label;
+        button.addEventListener("click", function () { closeSheet(); choice.run(); });
+        sheet.appendChild(button);
+      }
+      const yes = document.createElement("button");
+      if (options.choices) yes.hidden = true;
+      yes.className = "sheet-yes" + (options.danger ? " danger" : "");
+      yes.textContent = options.yes || "OK";
+      yes.addEventListener("click", function () {
+        const value = input ? input.value : null;
+        closeSheet();
+        if (options.onYes) options.onYes(value);
+      });
+      sheet.appendChild(yes);
+      if (options.no !== false) {
+        const no = document.createElement("button");
+        no.className = "sheet-no";
+        no.textContent = options.no || "Cancel";
+        no.addEventListener("click", closeSheet);
+        sheet.appendChild(no);
+      }
+      // Tapping the dimmed page behind closes it too (the same as Cancel)
+      back.addEventListener("click", function (event) { if (event.target === back) closeSheet(); });
+      back.appendChild(sheet);
+      document.body.appendChild(back);
+      sheetBox = back;
+      if (input) {
+        input.focus();
+        if (options.input.readOnly) input.select();
+      }
+    }
+
+    function ask(options, onYes) {
+      openSheet({ title: options.title, text: options.text, yes: options.yes || "OK", danger: options.danger,
+        icon: options.icon || (options.danger ? "trash" : ""), onYes: onYes });
+    }
+
+    // choose({ title, text, choices: [{ label, run }] })   one button per choice, plus Cancel
+    function choose(options) {
+      openSheet({ title: options.title, text: options.text, choices: options.choices, icon: options.icon });
+    }
+
+    function tell(title, text) {
+      openSheet({ title: title, text: text, yes: "OK", no: false, icon: "info" });
+    }
+
+    function askText(options, onDone) {
+      openSheet({ title: options.title, text: options.text, yes: options.yes || "OK",
+        input: { value: options.value, placeholder: options.placeholder, numbers: options.numbers, readOnly: options.readOnly, long: options.long },
+        no: options.no, onYes: onDone });
+    }
+
+    let toastTimer = null;
+    function toast(message) {
+      let box = document.getElementById("toast");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "toast";
+        box.setAttribute("role", "status");
+        document.body.appendChild(box);
+      }
+      box.innerHTML = icon("check");
+      box.appendChild(document.createTextNode(message));
+      box.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { box.classList.remove("show"); }, 2600);
+    }
 
     // ---------- Edit view vs scoring view ----------
     // "editing" shows all the setup boxes. Otherwise the page is a tidy scoring view.
@@ -2983,24 +3355,26 @@
       return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
     }
 
-    async function setCaptainPin() {
-      const pin = prompt("Pick a captain PIN (4 to 8 numbers). Phones need it to change the trip setup. Scoring stays open to everyone.");
-      if (pin === null) return;
-      if (!/^[0-9]{4,8}$/.test(pin.trim())) { alert("Use 4 to 8 numbers, like 2580."); return; }
-      captainPin = await hashPin(pin.trim());
-      localStorage.setItem(CAPTAIN_KEY, captainPin);
-      saveTrip();
-      drawTrip();
-      drawLive();
-      alert("Setup is locked. Remember your PIN: you'll need it on any other phone or in the Home Screen app.");
+    function setCaptainPin() {
+      askText({ title: "Pick a captain PIN", text: "4 to 8 numbers. Phones need it to change the trip setup. Scoring stays open to everyone.",
+        numbers: true, yes: "Lock setup" }, async function (pin) {
+        if (!/^[0-9]{4,8}$/.test(pin.trim())) { tell("Use 4 to 8 numbers", "Like 2580."); return; }
+        captainPin = await hashPin(pin.trim());
+        localStorage.setItem(CAPTAIN_KEY, captainPin);
+        saveTrip();
+        drawTrip();
+        drawLive();
+        tell("Setup is locked", "Remember your PIN: you'll need it on any other phone or in the Home Screen app.");
+      });
     }
 
     function removeCaptainPin() {
-      if (!confirm("Remove the captain PIN? Anyone with the trip code will be able to change the setup again.")) return;
-      captainPin = "";
-      saveTrip();
-      drawTrip();
-      drawLive();
+      ask({ title: "Remove the captain PIN?", text: "Anyone with the trip code will be able to change the setup again.", yes: "Remove PIN", danger: true, icon: "lock" }, function () {
+        captainPin = "";
+        saveTrip();
+        drawTrip();
+        drawLive();
+      });
     }
 
     // Which screen the scoring view shows: "matches" (the cards) or "leaderboard"
@@ -3038,6 +3412,7 @@
       document.getElementById("edit-toggle").innerHTML = editing
         ? icon("check") + "Done — back to scoring"
         : icon(setupLocked() ? "lock" : "edit") + "Edit setup";
+      document.getElementById("edit-toggle").setAttribute("aria-label", editing ? "Done, back to scoring" : "Edit setup");
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
       tripNameInput.readOnly = !editing;
@@ -3445,14 +3820,14 @@
       start.className = "nines-big";
       start.textContent = "Start scorecard";
       start.addEventListener("click", function () {
-        if (picked.size === 0) { alert("Tick the matches your group is playing."); return; }
+        if (picked.size === 0) { tell("Tick the matches", "Tick the matches your group is playing."); return; }
         const list = Array.from(picked).sort(function (x, y) { return x - y; });
         const anyShots = list.some(function (i) {
           const shots = round.matches[i].shots;
           return shots.a.concat(shots.b).some(function (n) { return n > 0; });
         });
         if (anyShots && !strokeIndexReady(round)) {
-          alert("These matches have shots, so the round needs its stroke index first (Edit setup, then Scorecard).");
+          tell("Stroke index needed", "These matches have shots, so the round needs its stroke index first (Edit setup, then Scorecard).");
           return;
         }
         const id = newCardId();
@@ -3610,9 +3985,9 @@
       }
       box.appendChild(results);
 
-      // Save / clear / next
+      // Save / clear / next: the screen's main button, kept in reach at the bottom while you scroll
       const actions = document.createElement("div");
-      actions.className = "nines-actions";
+      actions.className = "nines-actions sticky-actions";
       if (saved) {
         const clear = document.createElement("button");
         clear.className = "nines-plain";
@@ -3651,17 +4026,19 @@
 
       box.appendChild(makeCardTable(round, card, rows, 0, "Front 9", "Out"));
       box.appendChild(makeCardTable(round, card, rows, 9, "Back 9", "In"));
+      if (parsReady(round)) box.appendChild(makeMarkKey());
 
       const stop = document.createElement("button");
-      stop.className = "nines-plain";
-      stop.innerHTML = icon("trash") + "Stop using this card";
+      stop.className = "danger-link";
+      stop.textContent = "Stop using this card";
       stop.addEventListener("click", function () {
-        if (!confirm("Stop using this group card? The matches keep the holes played so far and go back to the tap buttons. The card's scores are deleted" +
-          (sharedCode ? " for everyone." : "."))) return;
-        delete round.cards[cardHere.card];
-        cardHere = null;
-        drawTrip();
-        window.scrollTo(0, 0);
+        ask({ title: "Stop using this card?", text: "The matches keep the holes played so far and go back to the tap buttons. The card's scores are deleted" +
+          (sharedCode ? " for everyone." : "."), yes: "Stop using card", danger: true }, function () {
+          delete round.cards[cardHere.card];
+          cardHere = null;
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
       });
       box.appendChild(stop);
       return box;
@@ -3673,15 +4050,17 @@
       const cardId = cardHere.card;
       wrap.appendChild(sectionTitle("Side games on this card"));
       const ids = gamesOnCard(cardId);
-      if (ids.length) {
-        const group = document.createElement("div");
-        group.className = "nines-group";
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      wrap.appendChild(group);
+      {
         for (const id of ids) {
           const game = ninesGames[id];
           const row = document.createElement("button");
           row.className = "nines-game-row";
           row.innerHTML = '<span><span class="game-kind"></span><b></b><span></span></span><span class="nines-chevron">›</span>';
           row.querySelector(".game-kind").textContent = GAME_TYPES[game.type].name;
+          row.prepend(iconBadge(GAME_ICONS[game.type][0], GAME_ICONS[game.type][1]));
           row.querySelector("b").textContent = withGame(game, function () { return everyone().map(ninesName).join(" · "); });
           row.querySelector("b + span").textContent = ninesSummary(game);
           row.addEventListener("click", function () {
@@ -3692,23 +4071,26 @@
           });
           group.appendChild(row);
         }
-        wrap.appendChild(group);
       }
       if (pairSharesShots(round)) {
+        if (!ids.length) group.remove();
         wrap.appendChild(ninesNote("Side games need a score for each player, so they can't be linked to a " + round.format + " card. Start one on the Games tab instead."));
         return wrap;
       }
+      // One quiet row to add a game: it asks which kind
       const players = cardRows(round, card).length;
-      const add = document.createElement("div");
-      add.className = "card-add-games";
-      for (const type of ["skins", "nassau", "nines"]) {
-        const button = document.createElement("button");
-        button.textContent = "+ " + GAME_TYPES[type].name;
-        button.disabled = players < (type === "nines" ? 3 : 2);
-        button.addEventListener("click", function () { startLinkedGame(type, cardId, round, card); });
-        add.appendChild(button);
-      }
-      wrap.appendChild(add);
+      const add = document.createElement("button");
+      add.className = "nines-game-row card-add-game";
+      add.innerHTML = "<span>" + icon("plus") + "Add a side game</span>" + '<span class="nines-chevron">›</span>';
+      add.disabled = players < 2;
+      add.addEventListener("click", function () {
+        const kinds = ["skins", "nassau", "nines"].filter(function (type) { return players >= (type === "nines" ? 3 : 2); });
+        choose({ title: "Add a side game", text: "It uses this card's players and scores, so nothing is typed twice.",
+          choices: kinds.map(function (type) {
+            return { label: GAME_TYPES[type].name, run: function () { startLinkedGame(type, cardId, round, card); } };
+          }) });
+      });
+      group.appendChild(add);
       wrap.appendChild(ninesNote("A side game started here uses this card's players and scores, so nothing is typed twice. " +
         "Strokes are filled in from the roster handicaps (handicap minus the lowest); you can change them."));
       return wrap;
@@ -3728,6 +4110,34 @@
     }
 
     // Everyone's gross scores for one nine (tap a hole number to go to it)
+    // ----- Scorecard marks -----
+    // Golfers read a scorecard by shape: a circle is a birdie, two circles an eagle (or better),
+    // a square a bogey, two squares a double bogey (or worse). Par has no mark.
+    function markScore(td, gross, parText) {
+      const par = parseInt(parText, 10);
+      const number = document.createElement("span");
+      number.textContent = gross;
+      if (par) {
+        const diff = gross - par;
+        const kind = diff <= -2 ? "eagle" : diff === -1 ? "birdie" : diff === 1 ? "bogey" : diff >= 2 ? "double" : "";
+        if (kind) number.className = "mark " + kind;
+      }
+      td.appendChild(number);
+    }
+
+    // The key under a scorecard: what each shape means
+    function makeMarkKey() {
+      const key = document.createElement("div");
+      key.className = "mark-key";
+      for (const [kind, label] of [["eagle", "Eagle"], ["birdie", "Birdie"], ["bogey", "Bogey"], ["double", "Double+"]]) {
+        const item = document.createElement("span");
+        item.innerHTML = '<span class="mark ' + kind + '"></span>';
+        item.append(label);
+        key.appendChild(item);
+      }
+      return key;
+    }
+
     function makeCardTable(round, card, rows, first, title, totalLabel) {
       const wrap = document.createElement("div");
       wrap.appendChild(sectionTitle(title + " · scores"));
@@ -3758,10 +4168,8 @@
           const td = document.createElement("td");
           const scores = card.scores[h];
           if (scores && Number.isInteger(scores[row.key])) {
-            td.textContent = scores[row.key];
+            markScore(td, scores[row.key], round.pars[h]);
             sum += scores[row.key];
-            const par = parseInt(round.pars[h], 10);
-            if (par && scores[row.key] < par) td.className = "under-par";   // birdie or better
           }
           tr.appendChild(td);
         }
@@ -3961,9 +4369,12 @@
           remove.textContent = "×";
           remove.setAttribute("aria-label", "Remove " + contestLabel(contest));
           remove.addEventListener("click", function () {
-            if (contest.winner && !confirm("Remove " + contestLabel(contest) + "? It has a winner.")) return;
-            round.contests = round.contests.filter(function (c) { return c !== contest; });
-            drawTrip();
+            const removeIt = function () {
+              round.contests = round.contests.filter(function (c) { return c !== contest; });
+              drawTrip();
+            };
+            if (contest.winner) ask({ title: "Remove " + contestLabel(contest) + "?", text: "It has a winner.", yes: "Remove", danger: true }, removeIt);
+            else removeIt();
           });
           row.appendChild(remove);
           block.appendChild(row);
@@ -4097,9 +4508,12 @@
         remove.textContent = "×";
         remove.setAttribute("aria-label", "Remove skins");
         remove.addEventListener("click", function () {
-          if (holesPlayed && !confirm("Turn off skins for this round? The " + holesPlayed + " holes entered will be lost.")) return;
-          round.skins = null;
-          drawTrip();
+          const turnOff = function () {
+            round.skins = null;
+            drawTrip();
+          };
+          if (holesPlayed) ask({ title: "Turn off skins?", text: "The " + holesPlayed + " holes entered for this round will be lost.", yes: "Turn off skins", danger: true }, turnOff);
+          else turnOff();
         });
         row.appendChild(remove);
       }
@@ -4388,11 +4802,9 @@
         card.appendChild(el);
         return el;
       }
-      function award(icon, what, who, detail) {
+      function award(kind, what, who, detail) {
         const row = add("div", "award");
-        const pic = document.createElement("div");
-        pic.className = "award-icon";
-        pic.textContent = icon;
+        const pic = iconBadge(GAME_ICONS[kind][0], GAME_ICONS[kind][1]);
         const words = document.createElement("div");
         for (const [className, text] of [["award-what", what], ["award-who", who], ["award-detail", detail]]) {
           const line = document.createElement("div");
@@ -4406,7 +4818,7 @@
 
       // The headline: who won (or who leads), and the score
       const score = cupScore();
-      add("div", "awards-title", "🏆 Trip awards");
+      add("div", "awards-title", "Trip awards").insertAdjacentHTML("afterbegin", icon("trophy"));
       add("div", "awards-trip", tripNameInput.value.trim() || "TripCup");
       let result = "All square so far";
       let side = "";
@@ -4432,7 +4844,7 @@
         const detail = mvp.keys.length === 1
           ? formatPoints(mvp.value) + " pts · " + r.won + "-" + r.lost + "-" + r.halved
           : formatPoints(mvp.value) + " pts each";
-        award("🥇", "MVP", namesOf(mvp.keys), detail);
+        award("mvp", "MVP", namesOf(mvp.keys), detail);
       }
 
       // Biggest win: the largest margin, e.g. 6 & 5 beats 3 & 2
@@ -4451,7 +4863,7 @@
         const loserSide = winnerSide === "a" ? "b" : "a";
         const winners = sideNames(biggest.item.round, biggest.item.match, winnerSide) || (winnerSide === "a" ? nameA() : nameB());
         const losers = sideNames(biggest.item.round, biggest.item.match, loserSide) || (loserSide === "a" ? nameA() : nameB());
-        award("🔥", "Biggest win", winners, "beat " + losers + " " + margin + " · " + (biggest.item.round.name || "Round"));
+        award("biggest", "Biggest win", winners, "beat " + losers + " " + margin + " · " + (biggest.item.round.name || "Round"));
       }
 
       // Skins king: most skins over the whole trip
@@ -4463,7 +4875,7 @@
       }
       const skinsKing = topOf(skins);
       if (skinsKing.value > 0) {
-        award("💰", "Skins king", namesOf(skinsKing.keys), skinsKing.value + (skinsKing.value === 1 ? " skin" : " skins"));
+        award("skins", "Skins king", namesOf(skinsKing.keys), skinsKing.value + (skinsKing.value === 1 ? " skin" : " skins"));
       }
 
       // Side games: most wins (closest to the pin, long drive and the rest)
@@ -4475,7 +4887,7 @@
       }
       const sideStar = topOf(sideWins);
       if (sideStar.value > 0) {
-        award("🎯", "Side games star", namesOf(sideStar.keys), sideStar.value + (sideStar.value === 1 ? " win" : " wins"));
+        award("star", "Side games star", namesOf(sideStar.keys), sideStar.value + (sideStar.value === 1 ? " win" : " wins"));
       }
 
       return card;
@@ -4718,7 +5130,8 @@
 
       const name = document.createElement("div");
       name.className = "history-name";
-      name.textContent = (trip.winner ? "🏆 " : "") + trip.name;
+      name.textContent = trip.name;
+      if (trip.winner) name.insertAdjacentHTML("afterbegin", icon("trophy"));
       head.appendChild(name);
 
       const date = document.createElement("div");
@@ -4780,7 +5193,8 @@
             line.style.background = "var(--field)";
             line.style.boxShadow = "none";
             const what = document.createElement("span");
-            what.textContent = "🏅 " + contest.label;
+            what.textContent = contest.label;
+            what.prepend(iconBadge("target", "green"));
             const who = document.createElement("b");
             who.textContent = contest.winner || "–";
             line.appendChild(what);
@@ -4793,7 +5207,8 @@
             line.style.background = "var(--field)";
             line.style.boxShadow = "none";
             const what = document.createElement("span");
-            what.textContent = "💰 Skins";
+            what.textContent = "Skins";
+            what.prepend(iconBadge("coins", "gold"));
             const who = document.createElement("b");
             who.textContent = round.skins;
             line.appendChild(what);
@@ -4818,11 +5233,16 @@
             line.className = "history-game";
             const what = document.createElement("div");
             what.className = "history-game-name";
-            what.textContent = "🎲 " + game.name + " · " + game.status;
+            what.textContent = game.name + " · " + game.status;
             const result = document.createElement("div");
             result.textContent = game.result;
-            line.appendChild(what);
-            line.appendChild(result);
+            // The game's icon (looked up from its name: older saves only have the name)
+            const type = Object.keys(GAME_TYPES).find(function (t) { return GAME_TYPES[t].name === game.name; }) || "nines";
+            line.appendChild(iconBadge(GAME_ICONS[type][0], GAME_ICONS[type][1]));
+            const words = document.createElement("div");
+            words.appendChild(what);
+            words.appendChild(result);
+            line.appendChild(words);
             section.appendChild(line);
           }
           detail.appendChild(section);
@@ -4832,9 +5252,10 @@
         remove.className = "delete-history";
         remove.textContent = "Delete this trip from history";
         remove.addEventListener("click", function () {
-          if (!confirm("Delete \"" + trip.name + "\" from history? This can't be undone.")) return;
-          saveHistory(loadHistory().filter(function (t) { return t.id !== trip.id; }));
-          drawTrip();
+          ask({ title: "Delete \"" + trip.name + "\"?", text: "It's taken off the History page. This can't be undone.", yes: "Delete from history", danger: true }, function () {
+            saveHistory(loadHistory().filter(function (t) { return t.id !== trip.id; }));
+            drawTrip();
+          });
         });
         detail.appendChild(remove);
         card.appendChild(detail);
@@ -4952,10 +5373,12 @@
       minus.disabled = round.matches.length <= MIN_MATCHES;
       minus.addEventListener("click", function () {
         const last = round.matches[round.matches.length - 1];
-        if (matchHasData(last) &&
-            !confirm("Match " + round.matches.length + " has scores or players. Remove it?")) return;
-        round.matches.pop();
-        drawTrip();
+        const removeLast = function () {
+          round.matches.pop();
+          drawTrip();
+        };
+        if (matchHasData(last)) ask({ title: "Remove match " + round.matches.length + "?", text: "It has scores or players.", yes: "Remove match", danger: true }, removeLast);
+        else removeLast();
       });
 
       const count = document.createElement("span");
@@ -4989,12 +5412,11 @@
         remove.textContent = "Remove this round";
         remove.addEventListener("click", function () {
           const hasData = round.matches.some(matchHasData);
-          const question = hasData
-            ? "Remove \"" + (round.name || "this round") + "\" and all its scores?"
-            : "Remove \"" + (round.name || "this round") + "\"?";
-          if (!confirm(question)) return;
-          rounds.splice(r, 1);   // take this round out of the list
-          drawTrip();
+          ask({ title: "Remove \"" + (round.name || "this round") + "\"?", text: hasData ? "Its matches and all their scores go too." : "",
+            yes: "Remove round", danger: true }, function () {
+            rounds.splice(rounds.indexOf(round), 1);   // take this round out of the list
+            drawTrip();
+          });
         });
         header.appendChild(remove);
       }
@@ -5141,9 +5563,11 @@
       removeCourse.disabled = !current;
       removeCourse.addEventListener("click", function () {
         const course = matchingCourse(round, loadCourses());
-        if (!course || !confirm("Delete the saved course \"" + course.name + "\"? Rounds already using it keep their numbers.")) return;
-        saveCourses(loadCourses().filter(function (c) { return c.id !== course.id; }));
-        drawTrip();
+        if (!course) return;
+        ask({ title: "Delete \"" + course.name + "\"?", text: "It's taken off your saved courses. Rounds already using it keep their numbers.", yes: "Delete course", danger: true }, function () {
+          saveCourses(loadCourses().filter(function (c) { return c.id !== course.id; }));
+          drawTrip();
+        });
       });
       courseRow.appendChild(removeCourse);
       box.appendChild(courseRow);
@@ -5162,22 +5586,25 @@
       fillButton.style.flex = "1";
       fillButton.addEventListener("click", function () {
         const found = readScorecardRow(pasteBox.value);
-        if (found.error) { alert(found.error); return; }
+        if (found.error) { tell("Couldn't read that row", found.error); return; }
         const label = found.kind === "pars" ? "pars" : "stroke index numbers";
-        let start = 0;   // which box the numbers go in first: 0 = hole 1, 9 = hole 10
+        // start: which box the numbers go in first: 0 = hole 1, 9 = hole 10
+        const fill = function (start) {
+          const target = found.kind === "pars" ? round.pars : round.strokeIndex;
+          for (let k = 0; k < found.values.length; k++) target[start + k] = String(found.values[k]);
+          for (let h = 0; h < HOLES_PER_MATCH; h++) if (target[h] === undefined) target[h] = "";   // no gaps
+          openStrokeIndex.add(round);   // keep the boxes open after the redraw
+          refreshShotHints();
+          drawTrip();
+        };
         if (found.values.length === 9) {
-          const answer = prompt("Found 9 " + label + ". Which nine? Type F for the front 9 (holes 1–9) or B for the back 9 (holes 10–18).", "F");
-          if (answer === null) return;   // tapped Cancel
-          const letter = answer.trim().toUpperCase();
-          if (letter === "B") start = 9;
-          else if (letter !== "F") return;
+          choose({ title: "Found 9 " + label, text: "Which nine are they?", choices: [
+            { label: "Front 9 (holes 1–9)", run: function () { fill(0); } },
+            { label: "Back 9 (holes 10–18)", run: function () { fill(9); } }
+          ] });
+        } else {
+          fill(0);
         }
-        const target = found.kind === "pars" ? round.pars : round.strokeIndex;
-        for (let k = 0; k < found.values.length; k++) target[start + k] = String(found.values[k]);
-        for (let h = 0; h < HOLES_PER_MATCH; h++) if (target[h] === undefined) target[h] = "";   // no gaps
-        openStrokeIndex.add(round);   // keep the boxes open after the redraw
-        refreshShotHints();
-        drawTrip();
       });
       pasteRow.appendChild(fillButton);
       box.appendChild(pasteRow);
@@ -5254,26 +5681,32 @@
       saveCourse.style.flex = "1";
       saveCourse.addEventListener("click", function () {
         if (!strokeIndexReady(round)) {
-          alert("Fill in all 18 holes first (each number 1 to 18, once).");
+          tell("Stroke index not finished", "Fill in all 18 holes first (each number 1 to 18, once).");
           return;
         }
-        const typed = prompt("Course name (e.g. Pinehurst No. 2):", "");
-        if (typed === null) return;   // tapped Cancel
-        const name = typed.trim();
-        if (!name) return;
-        const list = loadCourses();
-        const same = list.find(function (c) { return c.name.toLowerCase() === name.toLowerCase(); });
-        if (same) {
-          if (!confirm("There's already a course called \"" + same.name + "\". Replace its numbers with these?")) return;
-          same.strokeIndex = round.strokeIndex.slice();
-          same.pars = round.pars.slice();
-        } else {
-          list.push({ id: "k" + Math.random().toString(36).slice(2, 8), name: name, strokeIndex: round.strokeIndex.slice(), pars: round.pars.slice() });
-        }
-        list.sort(function (x, y) { return x.name.localeCompare(y.name); });
-        saveCourses(list);
-        openStrokeIndex.add(round);   // keep the boxes open after the redraw
-        drawTrip();
+        askText({ title: "Save as a course", text: "Saved on this phone, to pick next time.", placeholder: "Course name, e.g. Pinehurst No. 2", yes: "Save course" }, function (typed) {
+          const name = typed.trim();
+          if (!name) return;
+          const list = loadCourses();
+          const same = list.find(function (c) { return c.name.toLowerCase() === name.toLowerCase(); });
+          const save = function () {
+            list.sort(function (x, y) { return x.name.localeCompare(y.name); });
+            saveCourses(list);
+            openStrokeIndex.add(round);   // keep the boxes open after the redraw
+            drawTrip();
+            toast("Course saved");
+          };
+          if (same) {
+            ask({ title: "Replace \"" + same.name + "\"?", text: "There's already a course with that name. Replace its numbers with these?", yes: "Replace", icon: "bookmark" }, function () {
+              same.strokeIndex = round.strokeIndex.slice();
+              same.pars = round.pars.slice();
+              save();
+            });
+          } else {
+            list.push({ id: "k" + Math.random().toString(36).slice(2, 8), name: name, strokeIndex: round.strokeIndex.slice(), pars: round.pars.slice() });
+            save();
+          }
+        });
       });
       saveRow.appendChild(saveCourse);
       box.appendChild(saveRow);
@@ -5715,6 +6148,7 @@
           text.appendChild(kind);
           text.appendChild(names);
           text.appendChild(sub);
+          row.appendChild(iconBadge(GAME_ICONS[game.type][0], GAME_ICONS[game.type][1]));
           row.appendChild(text);
           row.insertAdjacentHTML("beforeend", '<span class="nines-chevron">›</span>');
           row.addEventListener("click", function () {
@@ -5812,7 +6246,7 @@
         tick.addEventListener("change", function () {
           if (tick.checked) {
             if (nines.players.length >= most) {
-              alert(GAME_TYPES[nines.type].name + " is for " + (most === 3 ? "3" : "up to 4") + " players. Untick someone first.");
+              tell(GAME_TYPES[nines.type].name + " is for " + (most === 3 ? "3" : "up to 4") + " players", "Untick someone first.");
               tick.checked = false;
               return;
             }
@@ -5973,12 +6407,12 @@
       start.innerHTML = icon(anyScores ? "check" : "plus") + (anyScores ? "Back to the game" : "Start " + GAME_TYPES[type].name);
       start.addEventListener("click", function () {
         const missing = nines.players.filter(function (p) { return !p.name.trim(); }).length;
-        if (missing) { alert("Type all " + playerCount() + " players' names first."); return; }
-        if (type === "nines" && playerCount() !== 3) { alert("Nines is for 3 players: tick 3."); return; }
-        if (playerCount() < 2) { alert("Tick at least 2 players."); return; }
+        if (missing) { tell("Names needed", "Type all " + playerCount() + " players' names first."); return; }
+        if (type === "nines" && playerCount() !== 3) { tell("Nines is for 3 players", "Tick 3 players."); return; }
+        if (playerCount() < 2) { tell("Players needed", "Tick at least 2 players."); return; }
         const anyStrokes = everyone().some(function (i) { return ninesStrokes(i) > 0; });
         if (anyStrokes && !strokeIndexReady(nines)) {
-          alert("Fill in the course's stroke index first (open Scorecard), so the strokes go on the right holes.");
+          tell("Stroke index needed", "Fill in the course's stroke index first (open Scorecard), so the strokes go on the right holes.");
           return;
         }
         ninesHere.setup = false;
@@ -5988,14 +6422,16 @@
       box.appendChild(start);
 
       const remove = document.createElement("button");
-      remove.className = "nines-plain";
-      remove.innerHTML = icon("trash") + "Delete this game";
+      remove.className = "danger-link";
+      remove.textContent = "Delete this game";
       remove.addEventListener("click", function () {
-        if (!confirm("Delete this " + GAME_TYPES[type].name + " game" + (sharedCode ? " for everyone" : "") + "? Its scores can't be brought back.")) return;
-        delete ninesGames[ninesHere.game];
-        ninesHere = { game: "", hole: 0, setup: false };
-        drawTrip();
-        window.scrollTo(0, 0);
+        ask({ title: "Delete this " + GAME_TYPES[type].name + " game?", text: (sharedCode ? "It's deleted for everyone on the trip, and its" : "Its") + " scores can't be brought back.",
+          yes: "Delete game", danger: true }, function () {
+          delete ninesGames[ninesHere.game];
+          ninesHere = { game: "", hole: 0, setup: false };
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
       });
       box.appendChild(remove);
       box.appendChild(makeNinesAllGames());
@@ -6178,9 +6614,9 @@
         if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
         box.appendChild(note);
 
-        // Save / clear / next
+        // Save / clear / next: the screen's main button, kept in reach at the bottom while you scroll
         const actions = document.createElement("div");
-        actions.className = "nines-actions";
+        actions.className = "nines-actions sticky-actions";
         if (saved) {
           const clear = document.createElement("button");
           clear.className = "nines-plain";
@@ -6214,6 +6650,7 @@
       box.appendChild(makeNinesStandings());
       box.appendChild(makeNinesCard(0, "Front 9", "Out"));
       box.appendChild(makeNinesCard(9, "Back 9", "In"));
+      if (nines.type === "nassau" && parsReady(nines)) box.appendChild(makeMarkKey());
       box.appendChild(makeNinesAllGames());
       return box;
     }
@@ -6458,7 +6895,7 @@
               td.classList.add("faint");
             }
           } else if (nines.scores[h]) {
-            td.textContent = nines.scores[h][i];
+            markScore(td, nines.scores[h][i], nines.pars[h]);
             sum += nines.scores[h][i];
           }
           tr.appendChild(td);
@@ -6773,26 +7210,24 @@
             return round.matches.some(function (match) { return match[side].includes(player.id); });
           });
           const who = player.name || "this player";
-          const question = inAMatch
-            ? "Remove " + who + "? They'll be taken out of their matches too."
-            : "Remove " + who + "?";
-          if (!confirm(question)) return;
-          roster[side] = roster[side].filter(function (p) { return p.id !== player.id; });
-          // Take them out of any match they were picked for
-          for (const round of rounds) {
-            for (const match of round.matches) {
-              match[side] = match[side].map(function (id) { return id === player.id ? "" : id; });
+          ask({ title: "Remove " + who + "?", text: inAMatch ? "They'll be taken out of their matches too." : "", yes: "Remove player", danger: true }, function () {
+            roster[side] = roster[side].filter(function (p) { return p.id !== player.id; });
+            // Take them out of any match they were picked for
+            for (const round of rounds) {
+              for (const match of round.matches) {
+                match[side] = match[side].map(function (id) { return id === player.id ? "" : id; });
+              }
+              // ...and clear any side game they'd won
+              for (const contest of round.contests) {
+                if (contest.winner === side + ":" + player.id) contest.winner = "";
+              }
+              // Skins they'd won become ties (so they carry over to the next winner)
+              if (round.skins) {
+                round.skins = round.skins.map(function (r) { return r === side + ":" + player.id ? "tie" : r; });
+              }
             }
-            // ...and clear any side game they'd won
-            for (const contest of round.contests) {
-              if (contest.winner === side + ":" + player.id) contest.winner = "";
-            }
-            // Skins they'd won become ties (so they carry over to the next winner)
-            if (round.skins) {
-              round.skins = round.skins.map(function (r) { return r === side + ":" + player.id ? "tie" : r; });
-            }
-          }
-          drawTrip();
+            drawTrip();
+          });
         });
         row.appendChild(remove);
 
@@ -6924,10 +7359,12 @@
       lastWinner = score.winner;
 
       if (pointsA >= pointsToWin) {
-        status.textContent = "🏆 " + nameA() + " win the cup!";
+        status.innerHTML = icon("trophy");
+        status.append(nameA() + " win the cup!");
         status.className = "winner";
       } else if (pointsB >= pointsToWin) {
-        status.textContent = "🏆 " + nameB() + " win the cup!";
+        status.innerHTML = icon("trophy");
+        status.append(nameB() + " win the cup!");
         status.className = "winner";
       } else {
         status.textContent = formatPoints(pointsToWin) + (pointsToWin === 1 ? " point" : " points") + " needed to win the cup";
@@ -6979,7 +7416,7 @@
       for (const side of ["a", "b"]) {
         const left = target - score[side];
         const text = document.createElement("span");
-        text.textContent = left > 0 ? formatPoints(left) + " to go" : "🏆 Won the cup";
+        text.textContent = left > 0 ? formatPoints(left) + " to go" : "Won the cup";
         toGo.appendChild(text);
       }
       race.appendChild(toGo);
@@ -7039,14 +7476,19 @@
       // No share sheet (e.g. some laptops): copy it so it can be pasted instead
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(function () {
-          alert("Score copied. Paste it into your group chat.");
+          toast("Score copied. Paste it into your group chat.");
         }, function () {
-          prompt("Copy this and paste it into your group chat:", text);
+          showToCopy("Copy the score", text);
         });
       } else {
-        prompt("Copy this and paste it into your group chat:", text);
+        showToCopy("Copy the score", text);
       }
     });
+
+    // No way to copy for them: show the text in a box, selected, to copy by hand
+    function showToCopy(title, text) {
+      askText({ title: title, text: "Copy this and paste it into your group chat.", value: text, readOnly: true, long: text.length > 60, yes: "Done", no: false }, function () {});
+    }
 
     // Read a typed points number like "8.5", "8½" or "8 1/2". Returns null if it isn't one.
     function readPoints(text) {
@@ -7095,43 +7537,51 @@
     document.getElementById("finish-trip").addEventListener("click", function () {
       const year = new Date().getFullYear();
       const suggested = tripNameInput.value.trim() || nameA() + " v " + nameB() + " " + year;
-      const name = prompt("Name this trip for the history page:", suggested);
-      if (name === null) return;   // tapped Cancel
-      const history = loadHistory();
-      const snapshot = snapshotTrip(name.trim() || "Trip " + year);
-      history.push(snapshot);
-      saveHistory(history);
+      askText({ title: "Finish trip", text: "Name it for the History page.", value: suggested, yes: "Save to history" }, function (name) {
+        const history = loadHistory();
+        const snapshot = snapshotTrip(name.trim() || "Trip " + year);
+        history.push(snapshot);
+        saveHistory(history);
 
-      if (confirm("Saved to history! Start a new trip now?\n\n" +
-          "This keeps the team names and players, and clears the trip name, rounds, scores and points target." +
-          (sharedCode ? " This phone will also stop live sharing." : ""))) {
-        stopSharing();
-        rounds = startingRounds();
-        ninesGames = {};
-        pointsToWinInput.value = "";
-        tripNameInput.value = "";
-      }
-      // Show the history page with the new trip opened up
-      openHistory.add(snapshot.id);
-      editing = false;
-      localStorage.setItem(VIEW_KEY, "play");
-      screen = "history";
-      drawTrip();
-      window.scrollTo(0, 0);
+        // Show the history page with the new trip opened up
+        openHistory.add(snapshot.id);
+        editing = false;
+        localStorage.setItem(VIEW_KEY, "play");
+        screen = "history";
+        drawTrip();
+        window.scrollTo(0, 0);
+
+        openSheet({ title: "Saved to history! Start a new trip?", icon: "check",
+          text: "This keeps the team names and players, and clears the trip name, rounds, scores and points target." +
+            (sharedCode ? " This phone will also stop live sharing." : ""),
+          yes: "Start a new trip", no: "Not now", onYes: function () {
+            stopSharing();
+            rounds = startingRounds();
+            ninesGames = {};
+            pointsToWinInput.value = "";
+            tripNameInput.value = "";
+            drawTrip();
+          } });
+      });
     });
 
     // Switch between the edit view and the scoring view
-    document.getElementById("edit-toggle").addEventListener("click", async function () {
+    document.getElementById("edit-toggle").addEventListener("click", function () {
+      const toggle = function () {
+        editing = !editing;
+        localStorage.setItem(VIEW_KEY, editing ? "edit" : "play");
+        drawTrip();
+        window.scrollTo(0, 0);
+      };
       if (!editing && setupLocked()) {
-        const typed = prompt("Only the captain can change the trip setup.\n\nCaptain PIN:");
-        if (typed === null) return;
-        if (await hashPin(typed.trim()) !== captainPin) { alert("That's not the captain's PIN."); return; }
-        localStorage.setItem(CAPTAIN_KEY, captainPin);   // this phone is the captain's now
+        askText({ title: "Captain PIN", text: "Only the captain can change the trip setup.", numbers: true, yes: "Unlock" }, async function (typed) {
+          if (await hashPin(typed.trim()) !== captainPin) { tell("Wrong PIN", "That's not the captain's PIN."); return; }
+          localStorage.setItem(CAPTAIN_KEY, captainPin);   // this phone is the captain's now
+          toggle();
+        });
+        return;
       }
-      editing = !editing;
-      localStorage.setItem(VIEW_KEY, editing ? "edit" : "play");
-      drawTrip();
-      window.scrollTo(0, 0);
+      toggle();
     });
 
     // Typing a points target just recalculates the totals (no redraw, so the keyboard stays open)
@@ -7505,15 +7955,15 @@
         if (!response.ok) throw new Error("The database said " + response.status);
         startSharing(code);
       } catch (error) {
-        alert("Couldn't start sharing. Check you have signal and try again.");
+        tell("Couldn't start sharing", "Check you have signal and try again.");
       }
     }
 
-    // Player: load a shared trip onto this phone
-    async function joinSharedTrip(code) {
+    // Player: load a shared trip onto this phone. onJoined (if given) runs once it's joined.
+    async function joinSharedTrip(code, onJoined) {
       code = cleanCode(code);
-      if (code.length < 6) { alert("Trip codes are 6 letters and numbers, like K7Q2MX."); return false; }
-      if (code === sharedCode) return true;
+      if (code.length < 6) { tell("Check the code", "Trip codes are 6 letters and numbers, like K7Q2MX."); return; }
+      if (code === sharedCode) { if (onJoined) onJoined(); return; }
       let data;
       try {
         data = await fetch(DATABASE_URL + "/trips/" + code + ".json").then(function (r) {
@@ -7521,23 +7971,29 @@
           return r.json();
         });
       } catch (error) {
-        alert("Couldn't reach the shared trip. Check you have signal and try again.");
-        return false;
+        tell("Couldn't reach the shared trip", "Check you have signal and try again.");
+        return;
       }
-      if (data === null) { alert("No trip found with the code " + code + ". Check it with your captain."); return false; }
+      if (data === null) { tell("No trip found", "No trip has the code " + code + ". Check it with your captain."); return; }
 
       const trip = decodeFromServer(data);
       const name = trip.tripName || ((trip.teamA || "Team A") + " v " + (trip.teamB || "Team B"));
-      if (tripHasData() && !confirm("Join \"" + name + "\" (" + code + ")?\n\nThis replaces the trip on this phone. Back it up first if you want to keep it.")) return false;
-
-      stopSharing();
-      replaceTrip(trip);
-      startSharing(code);
-      lastWinner = undefined;   // no cup celebration just for joining
-      editing = false;   // players land on the scores
-      localStorage.setItem(VIEW_KEY, "play");
-      drawTrip();
-      return true;
+      const join = function () {
+        stopSharing();
+        replaceTrip(trip);
+        startSharing(code);
+        lastWinner = undefined;   // no cup celebration just for joining
+        editing = false;   // players land on the scores
+        localStorage.setItem(VIEW_KEY, "play");
+        drawTrip();
+        if (onJoined) onJoined();
+      };
+      if (tripHasData()) {
+        ask({ title: "Join \"" + name + "\" (" + code + ")?", text: "This replaces the trip on this phone. Back it up first if you want to keep it.",
+          yes: "Join trip", icon: "link" }, join);
+      } else {
+        join();
+      }
     }
 
     // Is there anything on this phone worth warning about before it's replaced?
@@ -7550,6 +8006,8 @@
     // green = live, blue = sending, orange = no signal, red = something's wrong.
     function showSyncStatus() {
       const line = document.getElementById("sync-status");
+      const pill = document.getElementById("live-pill");
+      pill.hidden = !sharedCode;
       if (!sharedCode) { line.textContent = ""; return; }
       const waiting = Object.keys(pending).length;
       let state, text;
@@ -7564,6 +8022,11 @@
       }
       line.innerHTML = '<span class="status-dot ' + state + '"></span>';
       line.append(text);
+      line.className = state;   // the scoring view hides this line while all is well (the Live label says it)
+      // The short label in the top bar
+      pill.className = state;
+      pill.innerHTML = '<span class="status-dot ' + state + '"></span>';
+      pill.append({ live: "LIVE", sending: "SENDING", offline: "OFFLINE", error: "PROBLEM" }[state]);
     }
 
     // The Live sharing box in the edit view
@@ -7609,12 +8072,11 @@
         row.appendChild(button("Send join link", function () {
           const text = "Join " + (tripNameInput.value.trim() || "our TripCup") + " for live scores: " + joinLink();
           if (navigator.share) navigator.share({ text: text }).catch(function () {});
-          else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { alert("Link copied. Paste it into your group chat."); });
-          else prompt("Copy this link:", joinLink());
+          else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Link copied. Paste it into your group chat."); });
+          else showToCopy("Copy this link", text);
         }, "share"));
         row.appendChild(button("Stop sharing here", function () {
-          if (!confirm("Stop live sharing on this phone? The trip stays on this phone and keeps going for everyone else.")) return;
-          stopSharing();
+          ask({ title: "Stop live sharing here?", text: "The trip stays on this phone and keeps going for everyone else.", yes: "Stop sharing", danger: true, icon: "broadcast" }, stopSharing);
         }));
         addPinControls();
         return;
@@ -7676,11 +8138,11 @@
         backupCodeBox.value = code;
         backupCodeBox.focus();
         backupCodeBox.select();
-        alert("Copy the code in the box (Select All, then Copy), then paste it on the other phone or app.");
+        tell("Copy the code in the box", "Select All, then Copy, then paste it on the other phone or app.");
       }
       if (navigator.clipboard) {
         navigator.clipboard.writeText(code).then(function () {
-          alert("Backup copied. On the other phone or app, open Backup & restore, paste it in the box and tap Restore code.");
+          tell("Backup copied", "On the other phone or app, open Backup & restore, paste it in the box and tap Restore code.");
         }, showInBox);
       } else {
         showInBox();
@@ -7710,17 +8172,21 @@
       try {
         backup = JSON.parse(text.trim());
       } catch (error) {
-        alert("That doesn't look like a TripCup backup. Check you copied all of it.");
+        tell("That's not a TripCup backup", "Check you copied all of it.");
         return;
       }
       if (!backup || backup.app !== "TripCup" || !backup.trip || typeof backup.trip !== "object") {
-        alert("That doesn't look like a TripCup backup. Check you copied all of it.");
+        tell("That's not a TripCup backup", "Check you copied all of it.");
         return;
       }
 
       const name = backup.trip.tripName || ((backup.trip.teamA || "Team A") + " v " + (backup.trip.teamB || "Team B"));
       const when = backup.savedOn ? " (backed up " + prettyDate(backup.savedOn) + ")" : "";
-      if (!confirm("Restore \"" + name + "\"" + when + "?\n\nThis replaces the trip on this phone.")) return;
+      ask({ title: "Restore \"" + name + "\"?", text: (when ? when.trim().replace(/^\(|\)$/g, "").replace(/^b/, "B") + ". " : "") + "This replaces the trip on this phone.",
+        yes: "Restore", icon: "upload" }, function () { putBackupInPlace(backup); });
+    }
+
+    function putBackupInPlace(backup) {
 
       // A restored trip is this phone's own, so stop sharing the old one first
       stopSharing();
@@ -7759,12 +8225,12 @@
       backupCodeBox.value = "";
       lastWinner = undefined;   // don't throw a cup celebration just for restoring a finished trip
       drawTrip();
-      alert("Restored!" + (added ? " " + added + (added === 1 ? " past trip" : " past trips") + " added to History." : ""));
+      toast("Restored!" + (added ? " " + added + (added === 1 ? " past trip" : " past trips") + " added to History." : ""));
     }
 
     document.getElementById("restore-code").addEventListener("click", function () {
       if (!backupCodeBox.value.trim()) {
-        alert("Paste a backup code in the box first.");
+        tell("Nothing to restore", "Paste a backup code in the box first.");
         backupCodeBox.focus();
         return;
       }
@@ -7783,8 +8249,12 @@
 
     // Start over: wipe all rounds, scores, players and team names, after checking first
     document.getElementById("start-over").addEventListener("click", function () {
-      if (!confirm("Clear the trip name, all rounds, scores, players, team names and the points target? This can't be undone." +
-          (sharedCode ? "\n\nThis phone will also stop live sharing, so the shared trip isn't cleared for everyone." : ""))) return;
+      ask({ title: "Start over?", text: "This clears the trip name, all rounds, scores, players, team names and the points target. It can't be undone." +
+          (sharedCode ? "\n\nThis phone will also stop live sharing, so the shared trip isn't cleared for everyone." : ""),
+        yes: "Clear everything", danger: true }, startOver);
+    });
+
+    function startOver() {
       stopSharing();
       rounds = startingRounds();
       ninesGames = {};
@@ -7798,7 +8268,7 @@
       editing = true;   // a fresh trip starts in the edit view
       localStorage.setItem(VIEW_KEY, "edit");
       drawTrip();
-    });
+    }
 
     // ---------- Welcome screen ----------
     // A brand-new phone (nothing saved, not sharing, not opened from a join link) sees this first.
@@ -7808,10 +8278,10 @@
       welcome.hidden = true;   // the setup screen is already behind it
     });
 
-    document.getElementById("welcome-join").addEventListener("click", async function () {
-      const code = prompt("Type the 6-letter trip code from your captain, like K7Q2MX:");
-      if (code === null) return;
-      if (await joinSharedTrip(code)) welcome.hidden = true;
+    document.getElementById("welcome-join").addEventListener("click", function () {
+      askText({ title: "Join a trip", text: "Type the 6-letter trip code from your captain.", placeholder: "e.g. K7Q2MX", yes: "Join" }, function (code) {
+        joinSharedTrip(code, function () { welcome.hidden = true; });
+      });
     });
 
     const firstVisit = localStorage.getItem(SAVE_KEY) === null && !sharedCode &&

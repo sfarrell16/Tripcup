@@ -548,7 +548,30 @@
     }
 
     .race-half { position: relative; width: 50%; }
-    .race-won, .race-live { position: absolute; top: 0; bottom: 0; }
+    .race-won, .race-live { position: absolute; top: 0; bottom: 0; transition: width 0.5s ease, left 0.5s ease, right 0.5s ease; }
+
+    /* Moving numbers: a total that just went up grows a little and settles, with a "+1" beside it */
+    .team { position: relative; }
+    .points.bump { animation: bump 0.6s ease; }
+    @keyframes bump {
+      30% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .team-b .points.bump { transform-origin: right center; }
+    .team-a .points.bump { transform-origin: left center; }
+    .points-pop {
+      position: absolute; top: 0; padding: 2px 8px; border-radius: 10px;
+      font-size: 15px; font-weight: 800; color: white;
+      animation: pop 1.6s ease forwards; pointer-events: none;
+    }
+    .points-pop.pop-a { right: 0; background: var(--team-a); }
+    .points-pop.pop-b { left: 0; background: var(--team-b); }
+    @keyframes pop {
+      0% { opacity: 0; transform: translateY(8px); }
+      15% { opacity: 1; transform: translateY(0); }
+      75% { opacity: 1; transform: translateY(-4px); }
+      100% { opacity: 0; transform: translateY(-12px); }
+    }
     .race-a .race-won { left: 0; background: var(--team-a); }
     .race-b .race-won { right: 0; background: var(--team-b); }
     /* Stripes for matches a team is leading but hasn't won yet */
@@ -7744,9 +7767,18 @@
       const pointsB = score.b;
       const pointsToWin = score.target;
 
-      document.getElementById("team-a-points").textContent = formatPoints(pointsA);
-      document.getElementById("team-b-points").textContent = formatPoints(pointsB);
-      drawRace(score);
+      // When a team's total goes up while you're watching, it counts up and the bar slides
+      const before = shownPoints;
+      shownPoints = { a: pointsA, b: pointsB };
+      for (const side of ["a", "b"]) {
+        const number = document.getElementById("team-" + side + "-points");
+        if (before && score[side] > before[side] && !editing && !reduceMotion()) {
+          countUp(number, side, before[side], score[side]);
+        } else if (!countTimers[side]) {
+          number.textContent = formatPoints(score[side]);
+        }
+      }
+      drawRace(score, before);
       pointsToWinInput.placeholder = "Auto: " + formatPoints(score.autoTarget);
       const status = document.getElementById("cup-status");
 
@@ -7768,10 +7800,45 @@
       }
     }
 
+    // ---------- Moving numbers ----------
+    // The totals shown last time, so a change can be animated (null until the first draw)
+    let shownPoints = null;
+    const countTimers = { a: 0, b: 0 };   // a count-up running for each team
+
+    // Some people turn off motion in their phone's settings: respect that
+    function reduceMotion() {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    // Count a total up in half points (4 → 4½ → 5) over about half a second,
+    // with a "+1" that pops up beside it and fades away
+    function countUp(number, side, from, to) {
+      clearTimeout(countTimers[side]);
+      const steps = Math.round((to - from) * 2);
+      const pause = Math.max(60, Math.round(500 / steps));
+      let shown = from;
+      function next() {
+        shown = Math.min(to, shown + 0.5);
+        number.textContent = formatPoints(shown);
+        countTimers[side] = shown < to ? setTimeout(next, pause) : 0;
+      }
+      countTimers[side] = setTimeout(next, 120);
+
+      const pop = document.createElement("span");
+      pop.className = "points-pop pop-" + side;
+      pop.textContent = "+" + formatPoints(to - from);
+      number.parentElement.appendChild(pop);
+      setTimeout(function () { pop.remove(); }, 1600);
+      number.classList.remove("bump");
+      void number.offsetWidth;   // restart the little grow-and-settle animation
+      number.classList.add("bump");
+    }
+
     // ---------- The race bar under the score ----------
     // Each half of the bar is the target. Like a progress bar in Excel's data bars:
     // points won fill it solid, matches a team is leading right now add stripes.
-    function drawRace(score) {
+    // before: the totals shown last time; a team that gained points has its bar slide from there
+    function drawRace(score, before) {
       const projected = projectedPoints();   // counts leading matches as if they ended now
       const live = { a: projected.a - score.a, b: projected.b - score.b };
       const target = score.target;
@@ -7793,11 +7860,23 @@
         half.className = "race-half race-" + side;
         const won = document.createElement("div");
         won.className = "race-won";
-        won.style.width = share(score[side]) + "%";
         const leading = document.createElement("div");
         leading.className = "race-live";
-        leading.style[side === "a" ? "left" : "right"] = share(score[side]) + "%";
+        const edge = side === "a" ? "left" : "right";
         leading.style.width = (share(projected[side]) - share(score[side])) + "%";
+        const slide = before && score[side] > before[side] && !editing && !reduceMotion();
+        const start = slide ? before[side] : score[side];
+        won.style.width = share(start) + "%";
+        leading.style[edge] = share(start) + "%";
+        if (slide) {
+          // Draw it where it was, then move it on the next frame so the browser animates the change
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              won.style.width = share(score[side]) + "%";
+              leading.style[edge] = share(score[side]) + "%";
+            });
+          });
+        }
         half.appendChild(won);
         half.appendChild(leading);
         track.appendChild(half);

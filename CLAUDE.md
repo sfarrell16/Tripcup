@@ -32,6 +32,9 @@ It's a side project and a possible small business later.
 
 - A single `index.html` file: plain HTML, CSS and JavaScript, no frameworks.
 - Plus `manifest.json` and `icons/` so it can be added to a phone's Home Screen as an app.
+  And `sw.js` (a service worker) keeps a copy of the app's files on the phone so it opens with no
+  signal: the page itself is fetched fresh first (falls back to the copy after 3 seconds or offline).
+  Bump `CACHE` in sw.js if the list of files changes.
   (On iPhone the Home Screen app keeps its own separate saved data from Safari;
   move a trip across with Backup & restore in Edit trip setup.)
 - Mobile-first design. It must look and work great on a phone.

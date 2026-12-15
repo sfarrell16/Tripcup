@@ -6376,7 +6376,11 @@
 
     function shareResults(trip) {
       const text = resultsMessage(trip);
-      if (navigator.share) {
+      // Phones that can share a picture send the results picture with the words underneath
+      const picture = pictureFile(function () { return drawResultsPicture(trip); }, "tripcup-results.png");
+      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
+        navigator.share({ files: [picture], text: text }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.share) {
         navigator.share({ text: text }).catch(function () {});   // tapping Cancel is fine
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(function () {
@@ -8854,16 +8858,128 @@
 
     // The picture as a file to share (made in one go, so the share stays part of the tap)
     function scorePictureFile() {
+      return pictureFile(drawScorePicture, "tripcup-score.png");
+    }
+
+    // Draw a picture and turn it into a PNG file, or null if this phone can't
+    function pictureFile(draw, fileName) {
       try {
-        const canvas = drawScorePicture();
+        const canvas = draw();
         if (!canvas || typeof File !== "function") return null;
         const data = atob(canvas.toDataURL("image/png").split(",")[1]);
         const bytes = new Uint8Array(data.length);
         for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
-        return new File([bytes], "tripcup-score.png", { type: "image/png" });
+        return new File([bytes], fileName, { type: "image/png" });
       } catch (error) {
         return null;   // can't draw here: the text is shared instead
       }
+    }
+
+    // ---------- Results picture ----------
+    // A past trip's final result for the group chat: the score, the winner and the awards.
+    // Same size as the score picture (1080 × 1350).
+    function drawResultsPicture(trip) {
+      const W = 1080, H = 1350, PAD = 72;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const GOLD = "#f2c94c";
+      function font(size, weight) { ctx.font = (weight || 400) + " " + size + "px " + FONT; }
+      // Text that shrinks until it fits the width given; returns how wide it ended up
+      function fitText(text, x, y, maxWidth, size, weight, align) {
+        do { font(size, weight); size -= 2; } while (ctx.measureText(text).width > maxWidth && size > 20);
+        ctx.textAlign = align || "left";
+        ctx.fillText(text, x, y);
+        return ctx.measureText(text).width;
+      }
+      function box(x, y, w, h, r, fill) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      function drawIcon(name, x, y, scale, colour) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke(new Path2D(ICONS[name]));
+        ctx.restore();
+      }
+
+      // Background: deep fairway green
+      ctx.fillStyle = "#0f2a1c";
+      ctx.fillRect(0, 0, W, H);
+
+      // Heading: FINAL · TRIPCUP, the trip's name and when it was played
+      let matchCount = 0;
+      for (const round of trip.rounds) matchCount += round.matches.length;
+      ctx.fillStyle = GOLD;
+      fitText("FINAL · TRIPCUP", PAD, 130, W - PAD * 2, 34, 800);
+      ctx.fillStyle = "white";
+      fitText(trip.name, PAD, 225, W - PAD * 2, 84, 900);
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      fitText(tripDates(trip) + (matchCount ? " · " + matchCount + (matchCount === 1 ? " match" : " matches") : ""),
+        PAD, 285, W - PAD * 2, 36, 400);
+
+      // The two team slabs, the losers faded
+      const colourA = findColour(trip.colourA, "navy");
+      const colourB = findColour(trip.colourB, "red");
+      const slabW = (W - PAD * 2 - 28) / 2, slabY = 350, slabH = 300;
+      [["a", trip.teamA, trip.pointsA, colourA, PAD], ["b", trip.teamB, trip.pointsB, colourB, PAD + slabW + 28]].forEach(function (team) {
+        ctx.globalAlpha = trip.winner && trip.winner !== team[0] ? 0.6 : 1;
+        box(team[4], slabY, slabW, slabH, 44, team[3].main);
+        ctx.fillStyle = "white";
+        fitText(team[1], team[4] + 44, slabY + 80, slabW - 88, 44, 700);
+        fitText(formatPoints(team[2]), team[4] + 44, slabY + 250, slabW - 88, 160, 900);
+        ctx.globalAlpha = 1;
+      });
+
+      // Who won, with a trophy
+      const champion = trip.winner === "a" ? trip.teamA : trip.winner === "b" ? trip.teamB : "";
+      drawIcon("trophy", PAD, 715, 2.6, GOLD);
+      ctx.fillStyle = GOLD;
+      fitText(champion ? champion + " win the cup" : "No winner this time", PAD + 82, 765, W - PAD * 2 - 82, 56, 800);
+      let y = 830;
+      if (trip.clinch) {
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        fitText(trip.clinch, PAD, y, W - PAD * 2, 34, 400);
+        y += 40;
+      }
+
+      // The awards: what it's for, then who (in gold) and why
+      for (const item of (trip.awards || []).slice(0, 5)) {
+        y += 62;
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        let x = PAD + fitText(item.what + "  ", PAD, y, W - PAD * 2, 38, 400);
+        ctx.fillStyle = GOLD;
+        x += fitText(item.who + "  ", x, y, W - PAD - x, 38, 800);
+        ctx.fillStyle = "white";
+        if (x < W - PAD - 60) fitText(item.detail, x, y, W - PAD - x, 38, 400);
+      }
+
+      // Footer: the app's name and where to find it
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(0, H - 130, W, 130);
+      drawIcon("flag", PAD, H - 92, 2.2, "white");
+      ctx.fillStyle = "white";
+      font(40, 700);
+      ctx.textAlign = "left";
+      ctx.fillText("Made with TripCup", PAD + 68, H - 52);
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      fitText("sfarrell16.github.io/Tripcup", W - PAD, H - 52, W / 2 - PAD, 32, 600, "right");
+      return canvas;
     }
 
     // The words that go with the picture: the score, and the join link if the trip is shared

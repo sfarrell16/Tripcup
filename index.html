@@ -1084,7 +1084,7 @@
       padding: 6px 0;
     }
 
-    .si-grid {
+    .si-grid, .par-grid {
       display: grid;
       grid-template-columns: repeat(9, 1fr);
       gap: 4px;
@@ -1106,6 +1106,23 @@
       border-radius: 8px;
       border: 0;
       padding: 0;
+    }
+
+    .si-title {
+      font-size: 13px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .paste-row {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 6px;
+      font-size: 16px;   /* 16px stops iPhone zooming in when you tap it */
+      border-radius: 10px;
+      border: 0;
+      padding: 8px 10px;
+      font-family: inherit;
     }
 
     .si-help {
@@ -1891,7 +1908,7 @@
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
         <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Handicaps are optional, just for reference.</li>
         <li>For each round: type its name (like "Day 1 AM"), pick the format, and use <b>–</b> and <b>+</b> to set how many matches. Tap <span class="btn-name">+ Add round</span> for more days.</li>
-        <li>Open <b>Stroke index</b> and copy the "Handicap" or "SI" row from the scorecard (1 = hardest hole). Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
+        <li>Open <b>Scorecard</b> and fill in the Par and "Handicap" (SI) rows (1 = hardest hole). Quick way on iPhone: point the Camera at the scorecard, tap the text button, select one row, Copy, and paste it into the box. Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
         <li>In each match, pick the players and type how many <b>shots</b> each gets (leave blank for none).</li>
         <li>Tap <span class="btn-name">Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
       </ol>
@@ -2066,10 +2083,11 @@
     function newRound(name, format, numberOfMatches) {
       // strokeIndex: the course's difficulty ranking for each hole (1 = hardest).
       // Shots are given on the hardest holes first. Empty until the captain fills it in.
+      // pars: each hole's par from the scorecard, e.g. ["4", "5", "3", ...]. Optional.
       // contests: the round's side games, e.g. { id, type: "ctp", name: "", hole: "7", winner: "a:p1" }
       // skins: null when skins are off, otherwise one entry per hole played:
       //   "tie" (no skin, it carries over) or the winner, e.g. "a:p1"
-      const round = { name: name, format: format, strokeIndex: [], matches: [], contests: [], skins: null };
+      const round = { name: name, format: format, strokeIndex: [], pars: [], matches: [], contests: [], skins: null };
       for (let i = 0; i < numberOfMatches; i++) {
         round.matches.push(newMatch());
       }
@@ -2205,6 +2223,11 @@
             if (FORMATS.includes(savedRound.format)) round.format = savedRound.format;
             if (Array.isArray(savedRound.strokeIndex)) {
               round.strokeIndex = savedRound.strokeIndex.slice(0, HOLES_PER_MATCH).map(function (v) {
+                return typeof v === "string" ? v : "";
+              });
+            }
+            if (Array.isArray(savedRound.pars)) {
+              round.pars = savedRound.pars.slice(0, HOLES_PER_MATCH).map(function (v) {
                 return typeof v === "string" ? v : "";
               });
             }
@@ -3801,8 +3824,8 @@
 
     // ---------- Saved courses ----------
     // Courses are kept in their own spot, like History, so Start over doesn't touch them.
-    // Each one is a name and its 18 stroke index numbers, e.g.
-    //   { id: "k3x9a1", name: "Pinehurst No. 2", strokeIndex: ["11", "5", ...] }
+    // Each one is a name, its 18 stroke index numbers and (if typed) its pars, e.g.
+    //   { id: "k3x9a1", name: "Pinehurst No. 2", strokeIndex: ["11", "5", ...], pars: ["4", "4", ...] }
     const COURSES_KEY = "tripcup-courses";
 
     function loadCourses() {
@@ -3832,7 +3855,51 @@
       }) || null;
     }
 
-    // The stroke index boxes for a round: tap to open, then 18 boxes, 9 to a row.
+    // Are all 18 pars filled in (each 3 to 6)?
+    function parsReady(round) {
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const n = Number(round.pars[h]);
+        if (!Number.isInteger(n) || n < 3 || n > 6) return false;
+      }
+      return true;
+    }
+
+    function parTotal(round) {
+      let total = 0;
+      for (let h = 0; h < HOLES_PER_MATCH; h++) total += Number(round.pars[h]);
+      return total;
+    }
+
+    // Work out what a row copied from a scorecard is. Like picking the numbers out of a
+    // messy cell: "Par 4 4 3 5 ... Out 36" → 18 pars (the 36 and 72 totals are skipped).
+    // Returns { kind: "pars" or "strokeIndex", values: [...] } with 18 or 9 values,
+    // or { error: "what went wrong" }.
+    function readScorecardRow(text) {
+      const numbers = (text.match(/\d+/g) || []).map(Number);
+      const inRange = function (low, high) {
+        return numbers.filter(function (n) { return n >= low && n <= high; });
+      };
+      const allDifferent = function (list) { return new Set(list).size === list.length; };
+
+      // Stroke index: every number 1 to 18 once (totals like 36 or 72 are too big to count)
+      const si = inRange(1, HOLES_PER_MATCH);
+      if (si.length === 18 && allDifferent(si)) {
+        const holeNumbers = si.every(function (n, k) { return n === k + 1; });
+        if (holeNumbers) return { error: "That looks like the hole numbers row (1, 2, 3 … 18). Copy the Par or Handicap row instead." };
+        return { kind: "strokeIndex", values: si };
+      }
+      // Pars: 3, 4 or 5 (sometimes 6) on each hole
+      const pars = inRange(3, 6);
+      if (pars.length === 18 && pars.length === si.length) return { kind: "pars", values: pars };
+      if (pars.length === 9 && pars.length === si.length) return { kind: "pars", values: pars };
+      // Half a stroke index row (one nine)
+      if (si.length === 9 && allDifferent(si)) return { kind: "strokeIndex", values: si };
+
+      if (numbers.length === 0) return { error: "No numbers found. Copy the Par or Handicap row from the scorecard, then paste it here." };
+      return { error: "Couldn't find 18 (or 9) pars or stroke index numbers in that. Check the paste is just one row: Par, or Handicap / SI." };
+    }
+
+    // The scorecard boxes for a round: pars and stroke index, 18 boxes each, 9 to a row.
     function makeStrokeIndex(round) {
       const box = document.createElement("details");
       box.className = "stroke-index";
@@ -3845,10 +3912,13 @@
       const courses = loadCourses();
       const summary = document.createElement("summary");
       function updateSummary() {
+        // e.g. "Scorecard · Par 72 · Stroke index ✓ · Pinehurst No. 2"
         const course = matchingCourse(round, courses);
-        summary.textContent = strokeIndexReady(round)
-          ? "Stroke index ✓" + (course ? " · " + course.name : "")
-          : "Stroke index (not set)";
+        const parts = ["Scorecard"];
+        if (parsReady(round)) parts.push("Par " + parTotal(round));
+        parts.push(strokeIndexReady(round) ? "Stroke index ✓" : "Stroke index (not set)");
+        if (course && strokeIndexReady(round)) parts.push(course.name);
+        summary.textContent = parts.join(" · ");
       }
       updateSummary();
       box.appendChild(summary);
@@ -3875,6 +3945,7 @@
         const course = courses.find(function (c) { return c.id === picker.value; });
         if (!course) return;
         round.strokeIndex = course.strokeIndex.slice();
+        if (Array.isArray(course.pars) && course.pars.length) round.pars = course.pars.slice();
         openStrokeIndex.add(round);   // keep the boxes open after the redraw
         drawTrip();
       });
@@ -3893,6 +3964,74 @@
       });
       courseRow.appendChild(removeCourse);
       box.appendChild(courseRow);
+
+      // Paste a row copied from a photo of the scorecard (iPhone Live Text) to fill 18 boxes
+      const pasteBox = document.createElement("textarea");
+      pasteBox.className = "paste-row";
+      pasteBox.rows = 2;
+      pasteBox.placeholder = "Paste a Par or Handicap row here";
+      pasteBox.setAttribute("aria-label", "Paste a scorecard row");
+      box.appendChild(pasteBox);
+      const pasteRow = document.createElement("div");
+      pasteRow.className = "course-row";
+      const fillButton = document.createElement("button");
+      fillButton.innerHTML = icon("download") + "Fill boxes from paste";
+      fillButton.style.flex = "1";
+      fillButton.addEventListener("click", function () {
+        const found = readScorecardRow(pasteBox.value);
+        if (found.error) { alert(found.error); return; }
+        const label = found.kind === "pars" ? "pars" : "stroke index numbers";
+        let start = 0;   // which box the numbers go in first: 0 = hole 1, 9 = hole 10
+        if (found.values.length === 9) {
+          const answer = prompt("Found 9 " + label + ". Which nine? Type F for the front 9 (holes 1–9) or B for the back 9 (holes 10–18).", "F");
+          if (answer === null) return;   // tapped Cancel
+          const letter = answer.trim().toUpperCase();
+          if (letter === "B") start = 9;
+          else if (letter !== "F") return;
+        }
+        const target = found.kind === "pars" ? round.pars : round.strokeIndex;
+        for (let k = 0; k < found.values.length; k++) target[start + k] = String(found.values[k]);
+        for (let h = 0; h < HOLES_PER_MATCH; h++) if (target[h] === undefined) target[h] = "";   // no gaps
+        openStrokeIndex.add(round);   // keep the boxes open after the redraw
+        refreshShotHints();
+        drawTrip();
+      });
+      pasteRow.appendChild(fillButton);
+      box.appendChild(pasteRow);
+
+      // Par for each hole
+      const parTitle = document.createElement("div");
+      parTitle.className = "si-title";
+      parTitle.textContent = "Par";
+      box.appendChild(parTitle);
+      const parGrid = document.createElement("div");
+      parGrid.className = "par-grid";
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const cell = document.createElement("label");
+        cell.className = "si-cell";
+        cell.textContent = h + 1;   // the hole number, above its box
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.maxLength = 1;
+        input.value = round.pars[h] || "";
+        input.setAttribute("aria-label", "Par for hole " + (h + 1));
+        input.addEventListener("input", function () {
+          round.pars[h] = input.value.trim();
+          for (let k = 0; k < HOLES_PER_MATCH; k++) if (round.pars[k] === undefined) round.pars[k] = "";
+          updateSummary();
+          saveTrip();
+        });
+        cell.appendChild(input);
+        parGrid.appendChild(cell);
+      }
+      box.appendChild(parGrid);
+
+      const siTitle = document.createElement("div");
+      siTitle.className = "si-title";
+      siTitle.textContent = "Stroke index (Handicap row)";
+      box.appendChild(siTitle);
 
       const grid = document.createElement("div");
       grid.className = "si-grid";
@@ -3920,7 +4059,8 @@
 
       const help = document.createElement("p");
       help.className = "si-help";
-      help.textContent = "From the scorecard's \"Handicap\" or \"SI\" row: 1 is the hardest hole, 18 the easiest.";
+      help.textContent = "Stroke index is the scorecard's \"Handicap\" or \"SI\" row: 1 is the hardest hole, 18 the easiest. " +
+        "Tip: on iPhone, open the Camera, point it at the scorecard, tap the text button, select one row, Copy, then paste it above.";
       box.appendChild(help);
 
       // Save these 18 numbers as a course, to pick next time
@@ -3943,8 +4083,9 @@
         if (same) {
           if (!confirm("There's already a course called \"" + same.name + "\". Replace its numbers with these?")) return;
           same.strokeIndex = round.strokeIndex.slice();
+          same.pars = round.pars.slice();
         } else {
-          list.push({ id: "k" + Math.random().toString(36).slice(2, 8), name: name, strokeIndex: round.strokeIndex.slice() });
+          list.push({ id: "k" + Math.random().toString(36).slice(2, 8), name: name, strokeIndex: round.strokeIndex.slice(), pars: round.pars.slice() });
         }
         list.sort(function (x, y) { return x.name.localeCompare(y.name); });
         saveCourses(list);
@@ -3977,6 +4118,7 @@
       const holeLabel = document.createElement("span");
       holeLabel.className = "hole-label";
       holeLabel.textContent = m.finished ? "Final" : "Hole " + (m.played + 1);
+      if (!m.finished && round.pars[m.played]) holeLabel.textContent += " · Par " + round.pars[m.played];
       if (m.finished) holeLabel.classList.add("final");
       title.appendChild(holeLabel);
       card.appendChild(title);
@@ -4618,6 +4760,7 @@
       const last = rounds[rounds.length - 1];
       const round = newRound("Round " + (rounds.length + 1), last.format, last.matches.length);
       round.strokeIndex = last.strokeIndex.slice();   // usually the same course; easy to change
+      round.pars = last.pars.slice();
       // Same side games on the same holes, with no winners yet
       round.contests = last.contests.map(function (c) {
         const copy = newContest(c.type);
@@ -5205,7 +5348,12 @@
         for (const course of backup.courses) {
           if (!course || typeof course.name !== "string" || !Array.isArray(course.strokeIndex)) continue;
           const have = courses.some(function (c) { return c.name.toLowerCase() === course.name.toLowerCase(); });
-          if (!have) courses.push({ id: course.id || "k" + Math.random().toString(36).slice(2, 8), name: course.name, strokeIndex: course.strokeIndex.slice(0, HOLES_PER_MATCH) });
+          if (!have) courses.push({
+            id: course.id || "k" + Math.random().toString(36).slice(2, 8),
+            name: course.name,
+            strokeIndex: course.strokeIndex.slice(0, HOLES_PER_MATCH),
+            pars: Array.isArray(course.pars) ? course.pars.slice(0, HOLES_PER_MATCH) : []
+          });
         }
         courses.sort(function (x, y) { return x.name.localeCompare(y.name); });
         saveCourses(courses);

@@ -85,7 +85,7 @@ Build in this order. Check items off as they're done.
 - [ ] GHIN handicap lookup (need to confirm whether USGA/GHIN allows API
       access for an app like this; manual entry until then)
 - [x] Side games: closest to the pin, long drive and custom contests per round (winners only, tally on the Leaderboard, no money). Skins per round: pick each hole's skin winner or a tie; ties carry over; totals on the Leaderboard (no score entry needed)
-- [ ] Course data / scorecards (started: saved courses keep each course's stroke index on the phone, to pick for later rounds; pars and yardages not yet)
+- [ ] Course data / scorecards (started: each round has pars and stroke index, filled by typing or by pasting a row copied from a scorecard photo with iPhone Live Text; saved courses keep both on the phone; yardages not yet)
 - [ ] Trophy, photos, trash talk feed (started: 🏆 Trip awards card on the Leaderboard — score, MVP, biggest win, skins king, side games star)
 
 ## Product principles

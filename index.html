@@ -1592,6 +1592,9 @@
 
     /* One Games tab result on a past trip: name and status, then the scores */
     .history-game {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       background: var(--field);
       border-radius: 12px;
       padding: 10px 14px;
@@ -1674,6 +1677,8 @@
 
     .nines-game-row + .nines-game-row { border-top: 1px solid #edf0eb; }
     .nines-game-row > span:first-child { flex: 1; min-width: 0; }
+    .nines-game-row > .icon-badge + span { flex: 1; min-width: 0; }
+    .nines-game-row > span.icon-badge { flex: none; }
     .nines-game-row b { display: block; font-size: 16px; }
     .nines-game-row span span { font-size: 13px; color: #5b6459; }
     .nines-chevron { font-size: 24px; color: #9aa59c; }
@@ -2310,7 +2315,23 @@
       text-align: left;
     }
 
-    .award-icon { font-size: 26px; }
+    /* Icons in small tinted squares (awards, side games, games on the History page) */
+    .icon-badge {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      vertical-align: middle;
+    }
+    .icon-badge .icon { width: 20px; height: 20px; margin: 0; }
+    .icon-badge.green { background: #e2efe6; color: #1d5c3a; }
+    .icon-badge.blue { background: #e3ebf8; color: #1f4e9c; }
+    .icon-badge.gold { background: #f7efd6; color: #7a5c0c; }
+    .icon-badge.red { background: #f8e4e2; color: #b3261e; }
+    .side-line > span:first-child { display: flex; align-items: center; gap: 10px; }
     .award-what { font-size: 13px; color: #6b6f69; }
     .award-who { font-size: 17px; font-weight: bold; }
     .award-detail { font-size: 14px; color: #4a5548; }
@@ -2615,7 +2636,7 @@
         <li><b>Live scores:</b> the captain taps <b>Edit setup</b>, then <b>Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
         <li><b>Captain PIN:</b> in <b>Live sharing</b> (before or after you start sharing), tap <b>Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
-        <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
+        <li><b>Trip awards</b> sit at the top of the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip. Your History is kept.</li>
       </ul>
@@ -3137,12 +3158,32 @@
       plus: "M12 5v14M5 12h14",
       nine: "M12 3l9 9-9 9-9-9zM12 9.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM13.6 10.8v1.2a2 2 0 0 1-2 2.2h-.8",
       link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
-      info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5M12 8v.01"
+      info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5M12 8v.01",
+      medal: "M7 2l3.5 6.5M17 2l-3.5 6.5M12 8a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM12 12l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z",
+      coins: "M9 4c3.3 0 6 1.3 6 3s-2.7 3-6 3-6-1.3-6-3 2.7-3 6-3zM3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7M9 14v3c0 1.7 2.7 3 6 3s6-1.3 6-3v-4c0-1.6-2.4-2.9-5.5-3",
+      target: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11.5v1",
+      swords: "M4 4l10 10M4 4h4M4 4v4M20 4L10 14M20 4h-4M20 4v4M7 17l-3 3M17 17l3 3M8 14l2 2M16 14l-2 2",
+      flame: "M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z",
+      star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
     };
 
     function icon(name) {
       return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>';
     }
+
+    // An icon in a small tinted square, at the start of a list row. tone: green, blue, gold or red.
+    function iconBadge(name, tone) {
+      const badge = document.createElement("span");
+      badge.className = "icon-badge " + (tone || "green");
+      badge.innerHTML = icon(name);
+      return badge;
+    }
+
+    // Which icon (and colour) each kind of game or prize uses, everywhere in the app
+    const GAME_ICONS = {
+      nines: ["nine", "green"], skins: ["coins", "gold"], nassau: ["swords", "red"],
+      contest: ["target", "green"], mvp: ["medal", "gold"], biggest: ["flame", "red"], star: ["star", "blue"]
+    };
 
     // Put an icon in front of anything in the page marked data-icon="..."
     document.querySelectorAll("[data-icon]").forEach(function (el) {
@@ -4000,6 +4041,7 @@
           row.className = "nines-game-row";
           row.innerHTML = '<span><span class="game-kind"></span><b></b><span></span></span><span class="nines-chevron">›</span>';
           row.querySelector(".game-kind").textContent = GAME_TYPES[game.type].name;
+          row.prepend(iconBadge(GAME_ICONS[game.type][0], GAME_ICONS[game.type][1]));
           row.querySelector("b").textContent = withGame(game, function () { return everyone().map(ninesName).join(" · "); });
           row.querySelector("b + span").textContent = ninesSummary(game);
           row.addEventListener("click", function () {
@@ -4715,11 +4757,9 @@
         card.appendChild(el);
         return el;
       }
-      function award(icon, what, who, detail) {
+      function award(kind, what, who, detail) {
         const row = add("div", "award");
-        const pic = document.createElement("div");
-        pic.className = "award-icon";
-        pic.textContent = icon;
+        const pic = iconBadge(GAME_ICONS[kind][0], GAME_ICONS[kind][1]);
         const words = document.createElement("div");
         for (const [className, text] of [["award-what", what], ["award-who", who], ["award-detail", detail]]) {
           const line = document.createElement("div");
@@ -4733,7 +4773,7 @@
 
       // The headline: who won (or who leads), and the score
       const score = cupScore();
-      add("div", "awards-title", "🏆 Trip awards");
+      add("div", "awards-title", "Trip awards").insertAdjacentHTML("afterbegin", icon("trophy"));
       add("div", "awards-trip", tripNameInput.value.trim() || "TripCup");
       let result = "All square so far";
       let side = "";
@@ -4759,7 +4799,7 @@
         const detail = mvp.keys.length === 1
           ? formatPoints(mvp.value) + " pts · " + r.won + "-" + r.lost + "-" + r.halved
           : formatPoints(mvp.value) + " pts each";
-        award("🥇", "MVP", namesOf(mvp.keys), detail);
+        award("mvp", "MVP", namesOf(mvp.keys), detail);
       }
 
       // Biggest win: the largest margin, e.g. 6 & 5 beats 3 & 2
@@ -4778,7 +4818,7 @@
         const loserSide = winnerSide === "a" ? "b" : "a";
         const winners = sideNames(biggest.item.round, biggest.item.match, winnerSide) || (winnerSide === "a" ? nameA() : nameB());
         const losers = sideNames(biggest.item.round, biggest.item.match, loserSide) || (loserSide === "a" ? nameA() : nameB());
-        award("🔥", "Biggest win", winners, "beat " + losers + " " + margin + " · " + (biggest.item.round.name || "Round"));
+        award("biggest", "Biggest win", winners, "beat " + losers + " " + margin + " · " + (biggest.item.round.name || "Round"));
       }
 
       // Skins king: most skins over the whole trip
@@ -4790,7 +4830,7 @@
       }
       const skinsKing = topOf(skins);
       if (skinsKing.value > 0) {
-        award("💰", "Skins king", namesOf(skinsKing.keys), skinsKing.value + (skinsKing.value === 1 ? " skin" : " skins"));
+        award("skins", "Skins king", namesOf(skinsKing.keys), skinsKing.value + (skinsKing.value === 1 ? " skin" : " skins"));
       }
 
       // Side games: most wins (closest to the pin, long drive and the rest)
@@ -4802,7 +4842,7 @@
       }
       const sideStar = topOf(sideWins);
       if (sideStar.value > 0) {
-        award("🎯", "Side games star", namesOf(sideStar.keys), sideStar.value + (sideStar.value === 1 ? " win" : " wins"));
+        award("star", "Side games star", namesOf(sideStar.keys), sideStar.value + (sideStar.value === 1 ? " win" : " wins"));
       }
 
       return card;
@@ -5045,7 +5085,8 @@
 
       const name = document.createElement("div");
       name.className = "history-name";
-      name.textContent = (trip.winner ? "🏆 " : "") + trip.name;
+      name.textContent = trip.name;
+      if (trip.winner) name.insertAdjacentHTML("afterbegin", icon("trophy"));
       head.appendChild(name);
 
       const date = document.createElement("div");
@@ -5107,7 +5148,8 @@
             line.style.background = "var(--field)";
             line.style.boxShadow = "none";
             const what = document.createElement("span");
-            what.textContent = "🏅 " + contest.label;
+            what.textContent = contest.label;
+            what.prepend(iconBadge("target", "green"));
             const who = document.createElement("b");
             who.textContent = contest.winner || "–";
             line.appendChild(what);
@@ -5120,7 +5162,8 @@
             line.style.background = "var(--field)";
             line.style.boxShadow = "none";
             const what = document.createElement("span");
-            what.textContent = "💰 Skins";
+            what.textContent = "Skins";
+            what.prepend(iconBadge("coins", "gold"));
             const who = document.createElement("b");
             who.textContent = round.skins;
             line.appendChild(what);
@@ -5145,11 +5188,16 @@
             line.className = "history-game";
             const what = document.createElement("div");
             what.className = "history-game-name";
-            what.textContent = "🎲 " + game.name + " · " + game.status;
+            what.textContent = game.name + " · " + game.status;
             const result = document.createElement("div");
             result.textContent = game.result;
-            line.appendChild(what);
-            line.appendChild(result);
+            // The game's icon (looked up from its name: older saves only have the name)
+            const type = Object.keys(GAME_TYPES).find(function (t) { return GAME_TYPES[t].name === game.name; }) || "nines";
+            line.appendChild(iconBadge(GAME_ICONS[type][0], GAME_ICONS[type][1]));
+            const words = document.createElement("div");
+            words.appendChild(what);
+            words.appendChild(result);
+            line.appendChild(words);
             section.appendChild(line);
           }
           detail.appendChild(section);
@@ -6055,6 +6103,7 @@
           text.appendChild(kind);
           text.appendChild(names);
           text.appendChild(sub);
+          row.appendChild(iconBadge(GAME_ICONS[game.type][0], GAME_ICONS[game.type][1]));
           row.appendChild(text);
           row.insertAdjacentHTML("beforeend", '<span class="nines-chevron">›</span>');
           row.addEventListener("click", function () {
@@ -7264,10 +7313,12 @@
       lastWinner = score.winner;
 
       if (pointsA >= pointsToWin) {
-        status.textContent = "🏆 " + nameA() + " win the cup!";
+        status.innerHTML = icon("trophy");
+        status.append(nameA() + " win the cup!");
         status.className = "winner";
       } else if (pointsB >= pointsToWin) {
-        status.textContent = "🏆 " + nameB() + " win the cup!";
+        status.innerHTML = icon("trophy");
+        status.append(nameB() + " win the cup!");
         status.className = "winner";
       } else {
         status.textContent = formatPoints(pointsToWin) + (pointsToWin === 1 ? " point" : " points") + " needed to win the cup";
@@ -7319,7 +7370,7 @@
       for (const side of ["a", "b"]) {
         const left = target - score[side];
         const text = document.createElement("span");
-        text.textContent = left > 0 ? formatPoints(left) + " to go" : "🏆 Won the cup";
+        text.textContent = left > 0 ? formatPoints(left) + " to go" : "Won the cup";
         toGo.appendChild(text);
       }
       race.appendChild(toGo);

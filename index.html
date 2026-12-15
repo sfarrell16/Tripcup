@@ -40,12 +40,14 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #f4f6f3;
       color: #1d2a1f;
+      /* Same-width digits everywhere, so columns of scores line up and "10" doesn't jump to "11" */
+      font-variant-numeric: tabular-nums;
     }
 
     h1 {
       text-align: center;
       margin: 8px 0 24px;
-      font-size: 32px;
+      font-size: 34px;
     }
 
     /* The trip name is a text box made to look like the heading */
@@ -84,7 +86,7 @@
       min-width: 0;
       margin: 0;
       text-align: left;
-      font-size: 24px;
+      font-size: 22px;
       line-height: 1.15;
     }
 
@@ -196,7 +198,7 @@
     /* The line under the team cards: "3½ points needed to win the cup" */
     #cup-status {
       text-align: center;
-      font-size: 16px;
+      font-size: 17px;
       margin-top: 12px;
       color: #4a5548;
     }
@@ -235,7 +237,7 @@
 
     #welcome h2 {
       margin: 22px 0 4px;
-      font-size: 40px;
+      font-size: 34px;
       letter-spacing: -1px;
     }
 
@@ -295,7 +297,7 @@
 
     #celebration h2 {
       margin: 0;
-      font-size: 30px;
+      font-size: 28px;
       line-height: 1.2;
     }
 
@@ -311,7 +313,7 @@
     #celebration button {
       min-height: 48px;
       padding: 0 28px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 999px;
       border: 0;
@@ -372,7 +374,7 @@
       justify-content: center;
       gap: 8px;
       margin-top: 8px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
@@ -380,7 +382,7 @@
       width: 96px;
       min-height: 40px;
       box-sizing: border-box;
-      font-size: 16px;
+      font-size: 17px;
       text-align: center;
       border-radius: 10px;
       border: 2px solid transparent;
@@ -412,7 +414,7 @@
 
     body.editing #edit-toggle {
       min-height: 48px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 14px;
       border-color: var(--accent);
       background: var(--accent);
@@ -503,7 +505,7 @@
 
     body.playing .points {
       margin-top: 2px;
-      font-size: 46px;
+      font-size: 48px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -511,7 +513,7 @@
       display: block;
       height: 18px;            /* keeps its room when empty, so nothing jumps */
       margin-top: 4px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
     }
 
@@ -528,7 +530,7 @@
 
     .to-win b {
       display: block;
-      font-size: 24px;
+      font-size: 22px;
       letter-spacing: 0;
       color: #1d2a1f;
     }
@@ -701,7 +703,7 @@
     .board-row .cell-status {
       justify-content: center;
       min-width: 84px;
-      font-size: 14px;
+      font-size: 15px;
       text-align: center;
       color: #4a5548;
       background: #f4f6f3;
@@ -716,7 +718,7 @@
     }
 
     .round-format {
-      font-size: 14px;
+      font-size: 15px;
       opacity: 0.8;
       margin-top: 2px;
     }
@@ -734,7 +736,7 @@
     .round-summary button {
       min-height: 40px;
       padding: 0 12px;
-      font-size: 14px;
+      font-size: 15px;
       border-radius: 10px;
       border: 0;
       background: white;
@@ -780,7 +782,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       padding: 0 8px;
     }
@@ -790,7 +792,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 14px;
+      font-size: 15px;
     }
 
     .stepper button {
@@ -830,7 +832,7 @@
       width: 100%;
       min-height: 52px;
       margin-top: 16px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 14px;
       border: 0;
@@ -872,7 +874,7 @@
     .result-buttons button {
       flex: 1;
       min-height: 52px;          /* big enough to tap with a thumb */
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 10px;
       border: 0;
@@ -895,7 +897,7 @@
       margin: 8px auto 0;
       min-height: 40px;
       padding: 0 20px;
-      font-size: 14px;
+      font-size: 15px;
       border-radius: 10px;
       border: 0;
       background: var(--field);
@@ -907,7 +909,7 @@
     /* The match status line: "Eagles 2 UP thru 5" */
     .match-status {
       text-align: center;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       margin-bottom: 10px;
       color: #4a5548;
@@ -996,7 +998,7 @@
     .score-names { flex: 1; min-width: 0; }
 
     .who {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       line-height: 1.5;
       overflow: hidden;
@@ -1089,7 +1091,7 @@
     .players select {
       width: 100%;
       min-height: 44px;
-      font-size: 16px;         /* 16px stops iPhones zooming in when you tap it */
+      font-size: 17px;         /* 16px stops iPhones zooming in when you tap it */
       border-radius: 10px;
       border: 2px solid;
       background: white;
@@ -1116,7 +1118,7 @@
       flex: none;
       min-height: 44px;
       box-sizing: border-box;
-      font-size: 16px;
+      font-size: 17px;
       text-align: center;
       border-radius: 10px;
       border: 2px solid transparent;
@@ -1129,7 +1131,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
@@ -1158,7 +1160,7 @@
     }
 
     .stroke-index summary {
-      font-size: 14px;
+      font-size: 15px;
       cursor: pointer;
       padding: 6px 0;
     }
@@ -1180,7 +1182,7 @@
       width: 100%;
       box-sizing: border-box;
       min-height: 40px;
-      font-size: 16px;
+      font-size: 17px;
       text-align: center;
       border-radius: 8px;
       border: 0;
@@ -1197,7 +1199,7 @@
       width: 100%;
       box-sizing: border-box;
       margin-top: 6px;
-      font-size: 16px;   /* 16px stops iPhone zooming in when you tap it */
+      font-size: 17px;   /* 16px stops iPhone zooming in when you tap it */
       border-radius: 10px;
       border: 0;
       padding: 8px 10px;
@@ -1233,7 +1235,7 @@
       flex: none;
       min-height: 44px;
       padding: 0 12px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
       border-radius: 10px;
       border: 0;
@@ -1311,7 +1313,7 @@
 
     #live summary {
       padding: 14px 12px;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -1354,7 +1356,7 @@
 
     #backup summary {
       padding: 14px 12px;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -1365,13 +1367,13 @@
 
     .backup-body p {
       margin: 0 0 10px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
     .backup-body h3 {
       margin: 16px 0 8px;
-      font-size: 16px;
+      font-size: 17px;
     }
 
     .backup-buttons {
@@ -1406,7 +1408,7 @@
       margin-bottom: 8px;
       box-sizing: border-box;
       padding: 8px;
-      font-size: 14px;
+      font-size: 15px;
       font-family: monospace;
       border-radius: 10px;
       border: 2px solid transparent;
@@ -1418,7 +1420,7 @@
     /* The tappable "Players" heading that opens and closes the rosters */
     #roster summary {
       padding: 14px 12px;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -1429,7 +1431,7 @@
 
     .roster-team h3 {
       margin: 12px 0 8px;
-      font-size: 16px;
+      font-size: 17px;
     }
 
     .roster-team-a h3 { color: var(--team-a); }
@@ -1454,7 +1456,7 @@
       min-height: 44px;
       box-sizing: border-box;
       padding: 6px 10px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -1488,7 +1490,7 @@
       width: 100%;
       min-height: 52px;
       margin-top: 24px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 14px;
       border: 0;
@@ -1566,7 +1568,7 @@
     }
 
     .history-name {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
     }
 
@@ -1652,7 +1654,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border: 1.5px solid #d9ddd6;
       border-radius: 10px;
       padding: 0 10px;
@@ -1679,9 +1681,9 @@
     .nines-game-row > span:first-child { flex: 1; min-width: 0; }
     .nines-game-row > .icon-badge + span { flex: 1; min-width: 0; }
     .nines-game-row > span.icon-badge { flex: none; }
-    .nines-game-row b { display: block; font-size: 16px; }
+    .nines-game-row b { display: block; font-size: 17px; }
     .nines-game-row span span { font-size: 13px; color: #5b6459; }
-    .nines-chevron { font-size: 24px; color: #9aa59c; }
+    .nines-chevron { font-size: 22px; color: #9aa59c; }
 
     .game-kind {
       display: block;
@@ -1785,7 +1787,7 @@
 
     .card-dot.dot-a { background: var(--team-a); }
     .card-dot.dot-b { background: var(--team-b); }
-    .nines-bet-row .score-tag { flex: none; font-size: 16px; min-width: 48px; padding: 5px 9px; }
+    .nines-bet-row .score-tag { flex: none; font-size: 17px; min-width: 48px; padding: 5px 9px; }
     .card-matches .score-row { padding: 10px 14px; margin-bottom: 0; }
     .card-matches .score-row + .score-row { border-top: 1px solid #edf0eb; }
     .nines-card th small.par { color: #9aa59c; }
@@ -1815,7 +1817,7 @@
       font-weight: bold;
     }
     .linked-tick { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
-    .linked-name { flex: 1; font-size: 16px; font-weight: bold; }
+    .linked-name { flex: 1; font-size: 17px; font-weight: bold; }
     .linked-score { min-width: 44px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
     /* Scorecard marks: circle = birdie, two circles = eagle, square = bogey, two squares = double */
     .mark {
@@ -1841,11 +1843,11 @@
       justify-content: space-between;
       gap: 12px;
       padding: 12px 14px;
-      font-size: 14px;
+      font-size: 15px;
       color: #5b6459;
     }
 
-    .nines-switch b { font-size: 16px; color: #1d2a1f; }
+    .nines-switch b { font-size: 17px; color: #1d2a1f; }
     .nines-switch input { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
 
     /* The course card reuses the trip's Scorecard boxes, recoloured for a white card */
@@ -1898,7 +1900,7 @@
       border-radius: 10px;
       background: #e3e6e1;
       color: #1d2a1f;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
     }
 
@@ -1935,7 +1937,7 @@
       align-items: center;
       justify-content: space-between;
       margin-top: 10px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
       color: #5b6459;
     }
@@ -1948,7 +1950,7 @@
       border: 0;
       border-radius: 8px;
       background: none;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       color: #5b6459;
     }
@@ -1958,8 +1960,8 @@
     .nines-score-row { margin-top: 0; }
     .nines-group:has(.nines-score-row) { margin-top: 12px; }
     .nines-who { flex: 1; min-width: 0; }
-    .nines-who b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .nines-who span { font-size: 12.5px; color: #5b6459; }
+    .nines-who b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nines-who span { font-size: 13px; color: #5b6459; }
 
     .nines-shot {
       display: inline-block;
@@ -1985,7 +1987,7 @@
       border: 0;
       background: none;
       color: #1d5c3a;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: bold;
     }
 
@@ -2015,7 +2017,7 @@
       color: white;
     }
 
-    .nines-points small { font-size: 9.5px; margin-top: 2px; opacity: 0.85; }
+    .nines-points small { font-size: 11px; margin-top: 2px; opacity: 0.85; }
     .nines-points.best { background: #1d5c3a; }
     .nines-points.worst { background: #d5ddd7; color: #24352a; }
 
@@ -2032,12 +2034,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 800;
     }
 
     .nines-rank.first { background: #c99a1e; color: white; }
-    .nines-stand-name { flex: 1; font-size: 16px; font-weight: bold; }
+    .nines-stand-name { flex: 1; font-size: 17px; font-weight: bold; }
     .nines-stand-row b { font-size: 20px; font-variant-numeric: tabular-nums; }
     .nines-vs { min-width: 44px; text-align: right; font-size: 13px; font-weight: bold; color: #5b6459; }
     .nines-vs.up { color: #1d5c3a; }
@@ -2046,13 +2048,13 @@
     .nines-card {
       width: 100%;
       border-collapse: collapse;
-      font-size: 14px;
+      font-size: 15px;
       font-variant-numeric: tabular-nums;
     }
 
     .nines-card th, .nines-card td { text-align: center; padding: 8px 0; }
     .nines-card th { font-size: 11px; color: #5b6459; vertical-align: top; cursor: pointer; }
-    .nines-card th small { display: block; color: #c99a1e; font-size: 10px; }
+    .nines-card th small { display: block; color: #c99a1e; font-size: 11px; }
     .nines-card th.here { color: #1d5c3a; text-decoration: underline; }
     .nines-card tr + tr td { border-top: 1px solid #edf0eb; }
     .nines-card td.nines-card-name {
@@ -2104,7 +2106,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -2131,7 +2133,7 @@
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -2165,7 +2167,7 @@
       min-width: 0;
       min-height: 44px;
       box-sizing: border-box;
-      font-size: 16px;
+      font-size: 17px;
       border-radius: 10px;
       border: 2px solid transparent;
       background: var(--field);
@@ -2203,7 +2205,7 @@
       flex: 1 1 auto;
       min-height: 44px;
       padding: 0 10px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
       border-radius: 10px;
       border: 0;
@@ -2214,7 +2216,7 @@
     /* Skins: one picker for the hole being played, and a running count */
     .skins-count {
       margin-top: 6px;
-      font-size: 14px;
+      font-size: 15px;
       color: #4a5548;
     }
 
@@ -2308,13 +2310,13 @@
     }
 
     .awards-result {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       margin-top: 10px;
     }
 
     .awards-score {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: bold;
       margin: 2px 0 12px;
     }
@@ -2350,7 +2352,7 @@
     .side-line > span:first-child { display: flex; align-items: center; gap: 10px; }
     .award-what { font-size: 13px; color: #6b6f69; }
     .award-who { font-size: 17px; font-weight: bold; }
-    .award-detail { font-size: 14px; color: #4a5548; }
+    .award-detail { font-size: 15px; color: #4a5548; }
 
     /* Player records: the small grey key under the heading, and the record on the right */
     .records-key {
@@ -2381,7 +2383,7 @@
       margin: 24px auto 8px;
       min-height: 44px;
       padding: 0 20px;
-      font-size: 14px;
+      font-size: 15px;
       border-radius: 10px;
       border: 2px solid #b3261e;
       background: white;
@@ -2796,7 +2798,7 @@
     function showTripName() {
       const name = tripNameInput.value.trim();
       document.title = name || "TripCup";
-      if (editing) tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "24px" : "";
+      if (editing) tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "22px" : "";
       else tripNameInput.style.fontSize = name.length > 22 ? "17px" : name.length > 15 ? "20px" : "";
     }
     const teamAInput = document.getElementById("team-a-name");

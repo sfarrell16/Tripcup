@@ -1817,7 +1817,23 @@
     .linked-tick { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
     .linked-name { flex: 1; font-size: 16px; font-weight: bold; }
     .linked-score { min-width: 44px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
-    .nines-card td.under-par { color: #1d5c3a; font-weight: 800; text-decoration: underline; }
+    /* Scorecard marks: circle = birdie, two circles = eagle, square = bogey, two squares = double */
+    .mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-width: 22px;
+      height: 22px;
+      border: 1.5px solid transparent;
+    }
+    .mark.birdie, .mark.eagle { border-color: #b3261e; border-radius: 50%; color: #b3261e; font-weight: 700; }
+    .mark.eagle { outline: 1.5px solid #b3261e; outline-offset: 1.5px; }
+    .mark.bogey, .mark.double { border-color: #5b6459; border-radius: 2px; }
+    .mark.double { outline: 1.5px solid #5b6459; outline-offset: 1.5px; }
+    .mark-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 4px 0; font-size: 13px; color: #5b6459; }
+    .mark-key > span { display: inline-flex; align-items: center; gap: 6px; }
+    .mark-key .mark { min-width: 14px; height: 14px; }
 
     .nines-switch {
       display: flex;
@@ -4008,6 +4024,7 @@
 
       box.appendChild(makeCardTable(round, card, rows, 0, "Front 9", "Out"));
       box.appendChild(makeCardTable(round, card, rows, 9, "Back 9", "In"));
+      if (parsReady(round)) box.appendChild(makeMarkKey());
 
       const stop = document.createElement("button");
       stop.className = "danger-link";
@@ -4091,6 +4108,34 @@
     }
 
     // Everyone's gross scores for one nine (tap a hole number to go to it)
+    // ----- Scorecard marks -----
+    // Golfers read a scorecard by shape: a circle is a birdie, two circles an eagle (or better),
+    // a square a bogey, two squares a double bogey (or worse). Par has no mark.
+    function markScore(td, gross, parText) {
+      const par = parseInt(parText, 10);
+      const number = document.createElement("span");
+      number.textContent = gross;
+      if (par) {
+        const diff = gross - par;
+        const kind = diff <= -2 ? "eagle" : diff === -1 ? "birdie" : diff === 1 ? "bogey" : diff >= 2 ? "double" : "";
+        if (kind) number.className = "mark " + kind;
+      }
+      td.appendChild(number);
+    }
+
+    // The key under a scorecard: what each shape means
+    function makeMarkKey() {
+      const key = document.createElement("div");
+      key.className = "mark-key";
+      for (const [kind, label] of [["eagle", "Eagle"], ["birdie", "Birdie"], ["bogey", "Bogey"], ["double", "Double+"]]) {
+        const item = document.createElement("span");
+        item.innerHTML = '<span class="mark ' + kind + '"></span>';
+        item.append(label);
+        key.appendChild(item);
+      }
+      return key;
+    }
+
     function makeCardTable(round, card, rows, first, title, totalLabel) {
       const wrap = document.createElement("div");
       wrap.appendChild(sectionTitle(title + " · scores"));
@@ -4121,10 +4166,8 @@
           const td = document.createElement("td");
           const scores = card.scores[h];
           if (scores && Number.isInteger(scores[row.key])) {
-            td.textContent = scores[row.key];
+            markScore(td, scores[row.key], round.pars[h]);
             sum += scores[row.key];
-            const par = parseInt(round.pars[h], 10);
-            if (par && scores[row.key] < par) td.className = "under-par";   // birdie or better
           }
           tr.appendChild(td);
         }
@@ -6605,6 +6648,7 @@
       box.appendChild(makeNinesStandings());
       box.appendChild(makeNinesCard(0, "Front 9", "Out"));
       box.appendChild(makeNinesCard(9, "Back 9", "In"));
+      if (nines.type === "nassau" && parsReady(nines)) box.appendChild(makeMarkKey());
       box.appendChild(makeNinesAllGames());
       return box;
     }
@@ -6849,7 +6893,7 @@
               td.classList.add("faint");
             }
           } else if (nines.scores[h]) {
-            td.textContent = nines.scores[h][i];
+            markScore(td, nines.scores[h][i], nines.pars[h]);
             sum += nines.scores[h][i];
           }
           tr.appendChild(td);

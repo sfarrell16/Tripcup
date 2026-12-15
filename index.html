@@ -1784,18 +1784,31 @@
     .card-matches .score-row { padding: 10px 14px; margin-bottom: 0; }
     .card-matches .score-row + .score-row { border-top: 1px solid #edf0eb; }
     .nines-card th small.par { color: #9aa59c; }
-    .card-add-games { display: flex; gap: 8px; margin-top: 10px; }
-    .card-add-games button {
-      flex: 1;
-      min-height: 46px;
-      border: 1.5px dashed #c9cfc6;
-      border-radius: 12px;
-      background: white;
-      color: #1d5c3a;
+    .nines-game-row.card-add-game { color: var(--accent); font-weight: bold; font-size: 17px; }
+    .nines-game-row.card-add-game:disabled { opacity: 0.4; }
+
+    /* The screen's main button stays in reach at the bottom (just above the tabs) while you scroll */
+    .sticky-actions {
+      position: sticky;
+      bottom: calc(70px + env(safe-area-inset-bottom));
+      z-index: 20;
+      margin: 0 -4px;
+      padding: 0 4px 8px;
+      background: linear-gradient(to bottom, rgba(244, 246, 243, 0), #f4f6f3 14px);
+    }
+
+    /* Anything that removes something: a quiet red link, never a big button */
+    .danger-link {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 18px;
+      border: 0;
+      background: none;
+      color: #b3261e;
       font-size: 15px;
       font-weight: bold;
     }
-    .card-add-games button:disabled { opacity: 0.4; }
     .linked-tick { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
     .linked-name { flex: 1; font-size: 16px; font-weight: bold; }
     .linked-score { min-width: 44px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
@@ -2541,7 +2554,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
-        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">+ Skins</span>, <span class="btn-name">+ Nassau</span> or <span class="btn-name">+ Nines</span> starts a side game with the card's players and scores, so nothing is typed twice.</li>
+        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">Add a side game</span> starts Skins, Nassau or Nines with the card's players and scores, so nothing is typed twice.</li>
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the <b>Leaders</b> tab.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
@@ -3913,9 +3926,9 @@
       }
       box.appendChild(results);
 
-      // Save / clear / next
+      // Save / clear / next: the screen's main button, kept in reach at the bottom while you scroll
       const actions = document.createElement("div");
-      actions.className = "nines-actions";
+      actions.className = "nines-actions sticky-actions";
       if (saved) {
         const clear = document.createElement("button");
         clear.className = "nines-plain";
@@ -3956,8 +3969,8 @@
       box.appendChild(makeCardTable(round, card, rows, 9, "Back 9", "In"));
 
       const stop = document.createElement("button");
-      stop.className = "nines-plain";
-      stop.innerHTML = icon("trash") + "Stop using this card";
+      stop.className = "danger-link";
+      stop.textContent = "Stop using this card";
       stop.addEventListener("click", function () {
         ask({ title: "Stop using this card?", text: "The matches keep the holes played so far and go back to the tap buttons. The card's scores are deleted" +
           (sharedCode ? " for everyone." : "."), yes: "Stop using card", danger: true }, function () {
@@ -3977,9 +3990,10 @@
       const cardId = cardHere.card;
       wrap.appendChild(sectionTitle("Side games on this card"));
       const ids = gamesOnCard(cardId);
-      if (ids.length) {
-        const group = document.createElement("div");
-        group.className = "nines-group";
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      wrap.appendChild(group);
+      {
         for (const id of ids) {
           const game = ninesGames[id];
           const row = document.createElement("button");
@@ -3996,23 +4010,26 @@
           });
           group.appendChild(row);
         }
-        wrap.appendChild(group);
       }
       if (pairSharesShots(round)) {
+        if (!ids.length) group.remove();
         wrap.appendChild(ninesNote("Side games need a score for each player, so they can't be linked to a " + round.format + " card. Start one on the Games tab instead."));
         return wrap;
       }
+      // One quiet row to add a game: it asks which kind
       const players = cardRows(round, card).length;
-      const add = document.createElement("div");
-      add.className = "card-add-games";
-      for (const type of ["skins", "nassau", "nines"]) {
-        const button = document.createElement("button");
-        button.textContent = "+ " + GAME_TYPES[type].name;
-        button.disabled = players < (type === "nines" ? 3 : 2);
-        button.addEventListener("click", function () { startLinkedGame(type, cardId, round, card); });
-        add.appendChild(button);
-      }
-      wrap.appendChild(add);
+      const add = document.createElement("button");
+      add.className = "nines-game-row card-add-game";
+      add.innerHTML = "<span>" + icon("plus") + "Add a side game</span>" + '<span class="nines-chevron">›</span>';
+      add.disabled = players < 2;
+      add.addEventListener("click", function () {
+        const kinds = ["skins", "nassau", "nines"].filter(function (type) { return players >= (type === "nines" ? 3 : 2); });
+        choose({ title: "Add a side game", text: "It uses this card's players and scores, so nothing is typed twice.",
+          choices: kinds.map(function (type) {
+            return { label: GAME_TYPES[type].name, run: function () { startLinkedGame(type, cardId, round, card); } };
+          }) });
+      });
+      group.appendChild(add);
       wrap.appendChild(ninesNote("A side game started here uses this card's players and scores, so nothing is typed twice. " +
         "Strokes are filled in from the roster handicaps (handicap minus the lowest); you can change them."));
       return wrap;
@@ -6311,8 +6328,8 @@
       box.appendChild(start);
 
       const remove = document.createElement("button");
-      remove.className = "nines-plain";
-      remove.innerHTML = icon("trash") + "Delete this game";
+      remove.className = "danger-link";
+      remove.textContent = "Delete this game";
       remove.addEventListener("click", function () {
         ask({ title: "Delete this " + GAME_TYPES[type].name + " game?", text: (sharedCode ? "It's deleted for everyone on the trip, and its" : "Its") + " scores can't be brought back.",
           yes: "Delete game", danger: true }, function () {
@@ -6503,9 +6520,9 @@
         if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
         box.appendChild(note);
 
-        // Save / clear / next
+        // Save / clear / next: the screen's main button, kept in reach at the bottom while you scroll
         const actions = document.createElement("div");
-        actions.className = "nines-actions";
+        actions.className = "nines-actions sticky-actions";
         if (saved) {
           const clear = document.createElement("button");
           clear.className = "nines-plain";

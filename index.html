@@ -3612,7 +3612,8 @@
     // Which icon (and colour) each kind of game or prize uses, everywhere in the app
     const GAME_ICONS = {
       nines: ["nine", "green"], skins: ["coins", "gold"], nassau: ["swords", "red"],
-      contest: ["target", "green"], mvp: ["medal", "gold"], biggest: ["flame", "red"], star: ["star", "blue"]
+      contest: ["target", "green"], mvp: ["medal", "gold"], biggest: ["flame", "red"], star: ["star", "blue"],
+      birdie: ["target", "blue"]
     };
 
     // Put an icon in front of anything in the page marked data-icon="..."
@@ -5651,55 +5652,19 @@
       return keys.map(winnerName).join(" & ");
     }
 
-    function makeAwards() {
+    // The trip awards as a list, worked out from the scores. Used by the Leaders tab now,
+    // and saved with the trip when it goes to History (so the results page can show them).
+    //   e.g. [{ kind: "mvp", what: "MVP", who: "Simmo", detail: "4 pts · 4-0-0" }, ...]
+    function awardList() {
+      const list = [];
+      function award(kind, what, who, detail) { list.push({ kind: kind, what: what, who: who, detail: detail }); }
       const finished = [];
       for (const round of rounds) {
         for (const match of round.matches) {
           if (matchInfo(match).finished) finished.push({ round: round, match: match });
         }
       }
-      if (finished.length === 0) return null;   // nothing to award yet
-
-      const card = document.createElement("div");
-      card.className = "awards";
-      function add(tag, className, text) {
-        const el = document.createElement(tag);
-        el.className = className;
-        if (text) el.textContent = text;
-        card.appendChild(el);
-        return el;
-      }
-      function award(kind, what, who, detail) {
-        const row = add("div", "award");
-        const pic = iconBadge(GAME_ICONS[kind][0], GAME_ICONS[kind][1]);
-        const words = document.createElement("div");
-        for (const [className, text] of [["award-what", what], ["award-who", who], ["award-detail", detail]]) {
-          const line = document.createElement("div");
-          line.className = className;
-          line.textContent = text;
-          words.appendChild(line);
-        }
-        row.appendChild(pic);
-        row.appendChild(words);
-      }
-
-      // The headline: who won (or who leads), and the score
-      const score = cupScore();
-      add("div", "awards-title", "Trip awards").insertAdjacentHTML("afterbegin", icon("trophy"));
-      add("div", "awards-trip", tripNameInput.value.trim() || "TripCup");
-      let result = "All square so far";
-      let side = "";
-      if (score.winner) { side = score.winner; result = (side === "a" ? nameA() : nameB()) + " win the cup!"; }
-      else if (score.a !== score.b) { side = score.a > score.b ? "a" : "b"; result = (side === "a" ? nameA() : nameB()) + " lead so far"; }
-      add("div", "awards-result" + (side ? " team-" + side : ""), result);
-      const scoreLine = add("div", "awards-score");
-      const pointsA = document.createElement("span");
-      pointsA.className = "team-a";
-      pointsA.textContent = formatPoints(score.a);
-      const pointsB = document.createElement("span");
-      pointsB.className = "team-b";
-      pointsB.textContent = formatPoints(score.b);
-      scoreLine.append(pointsA, " – ", pointsB);
+      if (finished.length === 0) return list;   // nothing to award yet
 
       // MVP: most points from their matches
       const records = playerRecords();
@@ -5733,6 +5698,13 @@
         award("biggest", "Biggest win", winners, "beat " + losers + " " + margin + " · " + (biggest.item.round.name || "Round"));
       }
 
+      // Most birdies: birdies or better typed on group scorecards (the tap buttons don't record strokes)
+      const birdies = birdieCounts();
+      const birdieKing = topOf(birdies);
+      if (birdieKing.value > 0) {
+        award("birdie", "Most birdies", birdieKing.keys.join(" & "), birdieKing.value + (birdieKing.value === 1 ? " birdie" : " birdies"));
+      }
+
       // Skins king: most skins over the whole trip
       const skins = {};
       for (const round of rounds) {
@@ -5756,8 +5728,79 @@
       if (sideStar.value > 0) {
         award("star", "Side games star", namesOf(sideStar.keys), sideStar.value + (sideStar.value === 1 ? " win" : " wins"));
       }
+      return list;
+    }
 
+    // Birdies or better for each player, from the group scorecards (by name)
+    function birdieCounts() {
+      const counts = {};
+      for (const round of rounds) {
+        for (const id of Object.keys(round.cards)) {
+          const card = round.cards[id];
+          const rows = cardRows(round, card);
+          card.scores.forEach(function (scores, h) {
+            const par = Number(round.pars[h]);
+            if (!scores || !par) return;
+            for (const row of rows) {
+              if (par - scores[row.key] >= 1) counts[row.name] = (counts[row.name] || 0) + 1;
+            }
+          });
+        }
+      }
+      return counts;
+    }
+
+    function makeAwards() {
+      const list = awardList();
+      if (list.length === 0) return null;   // nothing to award yet
+
+      const card = document.createElement("div");
+      card.className = "awards";
+      function add(tag, className, text) {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (text) el.textContent = text;
+        card.appendChild(el);
+        return el;
+      }
+
+      // The headline: who won (or who leads), and the score
+      const score = cupScore();
+      add("div", "awards-title", "Trip awards").insertAdjacentHTML("afterbegin", icon("trophy"));
+      add("div", "awards-trip", tripNameInput.value.trim() || "TripCup");
+      let result = "All square so far";
+      let side = "";
+      if (score.winner) { side = score.winner; result = (side === "a" ? nameA() : nameB()) + " win the cup!"; }
+      else if (score.a !== score.b) { side = score.a > score.b ? "a" : "b"; result = (side === "a" ? nameA() : nameB()) + " lead so far"; }
+      add("div", "awards-result" + (side ? " team-" + side : ""), result);
+      const scoreLine = add("div", "awards-score");
+      const pointsA = document.createElement("span");
+      pointsA.className = "team-a";
+      pointsA.textContent = formatPoints(score.a);
+      const pointsB = document.createElement("span");
+      pointsB.className = "team-b";
+      pointsB.textContent = formatPoints(score.b);
+      scoreLine.append(pointsA, " – ", pointsB);
+
+      for (const item of list) card.appendChild(makeAwardRow(item));
       return card;
+    }
+
+    // One award: its icon, what it's for, who won it and why
+    function makeAwardRow(item) {
+      const row = document.createElement("div");
+      row.className = "award";
+      const look = GAME_ICONS[item.kind] || GAME_ICONS.star;
+      row.appendChild(iconBadge(look[0], look[1]));
+      const words = document.createElement("div");
+      for (const [className, text] of [["award-what", item.what], ["award-who", item.who], ["award-detail", item.detail]]) {
+        const line = document.createElement("div");
+        line.className = className;
+        line.textContent = text;
+        words.appendChild(line);
+      }
+      row.appendChild(words);
+      return row;
     }
 
     // ---------- Player records ----------
@@ -5918,7 +5961,8 @@
                 a: sideNames(round, match, "a") || nameA(),
                 b: sideNames(round, match, "b") || nameB(),
                 status: shortStatus(match),
-                lead: m.lead
+                lead: m.lead,
+                result: m.finished ? m.result : ""   // "a", "b", "halved", or "" if not finished
               };
             }),
             contests: round.contests.map(function (contest) {
@@ -5928,8 +5972,70 @@
             skins: round.skins ? skinsSummary(skinsTally(round).won) || "No skins won" : ""
           };
         }),
-        games: snapshotGames()
+        games: snapshotGames(),
+        // For the results page (trips saved before these were added don't have them)
+        played: playedDates(),          // { first, last } times of the first and last holes, or null
+        clinch: clinchText(score),      // e.g. "Clinched on Sunday · Simmo 2 & 1"
+        awards: awardList(),
+        records: recordList()
       };
+    }
+
+    // When the first and last holes of the trip were scored (null if the times aren't known)
+    function playedDates() {
+      let first = 0, last = 0;
+      for (const round of rounds) {
+        for (const match of round.matches) {
+          for (const time of match.times) {
+            if (!time) continue;
+            if (!first || time < first) first = time;
+            if (time > last) last = time;
+          }
+        }
+      }
+      return first ? { first: first, last: last } : null;
+    }
+
+    // Which match won the cup: replay the finished matches in the order they finished,
+    // adding up the points, and find the one that took the winners over the line.
+    function clinchText(score) {
+      if (!score.winner) return "";
+      const done = [];
+      for (const round of rounds) {
+        for (const match of round.matches) {
+          const m = matchInfo(match);
+          if (!m.finished) continue;
+          const end = match.times[match.holes.length - 1] || 0;
+          if (!end) return "";   // a finish time isn't known, so the order can't be trusted
+          done.push({ round: round, match: match, m: m, end: end });
+        }
+      }
+      done.sort(function (x, y) { return x.end - y.end; });
+      const points = { a: 0, b: 0 };
+      for (const item of done) {
+        if (item.m.result === "halved") { points.a += 0.5; points.b += 0.5; }
+        else points[item.m.result] += 1;
+        if (points[score.winner] >= score.target) {
+          const day = new Date(item.end).toLocaleDateString(undefined, { weekday: "long" });
+          const side = item.m.result === "halved" ? score.winner : item.m.result;
+          const who = sideNames(item.round, item.match, side) || (side === "a" ? nameA() : nameB());
+          return "Clinched on " + day + " · " + who + " " + (item.m.result === "halved" ? "halved" : shortStatus(item.match));
+        }
+      }
+      return "";
+    }
+
+    // Everyone who played a finished match, best first: { name, side, won, lost, halved, points }
+    function recordList() {
+      const records = playerRecords();
+      const list = [];
+      for (const key in records) {
+        const r = records[key];
+        if (r.won + r.lost + r.halved === 0) continue;
+        list.push({ name: winnerName(key), side: key.slice(0, 1), won: r.won, lost: r.lost, halved: r.halved, points: r.points });
+      }
+      list.sort(function (x, y) { return y.points - x.points || y.won - x.won; });
+      return list;
     }
 
     // The Games tab's games, written out as text for the history page (games not started are left out)

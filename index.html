@@ -1641,36 +1641,96 @@
       font-weight: bold;
     }
 
-    .history-detail {
-      padding: 0 12px 12px;
+    /* ---------- Results page (a past trip, opened from History) ---------- */
+    .results-back {
+      min-height: 44px; padding: 0 4px; border: 0; background: none;
+      color: var(--accent-ink); font: inherit; font-size: 17px; font-weight: 600;
     }
-
-    .history-detail .board-row {
-      box-shadow: none;
-      background: var(--field);
+    .results-hero {
+      margin-top: 4px; padding: 22px 20px 20px; border-radius: 24px; text-align: center;
+      background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent), black 30%));
+      color: white;
     }
-
-    /* One Games tab result on a past trip: name and status, then the scores */
-    .history-game {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--field);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 6px;
-      font-size: 15px;
+    .results-hero.won-a { background: linear-gradient(160deg, var(--team-a), color-mix(in srgb, var(--team-a), black 30%)); }
+    .results-hero.won-b { background: linear-gradient(160deg, var(--team-b), color-mix(in srgb, var(--team-b), black 30%)); }
+    .results-kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; opacity: 0.85; }
+    .results-trip { font-size: 28px; font-weight: 800; margin: 4px 0 2px; overflow-wrap: anywhere; }
+    .results-when, .results-clinch { font-size: 13px; opacity: 0.85; }
+    .results-cup {
+      width: 64px; height: 64px; margin: 16px auto 8px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center;
+      color: #f2c94c;
     }
-
-    .history-game-name {
-      font-weight: 700;
+    .results-cup .icon { width: 34px; height: 34px; }
+    .results-champ { font-size: 20px; font-weight: 800; }
+    .results-score { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 12px 0 4px; }
+    .results-score .loser { opacity: 0.65; }
+    .results-team { font-size: 13px; font-weight: 600; opacity: 0.9; }
+    .results-points { font-size: 48px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .results-dash { font-size: 28px; opacity: 0.6; }
+    .results-heading {
+      margin: 22px 4px 8px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted);
     }
+    .results-awards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .results-awards .award {
+      display: block; margin: 0; padding: 14px; border-radius: 18px;
+      background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .results-awards .award .icon-badge { margin-bottom: 8px; }
+    .results-card {
+      background: var(--surface); border-radius: 18px; overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .results-card > div + div { border-top: 1px solid var(--line); }
+    .results-round { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+    .results-round-name { flex: 1; }
+    .results-round-name b { display: block; font-size: 15px; }
+    .results-round-name span { font-size: 12px; color: var(--muted); }
+    .results-pts { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .results-pts.side-a { color: var(--team-a); }
+    .results-pts.side-b { color: var(--team-b); }
+    .results-pts.dash { color: var(--faint); }
+    .results-match {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+      gap: 8px; padding: 10px 12px; font-size: 13px;
+    }
+    .results-match .right { text-align: right; }
+    .results-match .win { font-weight: 800; }
+    .results-badge {
+      padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      white-space: nowrap; color: white;
+    }
+    .results-badge.side-a { background: var(--team-a); }
+    .results-badge.side-b { background: var(--team-b); }
+    .results-badge.halved, .results-badge.open { background: var(--chip); color: var(--muted); }
+    .results-record { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 15px; }
+    .results-record .dot { width: 10px; height: 10px; border-radius: 5px; flex: none; }
+    .results-record .dot.side-a { background: var(--team-a); }
+    .results-record .dot.side-b { background: var(--team-b); }
+    .results-record .who { flex: 1; font-weight: 600; }
+    .results-record .wlh { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .results-record .pts { width: 44px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .results-game { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+    .results-game b { font-size: 15px; }
+    .results-game b + div { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .results .delete-history { margin: 16px auto 0; }
+    .results .sticky-actions { margin-top: 12px; }
+    .share-results {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: 54px; border: 0; border-radius: 16px;
+      background: var(--accent); color: white; font: inherit; font-size: 17px; font-weight: 700;
+    }
+    .share-results .icon { width: 20px; height: 20px; }
+    body.sunlight .results-card, body.sunlight .results-awards .award { border: 2px solid var(--ink); }
 
     /* ---------- Nines (5-3-1): its own tab, apart from the team matches ---------- */
     body.on-nines .scoreboard,
     body.on-nines #cup-status,
     body.on-nines #share-score,
     body.on-nines #edit-toggle { display: none; }   /* the sun button stays */
+    body.on-results .scoreboard,
+    body.on-results #cup-status { display: none; }   /* a past trip's results page has its own score */
 
     .nines-section {
       font-size: 12px;
@@ -3873,6 +3933,7 @@
       const showHelp = !editing && screen === "help";
       const showNines = !editing && screen === "nines";
       document.body.classList.toggle("on-nines", showNines);   // hides the team scoreboard
+      document.body.classList.toggle("on-results", showHistory && resultsTrip !== "");   // so does a past trip's results page
       localStorage.setItem(NINES_OPEN_KEY, showNines ? "yes" : "");   // reopen on Nines mid-game
       document.getElementById("tab-matches").classList.toggle("active", !showBoard && !showHistory && !showHelp && !showNines);
       document.getElementById("tab-nines").classList.toggle("active", showNines);
@@ -5921,7 +5982,7 @@
     const HISTORY_KEY = "tripcup-history";
 
     // Past trips the user has opened up to see the details (remembered while the page is open)
-    const openHistory = new Set();
+    let resultsTrip = "";   // the id of the past trip whose results page is open ("" = the History list)
 
     function loadHistory() {
       try {
@@ -6074,6 +6135,14 @@
     function drawHistory() {
       const history = loadHistory();
 
+      // One past trip open: its results page
+      const open = history.find(function (t) { return t.id === resultsTrip; });
+      if (open) {
+        roundsBox.appendChild(makeResultsPage(open));
+        return;
+      }
+      resultsTrip = "";
+
       if (history.length === 0) {
         roundsBox.appendChild(makeEmpty("clock", "No trips yet",
           "When a trip is over, it lands here with every result.", "Show me how", function () {
@@ -6088,17 +6157,15 @@
       }
     }
 
+    // A past trip in the History list: name, dates and final score. Tap to open its results.
     function makeHistoryCard(trip) {
       const card = document.createElement("div");
       card.className = "history-trip";
       // Show this trip in the colours it was played in (older saves fall back to navy and red)
       applyColours(card, trip.colourA, trip.colourB);
-      const isOpen = openHistory.has(trip.id);
 
-      // Top part: tap to open or close the details
       const head = document.createElement("button");
       head.className = "history-head";
-      head.setAttribute("aria-expanded", isOpen ? "true" : "false");
 
       const name = document.createElement("div");
       name.className = "history-name";
@@ -6108,7 +6175,7 @@
 
       const date = document.createElement("div");
       date.className = "history-date";
-      date.textContent = prettyDate(trip.savedOn);
+      date.textContent = tripDates(trip);
       head.appendChild(date);
 
       const score = document.createElement("div");
@@ -6120,125 +6187,204 @@
       head.appendChild(score);
 
       head.addEventListener("click", function () {
-        if (isOpen) openHistory.delete(trip.id);
-        else openHistory.add(trip.id);
+        resultsTrip = trip.id;
         drawTrip();
+        window.scrollTo(0, 0);
       });
       card.appendChild(head);
+      return card;
+    }
 
-      // Details: every round and match result, using the leaderboard's row style
-      if (isOpen) {
-        const detail = document.createElement("div");
-        detail.className = "history-detail";
-        for (const round of trip.rounds) {
-          const section = document.createElement("div");
-          section.className = "board-round";
-          const heading = document.createElement("h3");
-          heading.textContent = round.name + " ";
-          const format = document.createElement("span");
-          format.textContent = round.format;
-          heading.appendChild(format);
-          section.appendChild(heading);
+    // When a saved trip was played, e.g. "Oct 8–11, 2027" (or the day it was saved, for older trips)
+    function tripDates(trip) {
+      if (!trip.played) return prettyDate(trip.savedOn);
+      const first = new Date(trip.played.first), last = new Date(trip.played.last);
+      const withYear = { day: "numeric", month: "short", year: "numeric" };
+      if (first.toDateString() === last.toDateString()) return first.toLocaleDateString(undefined, withYear);
+      if (first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear()) {
+        return first.toLocaleDateString(undefined, { month: "short" }) + " " + first.getDate() + "–" + last.getDate() + ", " + last.getFullYear();
+      }
+      return first.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " – " + last.toLocaleDateString(undefined, withYear);
+    }
 
-          for (const match of round.matches) {
-            const row = document.createElement("div");
-            row.className = "board-row done";
-            const a = document.createElement("span");
-            a.className = "cell cell-a" + (match.lead > 0 ? " ahead" : "");
-            a.textContent = match.a;
-            const status = document.createElement("span");
-            status.className = "cell cell-status";
-            status.textContent = match.status;
-            const b = document.createElement("span");
-            b.className = "cell cell-b" + (match.lead < 0 ? " ahead" : "");
-            b.textContent = match.b;
-            row.appendChild(a);
-            row.appendChild(status);
-            row.appendChild(b);
-            section.appendChild(row);
-          }
+    // Who won a saved match: "a", "b", "halved" or "" (not finished).
+    // Trips saved before results were kept work it out from the status words.
+    function savedResult(match) {
+      if (match.result !== undefined) return match.result;
+      if (match.status === "Halved") return "halved";
+      if (/thru|Not started/.test(match.status)) return "";
+      return match.lead > 0 ? "a" : match.lead < 0 ? "b" : "";
+    }
 
-          // Side game winners (older history entries won't have any)
-          for (const contest of round.contests || []) {
-            const line = document.createElement("div");
-            line.className = "side-line";
-            line.style.background = "var(--field)";
-            line.style.boxShadow = "none";
-            const what = document.createElement("span");
-            what.textContent = contest.label;
-            what.prepend(iconBadge("target", "green"));
-            const who = document.createElement("b");
-            who.textContent = contest.winner || "–";
-            line.appendChild(what);
-            line.appendChild(who);
-            section.appendChild(line);
-          }
-          if (round.skins) {
-            const line = document.createElement("div");
-            line.className = "side-line";
-            line.style.background = "var(--field)";
-            line.style.boxShadow = "none";
-            const what = document.createElement("span");
-            what.textContent = "Skins";
-            what.prepend(iconBadge("coins", "gold"));
-            const who = document.createElement("b");
-            who.textContent = round.skins;
-            line.appendChild(what);
-            line.appendChild(who);
-            section.appendChild(line);
-          }
-          detail.appendChild(section);
-        }
+    // ---------- Results page ----------
+    // A finished trip's full results: the winner, awards, every round and match, player
+    // records and side games. Built only from the saved copy, so it works years later offline.
+    function makeResultsPage(trip) {
+      const page = document.createElement("div");
+      page.className = "results";
+      applyColours(page, trip.colourA, trip.colourB);
+      function add(parent, tag, className, text) {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined) el.textContent = text;
+        parent.appendChild(el);
+        return el;
+      }
+      function heading(text) { add(page, "h3", "results-heading", text); }
 
-        // Games tab results (older history entries won't have any)
-        if (trip.games && trip.games.length) {
-          const section = document.createElement("div");
-          section.className = "board-round";
-          const heading = document.createElement("h3");
-          heading.textContent = "Games ";
-          const note = document.createElement("span");
-          note.textContent = "not part of the cup";
-          heading.appendChild(note);
-          section.appendChild(heading);
-          for (const game of trip.games) {
-            const line = document.createElement("div");
-            line.className = "history-game";
-            const what = document.createElement("div");
-            what.className = "history-game-name";
-            what.textContent = game.name + " · " + game.status;
-            const result = document.createElement("div");
-            result.textContent = game.result;
-            // The game's icon (looked up from its name: older saves only have the name)
-            const type = Object.keys(GAME_TYPES).find(function (t) { return GAME_TYPES[t].name === game.name; }) || "nines";
-            line.appendChild(iconBadge(GAME_ICONS[type][0], GAME_ICONS[type][1]));
-            const words = document.createElement("div");
-            words.appendChild(what);
-            words.appendChild(result);
-            line.appendChild(words);
-            section.appendChild(line);
-          }
-          detail.appendChild(section);
-        }
+      const back = add(page, "button", "results-back", "‹ History");
+      back.addEventListener("click", function () {
+        resultsTrip = "";
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
 
-        const remove = document.createElement("button");
-        remove.className = "delete-history";
-        remove.textContent = "Delete this trip from history";
-        remove.addEventListener("click", function () {
-          // History is saved separately from the trip, so it keeps its own copy for Undo
-          const before = loadHistory();
-          saveHistory(before.filter(function (t) { return t.id !== trip.id; }));
-          drawTrip();
-          toast("\"" + trip.name + "\" deleted", { label: "Undo", run: function () {
-            saveHistory(before);
-            drawTrip();
-            toast("Brought back");
-          } });
-        });
-        detail.appendChild(remove);
-        card.appendChild(detail);
+      // The hero: who won, and the final score
+      let matchCount = 0;
+      for (const round of trip.rounds) matchCount += round.matches.length;
+      const hero = add(page, "div", "results-hero" + (trip.winner ? " won-" + trip.winner : ""));
+      add(hero, "div", "results-kicker", "Final results");
+      add(hero, "div", "results-trip", trip.name);
+      const facts = [tripDates(trip)];
+      if (trip.rounds.length) facts.push(trip.rounds.length + (trip.rounds.length === 1 ? " round" : " rounds"));
+      if (matchCount) facts.push(matchCount + (matchCount === 1 ? " match" : " matches"));
+      add(hero, "div", "results-when", facts.join(" · "));
+      add(hero, "div", "results-cup").innerHTML = icon("trophy");
+      const champion = trip.winner === "a" ? trip.teamA : trip.winner === "b" ? trip.teamB : "";
+      add(hero, "div", "results-champ", champion ? champion + " win the cup" : "No winner this time");
+      const score = add(hero, "div", "results-score");
+      [["a", trip.teamA, trip.pointsA], ["b", trip.teamB, trip.pointsB]].forEach(function (team, k) {
+        if (k === 1) add(score, "div", "results-dash", "–");
+        const side = add(score, "div", trip.winner && trip.winner !== team[0] ? "loser" : "");
+        add(side, "div", "results-team", team[1]);
+        add(side, "div", "results-points", formatPoints(team[2]));
+      });
+      if (trip.clinch) add(hero, "div", "results-clinch", trip.clinch);
+
+      // Trip awards, two to a row (trips saved before awards were kept don't have them)
+      if (trip.awards && trip.awards.length) {
+        heading("Trip awards");
+        const grid = add(page, "div", "results-awards");
+        for (const item of trip.awards) grid.appendChild(makeAwardRow(item));
       }
 
-      return card;
+      // Round by round: each round's points
+      if (trip.rounds.length) {
+        heading("Round by round");
+        const list = add(page, "div", "results-card");
+        for (const round of trip.rounds) {
+          const points = { a: 0, b: 0 };
+          for (const match of round.matches) {
+            const result = savedResult(match);
+            if (result === "halved") { points.a += 0.5; points.b += 0.5; }
+            else if (result) points[result] += 1;
+          }
+          const row = add(list, "div", "results-round");
+          const words = add(row, "div", "results-round-name");
+          add(words, "b", "", round.name || "Round");
+          add(words, "span", "", round.format);
+          add(row, "span", "results-pts side-a", formatPoints(points.a));
+          add(row, "span", "results-pts dash", "–");
+          add(row, "span", "results-pts side-b", formatPoints(points.b));
+        }
+      }
+
+      // Every match, round by round, with a badge in the winner's colour
+      for (const round of trip.rounds) {
+        if (!round.matches.length) continue;
+        heading((round.name || "Round") + " · " + round.format);
+        const list = add(page, "div", "results-card");
+        for (const match of round.matches) {
+          const result = savedResult(match);
+          const row = add(list, "div", "results-match");
+          add(row, "span", result === "a" ? "win" : "", match.a);
+          add(row, "span", "results-badge " + (result === "halved" ? "halved" : result ? "side-" + result : "open"), match.status);
+          add(row, "span", "right" + (result === "b" ? " win" : ""), match.b);
+        }
+      }
+
+      // Player records (older saves don't have them)
+      if (trip.records && trip.records.length) {
+        heading("Player records");
+        const list = add(page, "div", "results-card");
+        for (const r of trip.records) {
+          const row = add(list, "div", "results-record");
+          add(row, "span", "dot side-" + r.side);
+          add(row, "span", "who", r.name);
+          add(row, "span", "wlh", r.won + "-" + r.lost + "-" + r.halved);
+          add(row, "span", "pts", formatPoints(r.points));
+        }
+      }
+
+      // Side games: closest to the pin and the like, skins, and the Games tab
+      const games = [];
+      for (const round of trip.rounds) {
+        for (const contest of round.contests || []) {
+          games.push(["contest", contest.label + " · " + (round.name || "Round"), contest.winner || "No winner"]);
+        }
+        if (round.skins) games.push(["skins", "Skins · " + (round.name || "Round"), round.skins]);
+      }
+      for (const game of trip.games || []) {
+        // The game's icon (looked up from its name: older saves only have the name)
+        const type = Object.keys(GAME_TYPES).find(function (t) { return GAME_TYPES[t].name === game.name; }) || "nines";
+        games.push([type, game.name + " · " + game.status, game.result]);
+      }
+      if (games.length) {
+        heading("Side games");
+        const list = add(page, "div", "results-card");
+        for (const game of games) {
+          const row = add(list, "div", "results-game");
+          const look = GAME_ICONS[game[0]] || GAME_ICONS.star;
+          row.appendChild(iconBadge(look[0], look[1]));
+          const words = add(row, "div", "");
+          add(words, "b", "", game[1]);
+          add(words, "div", "", game[2]);
+        }
+      }
+
+      const remove = add(page, "button", "danger-link delete-history", "Delete this trip from history");
+      remove.addEventListener("click", function () {
+        // History is saved separately from the trip, so it keeps its own copy for Undo
+        const before = loadHistory();
+        saveHistory(before.filter(function (t) { return t.id !== trip.id; }));
+        resultsTrip = "";
+        drawTrip();
+        toast("\"" + trip.name + "\" deleted", { label: "Undo", run: function () {
+          saveHistory(before);
+          drawTrip();
+          toast("Brought back");
+        } });
+      });
+
+      // The one main button: share the results with the group
+      const actions = add(page, "div", "sticky-actions");
+      const share = add(actions, "button", "share-results");
+      share.innerHTML = icon("share") + " Share results";
+      share.addEventListener("click", function () { shareResults(trip); });
+      return page;
+    }
+
+    // The results as text, for the group chat
+    function resultsMessage(trip) {
+      const lines = [trip.name + " · final",
+        trip.teamA + " " + formatPoints(trip.pointsA) + " – " + formatPoints(trip.pointsB) + " " + trip.teamB];
+      if (trip.winner) lines.push((trip.winner === "a" ? trip.teamA : trip.teamB) + " win the cup!");
+      if (trip.clinch) lines.push(trip.clinch);
+      for (const item of trip.awards || []) lines.push(item.what + ": " + item.who + " (" + item.detail + ")");
+      return lines.join("\n");
+    }
+
+    function shareResults(trip) {
+      const text = resultsMessage(trip);
+      if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast("Results copied. Paste them into your group chat.");
+        }, function () { showToCopy("Copy the results", text); });
+      } else {
+        showToCopy("Copy the results", text);
+      }
     }
 
     // Scoring view: the round's name and format, and its score once it's finished.
@@ -8765,6 +8911,7 @@
 
     document.getElementById("tab-history").addEventListener("click", function () {
       screen = "history";
+      resultsTrip = "";   // back to the list of trips
       drawTrip();
     });
     document.getElementById("tab-nines").addEventListener("click", function () {
@@ -8788,7 +8935,7 @@
         saveHistory(history);
 
         // Show the history page with the new trip opened up
-        openHistory.add(snapshot.id);
+        resultsTrip = snapshot.id;
         editing = false;
         localStorage.setItem(VIEW_KEY, "play");
         screen = "history";

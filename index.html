@@ -135,6 +135,62 @@
 
     /* ---------- Cup-won celebration ---------- */
     /* A full-screen layer on top of everything, shown when a team wins the cup */
+    /* ---------- Welcome screen ---------- */
+    #welcome {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 26px;
+      background: var(--accent);
+      color: white;
+      text-align: center;
+    }
+
+    #welcome[hidden] { display: none; }
+
+    #welcome img {
+      width: 112px;
+      height: 112px;
+      border-radius: 26px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    #welcome h2 {
+      margin: 22px 0 4px;
+      font-size: 40px;
+      letter-spacing: -1px;
+    }
+
+    #welcome p {
+      margin: 0 0 56px;
+      font-size: 17px;
+      line-height: 1.4;
+      opacity: 0.85;
+    }
+
+    #welcome button {
+      width: 100%;
+      max-width: 340px;
+      min-height: 54px;
+      margin-top: 12px;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    #welcome-start { border: 0; background: white; color: var(--accent); }
+    #welcome-join { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
+
+    .welcome-fine {
+      margin-top: 18px;
+      font-size: 13px;
+      opacity: 0.75;
+    }
+
     #celebration {
       position: fixed;
       inset: 0;
@@ -479,9 +535,9 @@
     #tabs button {
       flex: 1 1 auto;          /* each tab is as wide as its label, sharing out any spare room */
       min-width: 0;
-      min-height: 44px;
-      padding: 0 2px;
-      font-size: 14px;
+      min-height: 52px;
+      padding: 4px 2px;
+      font-size: 13px;
       font-weight: bold;
       border: 0;
       border-radius: 10px;
@@ -511,16 +567,24 @@
       margin-top: 20px;
     }
 
-    .board-round h3 {
-      margin: 0 0 8px;
-      font-size: 17px;
+    /* Section headings on the Leaderboard: small grey capitals, like iPhone Settings */
+    .board-round h3,
+    .side-results h3 {
+      margin: 0 4px 6px;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #5b6459;
     }
 
     .board-round h3 span {
-      font-weight: normal;
-      font-size: 14px;
-      color: #6b6f69;
+      font-weight: bold;
+      font-size: 12px;
+      color: #5b6459;
     }
+
+    .board-round h3 span::before { content: "· "; }
 
     /* One row per match: Team A names | status | Team B names */
     .board-row {
@@ -529,13 +593,13 @@
       align-items: stretch;
       width: 100%;
       min-height: 52px;
-      margin-bottom: 6px;
+      margin: 0;
       padding: 0;
       border: 0;
-      border-radius: 10px;
+      border-top: 1px solid #edf0eb;
+      border-radius: 0;
       overflow: hidden;
       background: white;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
       font-size: 15px;
       text-align: left;
       color: #1d2a1f;
@@ -1102,6 +1166,42 @@
 
     #sync-status:empty { display: none; }
 
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 6px;
+      border-radius: 50%;
+      vertical-align: 1px;
+    }
+
+    .status-dot.live { background: #2e9b55; }
+    .status-dot.sending { background: #2f6fd0; }
+    .status-dot.offline { background: #e08a1e; }
+    .status-dot.error { background: #c62828; }
+
+    /* Line icons: the size of the text, in its colour, with a little gap before the words */
+    .icon {
+      width: 1.2em;
+      height: 1.2em;
+      margin-right: 0.4em;
+      vertical-align: -0.25em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+
+    /* Tabs: the icon sits above the word */
+    #tabs button .icon {
+      display: block;
+      margin: 0 auto 2px;
+    }
+
+    .me-row .icon, .course-row button .icon:only-child { margin-right: 0; }
+
     /* The Live sharing box in the edit view */
     #live {
       margin-top: 20px;
@@ -1570,22 +1670,39 @@
       margin-top: 20px;
     }
 
-    .side-results h3 {
-      margin: 0 0 8px;
-      font-size: 17px;
-    }
-
     .side-line {
       display: flex;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 12px;
-      margin-bottom: 6px;
-      border-radius: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid #edf0eb;
       background: white;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
       font-size: 15px;
     }
+
+    /* Rows in a run share one card: round the top of the first and the bottom of the last.
+       (The first row after a heading is the top; a row followed by a heading, or nothing, is the bottom.) */
+    .board-round h3 + .board-row,
+    .side-results h3 + .side-line,
+    .records-key + .side-line {
+      border-top: 0;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .board-row:last-child,
+    .side-line:last-child,
+    .side-line:has(+ h3) {
+      border-radius: 0 0 14px 14px;
+    }
+
+    .board-round h3 + .board-row:last-child,
+    .side-results h3 + .side-line:last-child,
+    .side-results h3 + .side-line:has(+ h3),
+    .records-key + .side-line:last-child {
+      border-radius: 14px;
+    }
+
+    .board-round, .side-results { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.06)); }
 
     .side-line b { background: none; }
 
@@ -1645,7 +1762,7 @@
 
     /* Player records: the small grey key under the heading, and the record on the right */
     .records-key {
-      margin: -4px 0 8px;
+      margin: -2px 4px 6px;
       font-size: 13px;
       color: #6b6f69;
     }
@@ -1727,19 +1844,29 @@
     <img id="celebration-gif" alt="Celebration">
     <button id="celebration-close">Back to the scores</button>
   </div>
+
+  <!-- Welcome: the first thing a brand-new phone sees, instead of an empty setup page -->
+  <div id="welcome" hidden>
+    <img src="icons/icon-192.png" alt="">
+    <h2>TripCup</h2>
+    <p>Ryder Cup-style scoring<br>for your golf trip</p>
+    <button id="welcome-start" data-icon="plus">Start a new trip</button>
+    <button id="welcome-join" data-icon="link">Join with a code</button>
+    <div class="welcome-fine">Free · no accounts · no app store</div>
+  </div>
   <!-- Two small buttons side by side. In the edit view only the big "Done" button shows. -->
   <div id="top-buttons">
-    <button id="share-score">📤 Share the score</button>
+    <button id="share-score" data-icon="share">Share the score</button>
     <button id="edit-toggle"></button>
   </div>
   <div id="sync-status"></div>
 
   <!-- Scoring view only: switch between the match cards and the leaderboard -->
   <div id="tabs">
-    <button id="tab-matches">Matches</button>
-    <button id="tab-board">Leaderboard</button>
-    <button id="tab-history">History</button>
-    <button id="tab-help">Help</button>
+    <button id="tab-matches" data-icon="flag">Matches</button>
+    <button id="tab-board" data-icon="trophy">Leaderboard</button>
+    <button id="tab-history" data-icon="clock">History</button>
+    <button id="tab-help" data-icon="help">Help</button>
   </div>
 
   <label class="target-row">
@@ -1758,22 +1885,22 @@
     <section>
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
-        <li>Tap <span class="btn-name">✏️ Edit setup</span>.</li>
+        <li>Tap <span class="btn-name">Edit setup</span>.</li>
         <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
         <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Handicaps are optional, just for reference.</li>
         <li>For each round: type its name (like "Day 1 AM"), pick the format, and use <b>–</b> and <b>+</b> to set how many matches. Tap <span class="btn-name">+ Add round</span> for more days.</li>
-        <li>Open <b>Stroke index</b> and copy the "Handicap" or "SI" row from the scorecard (1 = hardest hole). Tap <b>💾 Save as a course</b> so next time you can just pick the course from the list.</li>
+        <li>Open <b>Stroke index</b> and copy the "Handicap" or "SI" row from the scorecard (1 = hardest hole). Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
         <li>In each match, pick the players and type how many <b>shots</b> each gets (leave blank for none).</li>
-        <li>Tap <span class="btn-name">✓ Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
+        <li>Tap <span class="btn-name">Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
       </ol>
     </section>
 
     <section>
       <h3>2. Scoring on the course</h3>
       <ol>
-        <li>Pick your name next to <b>⛳ I'm</b> at the top of the <b>Matches</b> tab. Your match then sits right there, under "Your match", every time you open the app.</li>
+        <li>Pick your name next to <b>I'm</b> at the top of the <b>Matches</b> tab. Your match then sits right there, under "Your match", every time you open the app.</li>
         <li>Any match can be scored by scrolling down the <b>Matches</b> tab. The <b>Hole</b> label shows which hole you're scoring.</li>
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
@@ -1792,7 +1919,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
-        <li>Tap <span class="btn-name">📤 Share the score</span> under the team scores to send the latest score and every match's status to your group chat.</li>
+        <li>Tap <span class="btn-name">Share the score</span> under the team scores to send the latest score and every match's status to your group chat.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
     </section>
@@ -1800,7 +1927,7 @@
     <section>
       <h3>4. When the trip is over</h3>
       <ol>
-        <li>Tap <span class="btn-name">✏️ Edit setup</span>, scroll to the bottom and tap <span class="btn-name">🏁 Finish trip &amp; save to history</span>.</li>
+        <li>Tap <span class="btn-name">Edit setup</span>, scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. It's saved on the <b>History</b> tab.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
@@ -1812,7 +1939,7 @@
         <li><b>iPhone:</b> open the link in Safari, tap the Share button (square with an arrow), then <b>Add to Home Screen</b>.</li>
         <li><b>Android:</b> open the link in Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>).</li>
         <li>It opens full screen like an app.</li>
-        <li><b>iPhone note:</b> the Home Screen app keeps its own separate copy of the trip, starting empty. To move a trip in, use <b>💾 Backup &amp; restore</b>: copy the backup in Safari, then paste it in the app.</li>
+        <li><b>iPhone note:</b> the Home Screen app keeps its own separate copy of the trip, starting empty. To move a trip in, use <b>Backup &amp; restore</b>: copy the backup in Safari, then paste it in the app.</li>
       </ul>
     </section>
 
@@ -1820,44 +1947,44 @@
       <h3>Good to know</h3>
       <ul>
         <li>Everything saves by itself on this phone, even if you close the page.</li>
-        <li><b>Live scores:</b> the captain taps ✏️ Edit, then <b>📡 Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
-        <li><b>Captain PIN:</b> in <b>📡 Live sharing</b> (before or after you start sharing), tap <b>🔒 Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
+        <li><b>Live scores:</b> the captain taps <b>Edit setup</b>, then <b>Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
+        <li><b>Captain PIN:</b> in <b>Live sharing</b> (before or after you start sharing), tap <b>Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
         <li><b>🏆 Trip awards</b> sit at the top of the <b>Leaderboard</b> once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
-        <li><b>💾 Backup &amp; restore</b> (bottom of ✏️ Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
-        <li><span class="btn-name">Start over</span> (bottom of ✏️ Edit setup) clears the current trip. Your History is kept.</li>
+        <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
+        <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip. Your History is kept.</li>
       </ul>
     </section>
   </div>
 
   <button id="add-round">+ Add round</button>
 
-  <button id="finish-trip">🏁 Finish trip &amp; save to history</button>
+  <button id="finish-trip" data-icon="flag">Finish trip &amp; save to history</button>
 
   <!-- Live sharing: one trip that every player's phone sees. Filled in by drawLive() -->
   <details id="live">
-    <summary>📡 Live sharing</summary>
+    <summary data-icon="broadcast">Live sharing</summary>
     <div class="backup-body" id="live-body"></div>
   </details>
 
   <!-- Backup & restore: move a trip to another phone, or from Safari to the Home Screen app -->
   <details id="backup">
-    <summary>💾 Backup &amp; restore</summary>
+    <summary data-icon="archive">Backup &amp; restore</summary>
     <div class="backup-body">
       <p>Move this trip to another phone, or from Safari into the Home Screen app. The backup includes the trip, your History and saved courses.</p>
 
       <h3>Back up</h3>
       <div class="backup-buttons">
-        <button id="backup-copy">📋 Copy code</button>
-        <button id="backup-save">💾 Save file</button>
+        <button id="backup-copy" data-icon="copy">Copy code</button>
+        <button id="backup-save" data-icon="download">Save file</button>
       </div>
 
       <h3>Restore</h3>
       <p>This replaces the trip on this phone. Past trips in History are kept, and any new ones are added.</p>
       <textarea id="backup-code" placeholder="Paste a backup code here" aria-label="Backup code"></textarea>
       <div class="backup-buttons">
-        <button id="restore-code">✅ Restore code</button>
-        <label>📂 Pick a file<input type="file" id="restore-file" accept=".json,application/json,text/plain" hidden></label>
+        <button id="restore-code" data-icon="upload">Restore code</button>
+        <label data-icon="folder">Pick a file<input type="file" id="restore-file" accept=".json,application/json,text/plain" hidden></label>
       </div>
     </div>
   </details>
@@ -2307,6 +2434,42 @@
       }
     }
 
+    // ---------- Icons ----------
+    // Simple line drawings (SVG), all in one style, instead of emojis that look different on every phone.
+    // Each is a list of drawing steps on a 24 x 24 grid. They take the colour of the text around them.
+    const ICONS = {
+      share: "M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
+      edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+      lock: "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4",
+      check: "M5 12l5 5L20 7",
+      flag: "M6 21V4M6 4h11l-3 4 3 4H6",
+      trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 21v-2h6v2",
+      clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2",
+      help: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01",
+      user: "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21a8 8 0 0 1 16 0",
+      arrowUp: "M12 19V5M5 12l7-7 7 7",
+      broadcast: "M12 12v.01M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8",
+      archive: "M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4",
+      copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+      download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+      upload: "M12 15V3M7 8l5-5 5 5M5 21h14",
+      folder: "M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z",
+      key: "M8 11a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM10.8 12.2L20 3M16 7l3 3",
+      trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+      bookmark: "M6 3h12v18l-6-4-6 4z",
+      plus: "M12 5v14M5 12h14",
+      link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+    };
+
+    function icon(name) {
+      return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>';
+    }
+
+    // Put an icon in front of anything in the page marked data-icon="..."
+    document.querySelectorAll("[data-icon]").forEach(function (el) {
+      el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon));
+    });
+
     // ---------- Edit view vs scoring view ----------
     // "editing" shows all the setup boxes. Otherwise the page is a tidy scoring view.
     // This is a setting for this phone only, so it's saved separately from the trip.
@@ -2381,8 +2544,9 @@
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
       document.body.classList.toggle("playing", !editing);
-      document.getElementById("edit-toggle").textContent =
-        editing ? "✓ Done — back to scoring" : (setupLocked() ? "🔒 Edit setup" : "✏️ Edit setup");
+      document.getElementById("edit-toggle").innerHTML = editing
+        ? icon("check") + "Done — back to scoring"
+        : icon(setupLocked() ? "lock" : "edit") + "Edit setup";
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
       tripNameInput.readOnly = !editing;
@@ -2495,7 +2659,8 @@
     function makePinnedNote(i) {
       const note = document.createElement("button");
       note.className = "pinned-note";
-      note.textContent = "⬆ Match " + (i + 1) + " is your match, pinned at the top";
+      note.innerHTML = icon("arrowUp");
+      note.append("Match " + (i + 1) + " is your match, pinned at the top");
       note.addEventListener("click", function () {
         document.querySelector(".my-match").scrollIntoView({ behavior: "smooth" });
       });
@@ -2511,7 +2676,8 @@
       // "I'm [Simmo ▾]"
       const row = document.createElement("label");
       row.className = "me-row";
-      row.append("⛳ I'm");
+      row.insertAdjacentHTML("beforeend", icon("user"));
+      row.append("I'm");
       const select = document.createElement("select");
       select.setAttribute("aria-label", "Who are you?");
       const blank = document.createElement("option");
@@ -3358,8 +3524,8 @@
       if (history.length === 0) {
         const empty = document.createElement("p");
         empty.className = "history-empty";
-        empty.textContent = "No past trips yet. When a trip is over, tap ✏️ Edit setup, " +
-          "then 🏁 Finish trip & save to history at the bottom.";
+        empty.textContent = "No past trips yet. When a trip is over, tap Edit setup, " +
+          "then Finish trip & save to history at the bottom.";
         roundsBox.appendChild(empty);
         return;
       }
@@ -3716,7 +3882,7 @@
 
       // Remove the saved course that's picked (it doesn't change any round)
       const removeCourse = document.createElement("button");
-      removeCourse.textContent = "🗑";
+      removeCourse.innerHTML = icon("trash");
       removeCourse.setAttribute("aria-label", "Delete saved course");
       removeCourse.disabled = !current;
       removeCourse.addEventListener("click", function () {
@@ -3761,7 +3927,7 @@
       const saveRow = document.createElement("div");
       saveRow.className = "course-row";
       const saveCourse = document.createElement("button");
-      saveCourse.textContent = "💾 Save as a course";
+      saveCourse.innerHTML = icon("bookmark") + "Save as a course";
       saveCourse.style.flex = "1";
       saveCourse.addEventListener("click", function () {
         if (!strokeIndexReady(round)) {
@@ -4840,20 +5006,24 @@
         rounds.some(function (round) { return round.matches.some(matchHasData); });
     }
 
-    // The "🟢 Live · K7Q2MX" line under the score
+    // The "● Live · K7Q2MX" line under the score. The dot's colour says how it's going:
+    // green = live, blue = sending, orange = no signal, red = something's wrong.
     function showSyncStatus() {
       const line = document.getElementById("sync-status");
       if (!sharedCode) { line.textContent = ""; return; }
       const waiting = Object.keys(pending).length;
+      let state, text;
       if (syncProblem === "refused") {
-        line.textContent = "⚠️ The shared trip " + sharedCode + " couldn't be opened";
+        state = "error"; text = "The shared trip " + sharedCode + " couldn't be opened";
       } else if (syncProblem === "offline" || (stream && stream.readyState !== 1)) {
-        line.textContent = "🟠 No signal · " + (waiting ? waiting + (waiting === 1 ? " change" : " changes") + " will send when you're back online" : "will catch up when you're back online");
+        state = "offline"; text = "No signal · " + (waiting ? waiting + (waiting === 1 ? " change" : " changes") + " will send when you're back online" : "will catch up when you're back online");
       } else if (waiting) {
-        line.textContent = "🔄 Sending… · " + sharedCode;
+        state = "sending"; text = "Sending… · " + sharedCode;
       } else {
-        line.textContent = "🟢 Live · trip code " + sharedCode;
+        state = "live"; text = "Live · trip code " + sharedCode;
       }
+      line.innerHTML = '<span class="status-dot ' + state + '"></span>';
+      line.append(text);
     }
 
     // The Live sharing box in the edit view
@@ -4868,9 +5038,10 @@
         body.appendChild(el);
         return el;
       }
-      function button(text, onClick) {
+      function button(text, onClick, iconName) {
         const b = document.createElement("button");
-        b.textContent = text;
+        b.innerHTML = iconName ? icon(iconName) : "";
+        b.append(text);
         b.addEventListener("click", onClick);
         return b;
       }
@@ -4881,12 +5052,12 @@
         const pinRow = document.createElement("div");
         pinRow.className = "backup-buttons";
         if (captainPin) {
-          add("p", "🔒 Setup is locked. Players can score, but only phones with the PIN can change names, players and matches.");
-          pinRow.appendChild(button("🔑 Change PIN", setCaptainPin));
+          add("p", "Setup is locked. Players can score, but only phones with the PIN can change names, players and matches.");
+          pinRow.appendChild(button("Change PIN", setCaptainPin, "key"));
           pinRow.appendChild(button("Remove PIN", removeCaptainPin));
         } else {
           add("p", "Want to be the only one who can change names, players and matches? Lock the setup with a PIN. Scoring stays open to everyone.");
-          pinRow.appendChild(button("🔒 Lock setup with a PIN", setCaptainPin));
+          pinRow.appendChild(button("Lock setup with a PIN", setCaptainPin, "lock"));
         }
         body.appendChild(pinRow);
       }
@@ -4895,12 +5066,12 @@
         add("p", "This trip is shared. Everyone with the code sees the same live scores, and anyone can score.");
         add("div", sharedCode, "trip-code");
         const row = add("div", "", "backup-buttons");
-        row.appendChild(button("📤 Send join link", function () {
+        row.appendChild(button("Send join link", function () {
           const text = "Join " + (tripNameInput.value.trim() || "our TripCup") + " for live scores: " + joinLink();
           if (navigator.share) navigator.share({ text: text }).catch(function () {});
           else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { alert("Link copied. Paste it into your group chat."); });
           else prompt("Copy this link:", joinLink());
-        }));
+        }, "share"));
         row.appendChild(button("Stop sharing here", function () {
           if (!confirm("Stop live sharing on this phone? The trip stays on this phone and keeps going for everyone else.")) return;
           stopSharing();
@@ -4911,7 +5082,7 @@
 
       add("p", "Share this trip so every player's phone shows the same live scores. No accounts needed: they just open a link or type a code.");
       const startRow = add("div", "", "backup-buttons");
-      startRow.appendChild(button("📡 Start sharing this trip", createSharedTrip));
+      startRow.appendChild(button("Start sharing this trip", createSharedTrip, "broadcast"));
       addPinControls();   // the captain can lock the setup before sharing, too
 
       add("h3", "Join a trip");
@@ -5082,6 +5253,24 @@
       localStorage.setItem(VIEW_KEY, "edit");
       drawTrip();
     });
+
+    // ---------- Welcome screen ----------
+    // A brand-new phone (nothing saved, not sharing, not opened from a join link) sees this first.
+    const welcome = document.getElementById("welcome");
+
+    document.getElementById("welcome-start").addEventListener("click", function () {
+      welcome.hidden = true;   // the setup screen is already behind it
+    });
+
+    document.getElementById("welcome-join").addEventListener("click", async function () {
+      const code = prompt("Type the 6-letter trip code from your captain, like K7Q2MX:");
+      if (code === null) return;
+      if (await joinSharedTrip(code)) welcome.hidden = true;
+    });
+
+    const firstVisit = localStorage.getItem(SAVE_KEY) === null && !sharedCode &&
+      !new URLSearchParams(location.search).get("trip");
+    if (firstVisit) welcome.hidden = false;
 
     loadTrip();
     // Open in the edit view on a brand-new trip (nothing saved yet), otherwise in the scoring view

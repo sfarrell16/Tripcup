@@ -1451,6 +1451,7 @@
       <ul>
         <li>Everything saves by itself on this phone, even if you close the page.</li>
         <li><b>Live scores:</b> the captain taps ✏️ Edit, then <b>📡 Live sharing</b>, then <b>Start sharing this trip</b>, and sends the join link to the group. Everyone who opens it sees the same scores, and anyone can score. The line under the score shows 🟢 when you're live.</li>
+        <li><b>Captain PIN:</b> in <b>📡 Live sharing</b>, tap <b>🔒 Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
         <li><b>💾 Backup &amp; restore</b> (bottom of Edit trip setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit trip setup) clears the current trip. Your History is kept.</li>
@@ -1615,6 +1616,7 @@
         teamB: teamBInput.value,
         pointsToWin: pointsToWinInput.value,
         colours: teamColours,
+        captainPin: captainPin,
         roster: roster,
         rounds: rounds
       };
@@ -1677,6 +1679,7 @@
     function loadTrip() {
       rounds = startingRounds();
       roster = { a: [], b: [] };
+      captainPin = "";
 
       const saved = localStorage.getItem(SAVE_KEY);
       if (!saved) return;   // nothing saved yet: first visit
@@ -1687,6 +1690,7 @@
         if (typeof trip.teamA === "string") teamAInput.value = trip.teamA;
         if (typeof trip.teamB === "string") teamBInput.value = trip.teamB;
         if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
+        if (typeof trip.captainPin === "string") captainPin = trip.captainPin;
         if (trip.colours && findColour(trip.colours.a) && findColour(trip.colours.b) &&
             trip.colours.a !== trip.colours.b) {
           teamColours = { a: trip.colours.a, b: trip.colours.b };
@@ -1938,6 +1942,44 @@
     const VIEW_KEY = "tripcup-view";
     let editing = false;
 
+    // ---------- Captain PIN ----------
+    // The captain can lock the setup (team names, players, matches) with a PIN.
+    // The trip stores a scrambled copy of the PIN (a "hash"), never the PIN itself.
+    // A phone that has typed the right PIN remembers it, so the captain only types it once.
+    // Scoring never needs the PIN.
+    const CAPTAIN_KEY = "tripcup-captain";
+    let captainPin = "";   // the scrambled PIN, or "" for no lock
+
+    function setupLocked() {
+      return captainPin !== "" && localStorage.getItem(CAPTAIN_KEY) !== captainPin;
+    }
+
+    async function hashPin(pin) {
+      const bytes = new TextEncoder().encode("tripcup-pin:" + pin);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+
+    async function setCaptainPin() {
+      const pin = prompt("Pick a captain PIN (4 to 8 numbers). Phones need it to change the trip setup. Scoring stays open to everyone.");
+      if (pin === null) return;
+      if (!/^[0-9]{4,8}$/.test(pin.trim())) { alert("Use 4 to 8 numbers, like 2580."); return; }
+      captainPin = await hashPin(pin.trim());
+      localStorage.setItem(CAPTAIN_KEY, captainPin);
+      saveTrip();
+      drawTrip();
+      drawLive();
+      alert("Setup is locked. Remember your PIN: you'll need it on any other phone or in the Home Screen app.");
+    }
+
+    function removeCaptainPin() {
+      if (!confirm("Remove the captain PIN? Anyone with the trip code will be able to change the setup again.")) return;
+      captainPin = "";
+      saveTrip();
+      drawTrip();
+      drawLive();
+    }
+
     // Which screen the scoring view shows: "matches" (the cards) or "leaderboard"
     let screen = "matches";
 
@@ -1964,11 +2006,12 @@
     // Redraw every round and match from the "rounds" data.
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawTrip() {
+      if (editing && setupLocked()) editing = false;   // the captain locked setup with a PIN
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
       document.body.classList.toggle("playing", !editing);
       document.getElementById("edit-toggle").textContent =
-        editing ? "✓ Done — back to scoring" : "✏️ Edit trip setup";
+        editing ? "✓ Done — back to scoring" : (setupLocked() ? "🔒 Edit trip setup (captain)" : "✏️ Edit trip setup");
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
       tripNameInput.readOnly = !editing;
@@ -3693,7 +3736,13 @@
     });
 
     // Switch between the edit view and the scoring view
-    document.getElementById("edit-toggle").addEventListener("click", function () {
+    document.getElementById("edit-toggle").addEventListener("click", async function () {
+      if (!editing && setupLocked()) {
+        const typed = prompt("Only the captain can change the trip setup.\n\nCaptain PIN:");
+        if (typed === null) return;
+        if (await hashPin(typed.trim()) !== captainPin) { alert("That's not the captain's PIN."); return; }
+        localStorage.setItem(CAPTAIN_KEY, captainPin);   // this phone is the captain's now
+      }
       editing = !editing;
       localStorage.setItem(VIEW_KEY, editing ? "edit" : "play");
       drawTrip();
@@ -3978,7 +4027,7 @@
       teamBInput.value = "Team B";
       pointsToWinInput.value = "";
       teamColours = { a: "navy", b: "red" };
-      loadTrip();
+      loadTrip();   // also picks up that trip's captain PIN, if it has one
     }
 
     // Open the live connection. The browser reconnects on its own if the signal drops.
@@ -4153,6 +4202,16 @@
           else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { alert("Link copied. Paste it into your group chat."); });
           else prompt("Copy this link:", joinLink());
         }));
+        if (captainPin) {
+          add("p", "🔒 Setup is locked with a captain PIN. Players can score, but only phones with the PIN can change names, players and matches.");
+          const pinRow = add("div", "", "backup-buttons");
+          pinRow.appendChild(button("🔑 Change PIN", setCaptainPin));
+          pinRow.appendChild(button("Remove PIN", removeCaptainPin));
+        } else {
+          add("p", "Want to be the only one who can change names, players and matches? Lock the setup with a PIN.");
+          const pinRow = add("div", "", "backup-buttons");
+          pinRow.appendChild(button("🔒 Lock setup with a PIN", setCaptainPin));
+        }
         row.appendChild(button("Stop sharing here", function () {
           if (!confirm("Stop live sharing on this phone? The trip stays on this phone and keeps going for everyone else.")) return;
           stopSharing();

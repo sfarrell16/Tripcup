@@ -30,7 +30,21 @@
       /* TripCup's own colours, used for everything that isn't a team colour */
       --accent: #1d5c3a;         /* deep fairway green: round headers, Hole labels, main buttons */
       --accent-light: #e2efe6;   /* pale green: "+ Add" buttons */
-      --field: #eef1ec;          /* light grey-green fill for boxes you type in, instead of outlines */
+      --field: #eef1ec;
+      /* Named colours for the page itself, so dark mode only has to change these */
+      --page: #f4f6f3;           /* the page behind the cards */
+      --surface: white;          /* cards, sheets, tables */
+      --ink: #1d2a1f;            /* main text */
+      --ink-2: #4a5548;          /* slightly softer text */
+      --muted: #5b6459;          /* small grey labels */
+      --faint: #9aa59c;          /* the faintest hints */
+      --line: #edf0eb;           /* thin lines between rows */
+      --line-strong: #d9ddd6;    /* outlines */
+      --chip: #e3e6e1;           /* grey buttons */
+      --accent-ink: #1d5c3a;     /* green text */
+      --danger-ink: #b3261e;     /* red text (Delete, Stop) */
+      --track: #eceee9;          /* empty part of bars */
+      --halved: #ecedeb;         /* a halved match's card */          /* light grey-green fill for boxes you type in, instead of outlines */
     }
 
     /* ---------- Page basics ---------- */
@@ -38,8 +52,8 @@
       margin: 0;
       padding: 20px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f4f6f3;
-      color: #1d2a1f;
+      background: var(--page);
+      color: var(--ink);
       /* Same-width digits everywhere, so columns of scores line up and "10" doesn't jump to "11" */
       font-variant-numeric: tabular-nums;
     }
@@ -65,7 +79,7 @@
 
     /* Edit view: it looks like a box you can type in */
     body.editing #trip-name { background: var(--field); }
-    body.editing #trip-name:focus { outline: none; border-color: var(--accent); background: white; }
+    body.editing #trip-name:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     /* Scoring view: a blank name shows "TripCup" in normal heading colour */
     body.playing #trip-name::placeholder { color: inherit; opacity: 1; }
@@ -98,7 +112,7 @@
       font-weight: 700;
       letter-spacing: 0.8px;
       text-transform: uppercase;
-      color: #5b6459;
+      color: var(--muted);
     }
     body.playing h1:has(#trip-name:placeholder-shown)::before { display: none; }
 
@@ -111,6 +125,9 @@
 
     /* Share and Edit become two round icon buttons */
     body.playing #top-buttons { margin: 0; flex: none; }
+    #sun-toggle { display: none; }   /* only in the scoring view */
+    body.playing #sun-toggle { display: inline-block; }
+    body.playing #sun-toggle,
     body.playing #share-score,
     body.playing #edit-toggle {
       flex: none;
@@ -121,11 +138,13 @@
       border: 0;
       border-radius: 50%;
       font-size: 0;            /* the words stay for screen readers, only the icon shows */
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
     body.playing #top-buttons .icon { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
+    body.playing #top-buttons { display: flex; gap: 8px; }
+    body.playing #sun-toggle[aria-pressed="true"] { background: #f2c94c; color: #000; }
 
     /* The short Live label */
     #live-pill {
@@ -141,7 +160,7 @@
       color: var(--accent);
     }
     #live-pill[hidden], body.editing #live-pill { display: none; }
-    #live-pill.offline, #live-pill.error { background: #eceee9; color: #5b6459; }
+    #live-pill.offline, #live-pill.error { background: var(--track); color: var(--muted); }
     #live-pill .status-dot { margin-right: 6px; }
 
     /* ---------- The two team cards, side by side ---------- */
@@ -200,13 +219,13 @@
       text-align: center;
       font-size: 17px;
       margin-top: 12px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     #cup-status.winner {
       font-size: 20px;
       font-weight: bold;
-      color: #1d2a1f;
+      color: var(--ink);
     }
 
     /* ---------- Cup-won celebration ---------- */
@@ -258,7 +277,7 @@
       font-weight: bold;
     }
 
-    #welcome-start { border: 0; background: white; color: var(--accent); }
+    #welcome-start { border: 0; background: var(--surface); color: var(--accent); }
     #welcome-join { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
 
     .welcome-fine {
@@ -317,8 +336,8 @@
       font-weight: bold;
       border-radius: 999px;
       border: 0;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
     }
 
     /* Confetti: little coloured pieces that fall from the top */
@@ -375,7 +394,7 @@
       gap: 8px;
       margin-top: 8px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .target-row input {
@@ -400,7 +419,7 @@
       font-weight: bold;
       border-radius: 999px;
       border: 2px solid var(--accent-light);
-      background: white;
+      background: var(--surface);
       color: var(--accent);
     }
 
@@ -479,7 +498,7 @@
     body.playing .scoreboard {
       padding: 14px;
       border-radius: 18px;
-      background: white;
+      background: var(--surface);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
@@ -532,7 +551,7 @@
       display: block;
       font-size: 22px;
       letter-spacing: 0;
-      color: #1d2a1f;
+      color: var(--ink);
     }
 
     body.playing #race { display: block; margin-top: 12px; }
@@ -543,7 +562,7 @@
       display: flex;
       height: 22px;
       border-radius: 999px;
-      background: #eceee9;
+      background: var(--track);
       overflow: hidden;
     }
 
@@ -593,7 +612,7 @@
       justify-content: space-between;
       margin-top: 6px;
       font-size: 13px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .race-key {
@@ -602,7 +621,7 @@
       gap: 14px;
       margin-top: 6px;
       font-size: 12px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .race-key i {
@@ -635,7 +654,7 @@
       background: rgba(255, 255, 255, 0.94);
       -webkit-backdrop-filter: blur(14px);
       backdrop-filter: blur(14px);
-      border-top: 1px solid #e1e4de;
+      border-top: 1px solid var(--line);
     }
 
     /* Room at the bottom of the page so the tabs never cover the last thing on it */
@@ -662,10 +681,10 @@
       margin-top: 16px;
       text-align: center;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
-    .projected b { color: #1d2a1f; }
+    .projected b { color: var(--ink); }
 
     .board-round {
       margin-top: 20px;
@@ -679,13 +698,13 @@
       font-weight: bold;
       letter-spacing: 0.8px;
       text-transform: uppercase;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .board-round h3 span {
       font-weight: bold;
       font-size: 12px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .board-round h3 span::before { content: "· "; }
@@ -700,13 +719,13 @@
       margin: 0;
       padding: 0;
       border: 0;
-      border-top: 1px solid #edf0eb;
+      border-top: 1px solid var(--line);
       border-radius: 0;
       overflow: hidden;
-      background: white;
+      background: var(--surface);
       font-size: 15px;
       text-align: left;
-      color: #1d2a1f;
+      color: var(--ink);
     }
 
     .board-row .cell {
@@ -728,11 +747,11 @@
       min-width: 84px;
       font-size: 15px;
       text-align: center;
-      color: #4a5548;
-      background: #f4f6f3;
+      color: var(--ink-2);
+      background: var(--page);
     }
 
-    .board-row.done .cell-status { font-weight: bold; color: #1d2a1f; }
+    .board-row.done .cell-status { font-weight: bold; color: var(--ink); }
 
     /* Scoring view: the round's name and format as a simple heading */
     .round-title {
@@ -762,8 +781,8 @@
       font-size: 15px;
       border-radius: 10px;
       border: 0;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
     }
 
     /* Scoring view: "Simmo & CP3  v  Bolding & Mike" */
@@ -825,7 +844,7 @@
       font-weight: bold;
       border-radius: 10px;
       border: 0;
-      background: white;
+      background: var(--surface);
       color: var(--accent);
     }
 
@@ -864,7 +883,7 @@
     }
 
     .match {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       padding: 12px;
       margin-bottom: 12px;
@@ -901,8 +920,8 @@
       font-weight: bold;
       border-radius: 10px;
       border: 0;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -924,7 +943,7 @@
       border-radius: 10px;
       border: 0;
       background: var(--field);
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .undo:disabled { opacity: 0.4; }
@@ -935,7 +954,7 @@
       font-size: 20px;
       font-weight: bold;
       margin-bottom: 10px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .match-status.leading-a { color: var(--team-a); }
@@ -959,7 +978,7 @@
 
     /* Halved: a thinner stripe of each team's colour, one on each side */
     .match.finished {
-      background: #ecedeb;
+      background: var(--halved);
       box-shadow: inset 6px 0 0 var(--team-a), inset -6px 0 0 var(--team-b), 0 1px 3px rgba(0, 0, 0, 0.1);
       padding-left: 18px;
       padding-right: 18px;
@@ -999,7 +1018,7 @@
       font-size: 13px;
       letter-spacing: 0.5px;
       text-transform: uppercase;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     body.playing .hole-label {
@@ -1009,7 +1028,7 @@
       color: var(--accent);
     }
 
-    body.playing .hole-label.final { color: #5b6459; }
+    body.playing .hole-label.final { color: var(--muted); }
 
     .score-row {
       display: flex;
@@ -1064,13 +1083,13 @@
     .score-sub {
       margin-top: 3px;
       font-size: 13px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     /* The three buttons become one strip with thin dividers */
     body.playing .result-buttons {
       gap: 0;
-      border: 1.5px solid #d9ddd6;
+      border: 1.5px solid var(--line-strong);
       border-radius: 12px;
       overflow: hidden;
     }
@@ -1081,20 +1100,20 @@
     body.playing .result-buttons button.hole-halved {
       min-height: 50px;
       border-radius: 0;
-      background: white;
+      background: var(--surface);
     }
 
-    body.playing .result-buttons button + button { border-left: 1.5px solid #d9ddd6; }
+    body.playing .result-buttons button + button { border-left: 1.5px solid var(--line-strong); }
     body.playing .result-buttons button.hole-a { color: var(--team-a); }
     body.playing .result-buttons button.hole-b { color: var(--team-b); }
-    body.playing .result-buttons button.hole-halved { color: #5b6459; }
+    body.playing .result-buttons button.hole-halved { color: var(--muted); }
 
     /* A quick flash of the team's colour when tapped */
     body.playing .result-buttons button.hole-a:active { background: var(--team-a-light); }
     body.playing .result-buttons button.hole-b:active { background: var(--team-b-light); }
-    body.playing .result-buttons button.hole-halved:active { background: #ecedeb; }
+    body.playing .result-buttons button.hole-halved:active { background: var(--halved); }
 
-    body.playing .undo { margin-top: 4px; background: none; min-height: 36px; color: #5b6459; }
+    body.playing .undo { margin-top: 4px; background: none; min-height: 36px; color: var(--muted); }
 
     /* Player pickers on each match: Team A's on the left, Team B's on the right */
     .players {
@@ -1117,7 +1136,7 @@
       font-size: 17px;         /* 16px stops iPhones zooming in when you tap it */
       border-radius: 10px;
       border: 2px solid;
-      background: white;
+      background: var(--surface);
       padding: 0 6px;
     }
 
@@ -1155,14 +1174,14 @@
       justify-content: center;
       gap: 6px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     /* "Handicaps: Simmo 12, CP3 8 · Bolding 15" */
     .hcp-line {
       text-align: center;
       font-size: 13px;
-      color: #6b6f69;
+      color: var(--muted);
       margin: -4px 0 8px;
     }
 
@@ -1170,7 +1189,7 @@
     .shot-hint {
       text-align: center;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
       margin-bottom: 10px;
     }
 
@@ -1250,8 +1269,8 @@
       border-radius: 10px;
       border: 0;
       padding: 0 8px;
-      background: white;
-      color: #1d2a1f;
+      background: var(--surface);
+      color: var(--ink);
     }
 
     .course-row button {
@@ -1271,7 +1290,7 @@
     /* ---------- Team rosters ---------- */
     #roster {
       margin-top: 20px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -1282,7 +1301,7 @@
       text-align: center;
       margin-top: 8px;
       font-size: 13px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     #sync-status:empty { display: none; }
@@ -1329,7 +1348,7 @@
     /* The Live sharing box in the edit view */
     #live {
       margin-top: 20px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -1365,14 +1384,14 @@
       background: var(--field);
     }
 
-    #join-code:focus { outline: none; border-color: var(--accent); background: white; }
+    #join-code:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     body.playing #live { display: none; }
 
     /* ---------- Backup & restore (edit view, near the bottom) ---------- */
     #backup {
       margin-top: 20px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -1391,7 +1410,7 @@
     .backup-body p {
       margin: 0 0 10px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .backup-body h3 {
@@ -1438,7 +1457,7 @@
       background: var(--field);
     }
 
-    #backup-code:focus { outline: none; border-color: var(--accent); background: white; }
+    #backup-code:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     /* The tappable "Players" heading that opens and closes the rosters */
     #roster summary {
@@ -1492,7 +1511,7 @@
       border-radius: 10px;
       border: 0;
       background: var(--field);
-      color: #6b6f69;
+      color: var(--muted);
     }
 
     .add-player {
@@ -1530,7 +1549,7 @@
     }
 
     #help section {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       padding: 4px 14px 12px;
@@ -1556,23 +1575,34 @@
       display: inline-block;
       padding: 0 6px;
       border-radius: 6px;
-      background: #e3e6e1;
+      background: var(--chip);
       font-weight: bold;
       white-space: nowrap;
     }
 
 
     /* ---------- History ---------- */
-    .history-empty {
-      margin-top: 24px;
+    /* A friendly empty screen: a big icon, a title, one line and (maybe) one button */
+    .empty-state {
+      margin: 8px 0 20px;
+      padding: 28px 20px;
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
       text-align: center;
-      color: #6b6f69;
-      line-height: 1.5;
+    }
+    .empty-state .icon-badge { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto 12px; }
+    .empty-state .icon-badge .icon { width: 40px; height: 40px; }
+    .empty-state b { display: block; font-size: 17px; }
+    .empty-state p { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .empty-state button {
+      margin-top: 14px; padding: 11px 18px; border: 0; border-radius: 12px;
+      background: var(--accent); color: white; font: inherit; font-size: 15px; font-weight: 700;
     }
 
     .history-trip {
       margin-top: 12px;
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       overflow: hidden;
@@ -1586,7 +1616,7 @@
       border: 0;
       background: none;
       text-align: left;
-      color: #1d2a1f;
+      color: var(--ink);
       font-size: 15px;
     }
 
@@ -1597,7 +1627,7 @@
 
     .history-date {
       font-size: 13px;
-      color: #6b6f69;
+      color: var(--muted);
       margin-top: 2px;
     }
 
@@ -1634,12 +1664,13 @@
     /* ---------- Nines (5-3-1): its own tab, apart from the team matches ---------- */
     body.on-nines .scoreboard,
     body.on-nines #cup-status,
-    body.on-nines #top-buttons { display: none; }
+    body.on-nines #share-score,
+    body.on-nines #edit-toggle { display: none; }   /* the sun button stays */
 
     .nines-section {
       font-size: 12px;
       font-weight: bold;
-      color: #5b6459;
+      color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.8px;
       margin: 20px 4px 6px;
@@ -1649,13 +1680,13 @@
 
     .nines-note {
       font-size: 13px;
-      color: #5b6459;
+      color: var(--muted);
       line-height: 1.4;
       margin: 8px 4px 0;
     }
 
     .nines-group {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
       overflow: hidden;
@@ -1671,20 +1702,20 @@
 
     .nines-player-row + .nines-player-row,
     .nines-score-row + .nines-score-row,
-    .nines-stand-row + .nines-stand-row { border-top: 1px solid #edf0eb; }
+    .nines-stand-row + .nines-stand-row { border-top: 1px solid var(--line); }
 
     .nines-player-row input {
       flex: 1;
       min-width: 0;
       min-height: 44px;
       font-size: 17px;
-      border: 1.5px solid #d9ddd6;
+      border: 1.5px solid var(--line-strong);
       border-radius: 10px;
       padding: 0 10px;
     }
 
     .nines-player-row input.nines-strokes { flex: none; width: 56px; text-align: center; }
-    .nines-strokes-label { font-size: 13px; color: #5b6459; }
+    .nines-strokes-label { font-size: 13px; color: var(--muted); }
 
     .nines-game-row {
       display: flex;
@@ -1696,17 +1727,17 @@
       border: 0;
       background: none;
       text-align: left;
-      color: #1d2a1f;
+      color: var(--ink);
       font: inherit;
     }
 
-    .nines-game-row + .nines-game-row { border-top: 1px solid #edf0eb; }
+    .nines-game-row + .nines-game-row { border-top: 1px solid var(--line); }
     .nines-game-row > span:first-child { flex: 1; min-width: 0; }
     .nines-game-row > .icon-badge + span { flex: 1; min-width: 0; }
     .nines-game-row > span.icon-badge { flex: none; }
     .nines-game-row b { display: block; font-size: 17px; }
-    .nines-game-row span span { font-size: 13px; color: #5b6459; }
-    .nines-chevron { font-size: 22px; color: #9aa59c; }
+    .nines-game-row span span { font-size: 13px; color: var(--muted); }
+    .nines-chevron { font-size: 22px; color: var(--faint); }
 
     .game-kind {
       display: block;
@@ -1735,8 +1766,8 @@
       margin-top: 10px;
       padding: 10px 14px;
       border-radius: 12px;
-      background: #e2efe6;
-      color: #1d5c3a;
+      background: var(--accent-light);
+      color: var(--accent-ink);
       font-size: 15px;
       display: grid;
       grid-template-columns: 1fr auto;
@@ -1744,7 +1775,7 @@
     }
 
     .nines-hole-result b:only-child { grid-column: 1 / -1; text-align: center; }
-    .nines-hole-result span { font-size: 13px; color: #5b6459; }
+    .nines-hole-result span { font-size: 13px; color: var(--muted); }
 
     .nines-bet-row {
       display: flex;
@@ -1754,7 +1785,7 @@
       min-height: 56px;
     }
 
-    .nines-bet-row + .nines-bet-row { border-top: 1px solid #edf0eb; }
+    .nines-bet-row + .nines-bet-row { border-top: 1px solid var(--line); }
 
     .nines-press {
       flex: none;
@@ -1768,7 +1799,7 @@
       font-weight: bold;
     }
 
-    .nines-press.undo-press { min-width: 40px; background: #e3e6e1; color: #5b6459; }
+    .nines-press.undo-press { min-width: 40px; background: var(--chip); color: var(--muted); }
     .nines-card td.faint { color: #c3cbc4; }
     .nines-seg button:disabled { opacity: 0.35; }
 
@@ -1783,8 +1814,8 @@
       margin-top: 10px;
       border: 0;
       border-radius: 12px;
-      background: #e3e6e1;
-      color: #1d2a1f;
+      background: var(--chip);
+      color: var(--ink);
       font-size: 15px;
       font-weight: bold;
     }
@@ -1794,10 +1825,10 @@
     .nines-card { table-layout: fixed; }
     .nines-card th:first-child { width: 70px; }
     .nines-card th:last-child { width: 34px; }
-    .open-card:disabled { background: #e3e6e1; color: #5b6459; opacity: 1; }
+    .open-card:disabled { background: var(--chip); color: var(--muted); opacity: 1; }
     .card-picker { margin-bottom: 12px; }
     .card-picker .nines-section { margin-top: 12px; }
-    .card-picker .nines-switch + .nines-switch { border-top: 1px solid #edf0eb; }
+    .card-picker .nines-switch + .nines-switch { border-top: 1px solid var(--line); }
 
     .card-dot {
       display: inline-block;
@@ -1812,8 +1843,8 @@
     .card-dot.dot-b { background: var(--team-b); }
     .nines-bet-row .score-tag { flex: none; font-size: 17px; min-width: 48px; padding: 5px 9px; }
     .card-matches .score-row { padding: 10px 14px; margin-bottom: 0; }
-    .card-matches .score-row + .score-row { border-top: 1px solid #edf0eb; }
-    .nines-card th small.par { color: #9aa59c; }
+    .card-matches .score-row + .score-row { border-top: 1px solid var(--line); }
+    .nines-card th small.par { color: var(--faint); }
     .nines-game-row.card-add-game { color: var(--accent); font-weight: bold; font-size: 17px; }
     .nines-game-row.card-add-game:disabled { opacity: 0.4; }
 
@@ -1824,7 +1855,7 @@
       z-index: 20;
       margin: 0 -4px;
       padding: 0 4px 8px;
-      background: linear-gradient(to bottom, rgba(244, 246, 243, 0), #f4f6f3 14px);
+      background: linear-gradient(to bottom, transparent, var(--page) 14px);
     }
 
     /* Anything that removes something: a quiet red link, never a big button */
@@ -1835,7 +1866,7 @@
       margin-top: 18px;
       border: 0;
       background: none;
-      color: #b3261e;
+      color: var(--danger-ink);
       font-size: 15px;
       font-weight: bold;
     }
@@ -1852,11 +1883,11 @@
       height: 22px;
       border: 1.5px solid transparent;
     }
-    .mark.birdie, .mark.eagle { border-color: #b3261e; border-radius: 50%; color: #b3261e; font-weight: 700; }
+    .mark.birdie, .mark.eagle { border-color: #b3261e; border-radius: 50%; color: var(--danger-ink); font-weight: 700; }
     .mark.eagle { outline: 1.5px solid #b3261e; outline-offset: 1.5px; }
     .mark.bogey, .mark.double { border-color: #5b6459; border-radius: 2px; }
     .mark.double { outline: 1.5px solid #5b6459; outline-offset: 1.5px; }
-    .mark-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 4px 0; font-size: 13px; color: #5b6459; }
+    .mark-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 4px 0; font-size: 13px; color: var(--muted); }
     .mark-key > span { display: inline-flex; align-items: center; gap: 6px; }
     .mark-key .mark { min-width: 14px; height: 14px; }
 
@@ -1867,18 +1898,18 @@
       gap: 12px;
       padding: 12px 14px;
       font-size: 15px;
-      color: #5b6459;
+      color: var(--muted);
     }
 
-    .nines-switch b { font-size: 17px; color: #1d2a1f; }
+    .nines-switch b { font-size: 17px; color: var(--ink); }
     .nines-switch input { width: 26px; height: 26px; flex: none; accent-color: #1d5c3a; }
 
     /* The course card reuses the trip's Scorecard boxes, recoloured for a white card */
     .nines .stroke-index { margin-top: 0; padding: 4px 14px 14px; }
     .nines .stroke-index summary { font-weight: bold; padding: 10px 0; }
-    .nines .si-cell input, .nines .paste-row { background: #eef1ec; color: #1d2a1f; }
-    .nines .course-row select { background: #eef1ec; }
-    .nines .course-row button { background: #e3e6e1; color: #1d2a1f; }
+    .nines .si-cell input, .nines .paste-row { background: var(--field); color: var(--ink); }
+    .nines .course-row select { background: var(--field); }
+    .nines .course-row button { background: var(--chip); color: var(--ink); }
 
     .nines-big, .nines-plain {
       display: flex;
@@ -1897,9 +1928,9 @@
     }
 
     .nines-plain {
-      background: white;
-      color: #5b6459;
-      border: 1.5px solid #d9ddd6;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1.5px solid var(--line-strong);
       font-size: 15px;
     }
 
@@ -1921,8 +1952,8 @@
       padding: 0 12px;
       border: 0;
       border-radius: 10px;
-      background: #e3e6e1;
-      color: #1d2a1f;
+      background: var(--chip);
+      color: var(--ink);
       font-size: 15px;
       font-weight: bold;
     }
@@ -1962,10 +1993,10 @@
       margin-top: 10px;
       font-size: 15px;
       font-weight: bold;
-      color: #5b6459;
+      color: var(--muted);
     }
 
-    .nines-seg { display: flex; background: #e3e6e1; border-radius: 10px; padding: 3px; }
+    .nines-seg { display: flex; background: var(--chip); border-radius: 10px; padding: 3px; }
 
     .nines-seg button {
       min-width: 52px;
@@ -1975,7 +2006,7 @@
       background: none;
       font-size: 17px;
       font-weight: bold;
-      color: #5b6459;
+      color: var(--muted);
     }
 
     .nines-seg button.on { background: #c99a1e; color: white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
@@ -1984,7 +2015,7 @@
     .nines-group:has(.nines-score-row) { margin-top: 12px; }
     .nines-who { flex: 1; min-width: 0; }
     .nines-who b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .nines-who span { font-size: 13px; color: #5b6459; }
+    .nines-who span { font-size: 13px; color: var(--muted); }
 
     .nines-shot {
       display: inline-block;
@@ -1999,7 +2030,7 @@
     .nines-stepper {
       display: flex;
       align-items: center;
-      border: 1.5px solid #d9ddd6;
+      border: 1.5px solid var(--line-strong);
       border-radius: 12px;
       overflow: hidden;
     }
@@ -2009,7 +2040,7 @@
       height: 46px;
       border: 0;
       background: none;
-      color: #1d5c3a;
+      color: var(--accent-ink);
       font-size: 22px;
       font-weight: bold;
     }
@@ -2020,9 +2051,107 @@
       text-align: center;
       font-size: 22px;
       font-variant-numeric: tabular-nums;
-      border-left: 1.5px solid #d9ddd6;
-      border-right: 1.5px solid #d9ddd6;
+      border-left: 1.5px solid var(--line-strong);
+      border-right: 1.5px solid var(--line-strong);
     }
+
+    /* One-tap score buttons: a row of five under each player's name */
+    .nines-score-row:has(.score-picks) { flex-wrap: wrap; row-gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+    .score-picks {
+      flex-basis: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .score-picks button {
+      min-height: 54px;
+      padding: 4px 0;
+      border: 0;
+      border-radius: 12px;
+      background: var(--chip);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+    .score-picks b { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .score-picks small { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .score-picks small:empty { display: none; }
+    .score-picks button.on { background: var(--accent); color: white; }
+    .score-picks button.on small { color: rgba(255, 255, 255, 0.85); }
+
+    /* Hole dots: where you are in this nine */
+    .hole-dots { display: flex; justify-content: center; gap: 2px; margin: 6px 0 2px; }
+    .hole-dot {
+      width: 20px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      background: none;
+      position: relative;
+    }
+    .hole-dot::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--line-strong);
+    }
+    .hole-dot.scored::after { background: var(--faint); }
+    .hole-dot.here { width: 32px; }
+    .hole-dot.here::after { width: 20px; background: var(--accent); }
+
+    /* Captain's setup checklist (Edit setup only) */
+    .checklist {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px 18px 6px;
+      margin: 12px 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .checklist-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .checklist-head b { font-size: 17px; }
+    .checklist-head span { font-size: 17px; font-weight: 700; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+    .checklist-bar { height: 8px; border-radius: 4px; background: var(--track); margin: 10px 0 4px; overflow: hidden; }
+    .checklist-bar div { height: 100%; background: var(--accent); border-radius: 4px; }
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      font-size: 15px;
+    }
+    .checklist-row + .checklist-row { border-top: 1px solid var(--line); }
+    .checklist-row.next { font-weight: 700; }
+    .checklist-row > span:nth-child(2) { flex: 1; }
+    .checklist-tick {
+      width: 24px;
+      height: 24px;
+      border-radius: 12px;
+      border: 2px solid var(--line-strong);
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .checklist-row.done .checklist-tick { background: var(--accent); border-color: var(--accent); color: white; }
+    .checklist-tick .icon { width: 14px; height: 14px; margin: 0; }
+    .checklist-row button, .checklist-hide {
+      background: none;
+      border: 0;
+      color: var(--accent-ink);
+      font: inherit;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 0 4px;
+    }
+    .checklist-hide { color: var(--muted); font-weight: 600; font-size: 13px; display: block; margin: 0 auto; }
 
     .nines-points {
       flex: none;
@@ -2053,7 +2182,7 @@
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: #eef1ec;
+      background: var(--field);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2064,9 +2193,9 @@
     .nines-rank.first { background: #c99a1e; color: white; }
     .nines-stand-name { flex: 1; font-size: 17px; font-weight: bold; }
     .nines-stand-row b { font-size: 20px; font-variant-numeric: tabular-nums; }
-    .nines-vs { min-width: 44px; text-align: right; font-size: 13px; font-weight: bold; color: #5b6459; }
-    .nines-vs.up { color: #1d5c3a; }
-    .nines-vs.down { color: #b3261e; }
+    .nines-vs { min-width: 44px; text-align: right; font-size: 13px; font-weight: bold; color: var(--muted); }
+    .nines-vs.up { color: var(--accent-ink); }
+    .nines-vs.down { color: var(--danger-ink); }
 
     .nines-card {
       width: 100%;
@@ -2076,10 +2205,10 @@
     }
 
     .nines-card th, .nines-card td { text-align: center; padding: 8px 0; }
-    .nines-card th { font-size: 11px; color: #5b6459; vertical-align: top; cursor: pointer; }
+    .nines-card th { font-size: 11px; color: var(--muted); vertical-align: top; cursor: pointer; }
     .nines-card th small { display: block; color: #c99a1e; font-size: 11px; }
-    .nines-card th.here { color: #1d5c3a; text-decoration: underline; }
-    .nines-card tr + tr td { border-top: 1px solid #edf0eb; }
+    .nines-card th.here { color: var(--accent-ink); text-decoration: underline; }
+    .nines-card tr + tr td { border-top: 1px solid var(--line); }
     .nines-card td.nines-card-name {
       text-align: left;
       padding-left: 12px;
@@ -2089,8 +2218,8 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .nines-card td.top { color: #1d5c3a; font-weight: 800; }
-    .nines-card td.total { font-weight: 800; background: #f4f6f3; }
+    .nines-card td.top { color: var(--accent-ink); font-weight: 800; }
+    .nines-card td.total { font-weight: 800; background: var(--page); }
 
     /* Who won each hole: the winners' scores are shaded in their colour, so streaks stand out.
        Team colours on cup cards; side 1 / side 2 (blue / orange) in Nassau; gold for a skin. */
@@ -2106,9 +2235,9 @@
     .nines-card .side-1 { color: #1f4e9c; }
     .nines-card .side-2 { color: #c0631a; }
     /* Rows under the scores: where each match or bet stands after every hole */
-    .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: #5b6459; }
+    .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: var(--muted); }
     .nines-card tr.status-row td.nines-card-name { padding-left: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .nines-card tr:not(.status-row) + tr.status-row td { border-top: 2px solid #dfe4dd; }
+    .nines-card tr:not(.status-row) + tr.status-row td { border-top: 2px solid var(--line-strong); }
     .nines-card tr.status-row .pairing { text-transform: none; letter-spacing: 0; }
     .nines-card tr.status-row .pairing span { display: block; overflow: hidden; text-overflow: ellipsis; }
     .nines-card tr.status-row td.lead-a { background: var(--team-a); color: white; }
@@ -2119,7 +2248,7 @@
 
     /* ---------- Side games ---------- */
     .side-games {
-      background: white;
+      background: var(--surface);
       border-radius: 14px;
       padding: 12px;
       margin-bottom: 12px;
@@ -2133,7 +2262,7 @@
 
     .contest {
       padding: 8px 0;
-      border-top: 1px solid #eef1ec;
+      border-top: 1px solid var(--line);
     }
 
     .contest:first-of-type { border-top: 0; }
@@ -2203,7 +2332,7 @@
       border-radius: 14px;
       background: none;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .my-match-note {
@@ -2228,7 +2357,7 @@
     .contest-row input:focus {
       outline: none;
       border-color: var(--accent);
-      background: white;
+      background: var(--surface);
     }
 
     .contest-row button {
@@ -2239,7 +2368,7 @@
       border-radius: 10px;
       border: 0;
       background: var(--field);
-      color: #6b6f69;
+      color: var(--muted);
     }
 
     .add-contests {
@@ -2265,7 +2394,7 @@
     .skins-count {
       margin-top: 6px;
       font-size: 15px;
-      color: #4a5548;
+      color: var(--ink-2);
     }
 
     .skins-count b.team-a { color: var(--team-a); }
@@ -2285,7 +2414,7 @@
       text-align: center;
       font-size: 12px;
       background: var(--field);
-      color: #6b6f69;
+      color: var(--muted);
     }
 
     .skins-holes span.team-a { background: var(--team-a); color: white; font-weight: bold; }
@@ -2301,8 +2430,8 @@
       justify-content: space-between;
       gap: 8px;
       padding: 12px 14px;
-      border-top: 1px solid #edf0eb;
-      background: white;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
       font-size: 15px;
     }
 
@@ -2337,7 +2466,7 @@
       margin-top: 16px;
       padding: 18px 16px 10px;
       border-radius: 16px;
-      background: white;
+      background: var(--surface);
       border-top: 6px solid #d4a72c;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
       text-align: center;
@@ -2377,7 +2506,7 @@
       align-items: center;
       gap: 12px;
       padding: 10px 0;
-      border-top: 1px solid #e6e8e4;
+      border-top: 1px solid var(--line);
       text-align: left;
     }
 
@@ -2393,10 +2522,10 @@
       vertical-align: middle;
     }
     .icon-badge .icon { width: 20px; height: 20px; margin: 0; }
-    .icon-badge.green { background: #e2efe6; color: #1d5c3a; }
+    .icon-badge.green { background: var(--accent-light); color: var(--accent-ink); }
     .icon-badge.blue { background: #e3ebf8; color: #1f4e9c; }
     .icon-badge.gold { background: #f7efd6; color: #7a5c0c; }
-    .icon-badge.red { background: #f8e4e2; color: #b3261e; }
+    .icon-badge.red { background: #f8e4e2; color: var(--danger-ink); }
     .icon-badge.team-a { background: var(--team-a-light); color: var(--team-a); }
     .icon-badge.team-b { background: var(--team-b-light); color: var(--team-b); }
 
@@ -2404,16 +2533,16 @@
     .feed { margin-bottom: 20px; }
     .feed-title {
       display: flex; align-items: center; gap: 8px; margin: 0 4px 8px;
-      font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6459;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
     }
     .feed-dot { width: 8px; height: 8px; border-radius: 50%; background: #2e9d57; box-shadow: 0 0 0 4px #d6efdf; }
-    .feed-list { background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); overflow: hidden; }
+    .feed-list { background: var(--surface); border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); overflow: hidden; }
     .feed-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; }
-    .feed-item + .feed-item { border-top: 1px solid #edf0eb; }
+    .feed-item + .feed-item { border-top: 1px solid var(--line); }
     .feed-item .icon-badge { flex: none; }
     .feed-words { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; }
     .feed-item.big .feed-words > div:first-child { font-size: 17px; font-weight: 700; }
-    .feed-meta { font-size: 12px; color: #5b6459; margin-top: 2px; }
+    .feed-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .team-text-a { color: var(--team-a); }
     .team-text-b { color: var(--team-b); }
     .feed-new {
@@ -2421,23 +2550,23 @@
       font-size: 11px; font-weight: 800; color: white; background: #1d5c3a;
     }
     .feed-more {
-      display: block; width: 100%; padding: 14px; border: 0; border-top: 1px solid #edf0eb;
-      background: none; font: inherit; font-size: 15px; font-weight: 700; color: #1d5c3a;
+      display: block; width: 100%; padding: 14px; border: 0; border-top: 1px solid var(--line);
+      background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--accent-ink);
     }
     .side-line > span:first-child { display: flex; align-items: center; gap: 10px; }
-    .award-what { font-size: 13px; color: #6b6f69; }
+    .award-what { font-size: 13px; color: var(--muted); }
     .award-who { font-size: 17px; font-weight: bold; }
-    .award-detail { font-size: 15px; color: #4a5548; }
+    .award-detail { font-size: 15px; color: var(--ink-2); }
 
     /* Player records: the small grey key under the heading, and the record on the right */
     .records-key {
       margin: -2px 4px 6px;
       font-size: 13px;
-      color: #6b6f69;
+      color: var(--muted);
     }
 
-    .side-line .record { color: #4a5548; white-space: nowrap; }
-    .side-line .record b { color: #1d2a1f; }
+    .side-line .record { color: var(--ink-2); white-space: nowrap; }
+    .side-line .record b { color: var(--ink); }
     .side-line b.team-a { color: var(--team-a); }
     .side-line b.team-b { color: var(--team-b); }
 
@@ -2449,7 +2578,7 @@
       font-size: 13px;
       border: 0;
       background: none;
-      color: #b3261e;
+      color: var(--danger-ink);
       text-decoration: underline;
     }
 
@@ -2461,8 +2590,8 @@
       font-size: 15px;
       border-radius: 10px;
       border: 2px solid #b3261e;
-      background: white;
-      color: #b3261e;
+      background: var(--surface);
+      color: var(--danger-ink);
     }
     /* Filled boxes show a green outline only while you're typing in them */
     .target-row input:focus,
@@ -2470,7 +2599,7 @@
     .roster-row input:focus {
       outline: none;
       border-color: var(--accent);
-      background: white;
+      background: var(--surface);
     }
 
     /* ---------- Sheets and toasts (in-app pop-ups) ---------- */
@@ -2488,7 +2617,7 @@
     .sheet {
       width: 100%;
       max-width: 520px;
-      background: white;
+      background: var(--surface);
       border-radius: 24px 24px 0 0;
       padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
       text-align: center;
@@ -2505,11 +2634,11 @@
       display: flex; align-items: center; justify-content: center;
       background: var(--accent-light); color: var(--accent);
     }
-    .sheet-icon.danger { background: #f8e4e2; color: #b3261e; }
+    .sheet-icon.danger { background: #f8e4e2; color: var(--danger-ink); }
     .sheet-icon .icon { width: 26px; height: 26px; margin: 0; }
 
     .sheet h3 { margin: 0 0 8px; font-size: 22px; }
-    .sheet p { margin: 0 0 16px; color: #5b6459; font-size: 15px; line-height: 1.45; white-space: pre-line; }
+    .sheet p { margin: 0 0 16px; color: var(--muted); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 
     .sheet-input {
       display: block; width: 100%; box-sizing: border-box;
@@ -2519,7 +2648,7 @@
       background: var(--field); color: inherit;
     }
     textarea.sheet-input { min-height: 120px; font-size: 13px; }
-    .sheet-input:focus { outline: none; border-color: var(--accent); background: white; }
+    .sheet-input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 
     .sheet button {
       display: block; width: 100%;
@@ -2531,7 +2660,7 @@
     .sheet .sheet-yes { background: var(--accent); color: white; }
     .sheet .sheet-yes.danger { background: #b3261e; }
     .sheet .sheet-yes + .sheet-yes { margin-top: 10px; }
-    .sheet .sheet-no { background: none; color: #5b6459; margin-top: 6px; min-height: 48px; }
+    .sheet .sheet-no { background: none; color: var(--muted); margin-top: 6px; min-height: 48px; }
 
     @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
     @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -2560,6 +2689,105 @@
     }
     #toast.show { transform: translate(-50%, 0); }
     #toast .icon { color: #6fd39a; margin: 0; flex: none; }
+    #toast.has-action { pointer-events: auto; padding: 6px 6px 6px 18px; }
+    #toast.has-action .icon { color: #f2a59e; }
+    .toast-action {
+      background: none;
+      border: none;
+      color: #7fcf9c;
+      font: inherit;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 0 14px;
+      margin-left: 4px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 0;
+    }
+
+    /* ---------- Dark mode ----------
+       Follows the phone's setting. Mostly it just gives the named colours at the top
+       new values; a few pale fills that would glare on a dark page get dark tints. */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --page: #0f1512;
+        --surface: #18211c;
+        --ink: #e8ede9;
+        --ink-2: #c9d1cb;
+        --muted: #9aa79f;
+        --faint: #6f7c74;
+        --line: #26312b;
+        --line-strong: #3a4740;
+        --chip: #2a352f;
+        --field: #232e28;
+        --accent: #2f7d52;
+        --accent-light: #1f3a2a;
+        --accent-ink: #7fcf9c;
+        --danger-ink: #f08a80;
+        --track: #2a352f;
+        --halved: #222b26;
+      }
+      .sheet-icon.danger { background: #43211f; }
+      #tabs { background: rgba(24, 33, 28, 0.94); border-top-color: #26312b; }
+      .icon-badge.green { background: #1f3a2a; color: #7fcf9c; }
+      .icon-badge.blue { background: #1e2d48; color: #9db8ee; }
+      .icon-badge.gold { background: #3a311a; color: #e3c46a; }
+      .icon-badge.red { background: #43211f; color: #f08a80; }
+      .nines-card td.won-1 { background: #1e2d48; }
+      .nines-card td.won-2 { background: #45291a; }
+      .nines-card td.won-skin { background: #3a311a; }
+      .nines-card .side-1 { color: #9db8ee; }
+      .nines-card .side-2 { color: #f0a56c; }
+      .nines-card td.stripe-1 { box-shadow: inset 4px 0 #6f93d6; }
+      .nines-card td.stripe-2 { box-shadow: inset 4px 0 #e08a4c; }
+      .nines-card tr.status-row td.skin-won { color: #e3c46a; }
+      input, select, textarea { color: inherit; }
+    }
+
+    /* ---------- Sunlight mode ----------
+       A switch (the sun button at the top) for bright sun: pure white and black,
+       black outlines round every card, deeper team colours and bolder text.
+       It wins over dark mode while it's on. Kept per phone. */
+    body.sunlight {
+      color-scheme: light;
+      --page: #ffffff;
+      --surface: #ffffff;
+      --ink: #000000;
+      --ink-2: #000000;
+      --muted: #222222;
+      --faint: #444444;
+      --line: #000000;
+      --line-strong: #000000;
+      --chip: #ffffff;
+      --field: #ffffff;
+      --accent: #0b4d2a;
+      --accent-light: #ffffff;
+      --accent-ink: #0b4d2a;
+      --danger-ink: #8a0d05;
+      --track: #ffffff;
+      --halved: #ffffff;
+      font-weight: 600;
+    }
+    body.sunlight .match,
+    body.sunlight .scoreboard,
+    body.sunlight .nines-group,
+    body.sunlight .feed-list,
+    body.sunlight .awards,
+    body.sunlight .side-games,
+    body.sunlight .board-row,
+    body.sunlight .sheet,
+    body.sunlight #race .race-track { border: 2px solid #000; box-shadow: none; }
+    body.sunlight input,
+    body.sunlight select,
+    body.sunlight button:not(#sun-toggle):not(#share-score):not(#edit-toggle):not([id^="tab-"]):not(.hole-dot) { border: 2px solid #000; }
+    body.sunlight #tabs { background: #ffffff; border-top: 2px solid #000; }
+    body.sunlight .hole-dot::after { background: #fff; border: 2px solid #000; box-sizing: border-box; }
+    body.sunlight .hole-dot.scored::after { background: #000; }
+    body.sunlight .hole-dot.here::after { background: var(--accent); border-color: var(--accent); }
+    body.sunlight #tabs button { color: #000; }
+    body.sunlight #tabs button.active { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+    body.sunlight .icon-badge { background: #fff; color: #000; border: 2px solid #000; }
+    body.sunlight #top-buttons button { box-shadow: none; border: 2px solid #000; }
   </style>
 </head>
 
@@ -2571,10 +2799,14 @@
     <div id="live-pill" hidden></div>
     <!-- In the edit view only the big "Done" button shows -->
     <div id="top-buttons">
+      <button id="sun-toggle" data-icon="sun" aria-label="Sunlight mode" aria-pressed="false">Sunlight mode</button>
       <button id="share-score" data-icon="share" aria-label="Share the score">Share the score</button>
       <button id="edit-toggle"></button>
     </div>
   </header>
+
+  <!-- Edit setup only: the captain's "get the trip ready" list. Filled in by drawChecklist() -->
+  <div id="checklist"></div>
 
   <!-- The scoreboard. In the scoring view it's one white card: each team's points,
        the target in the middle, and a bar racing toward the winning line. -->
@@ -2648,7 +2880,7 @@
     <section>
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
-        <li>Tap the pencil (<span class="btn-name">Edit setup</span>) at the top right.</li>
+        <li>Tap the pencil (<span class="btn-name">Edit setup</span>) at the top right. The <b>Get the trip ready</b> list at the top ticks off each step as you do it; tap <b>Set up ›</b> to jump to the next one.</li>
         <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
@@ -2657,6 +2889,7 @@
         <li>Open <b>Scorecard</b> and fill in the Par and "Handicap" (SI) rows (1 = hardest hole). Quick way on iPhone: point the Camera at the scorecard, tap the text button, select one row, Copy, and paste it into the box. Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
         <li>In each match, pick the players and type how many <b>shots</b> each gets (leave blank for none).</li>
         <li>Tap <span class="btn-name">Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
+        <li>Removed something by mistake (a player, match, round, game or saved trip)? Tap <b>Undo</b> in the message at the top straight away.</li>
       </ol>
     </section>
 
@@ -2668,7 +2901,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
-        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">Add a side game</span> starts Skins, Nassau or Nines with the card's players and scores, so nothing is typed twice.</li>
+        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and tap each player's score once per hole (eagle, birdie, par, bogey, or More for anything else). Swipe left or right to change hole. The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>. On the card, <span class="btn-name">Add a side game</span> starts Skins, Nassau or Nines with the card's players and scores, so nothing is typed twice.</li>
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the <b>Leaders</b> tab.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
@@ -2683,6 +2916,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
+        <li>Bright sun? Tap the <b>sun button</b> at the top for Sunlight mode: black and white with bold outlines, easier to read outdoors. Tap it again to turn it off. (Dark mode follows your phone's own setting.)</li>
         <li>Tap the share button at the top right (next to the pencil) to send the score to your group chat: <b>Picture + link</b> sends a picture of the scoreboard (with the join code if the trip is shared), <b>Just the text</b> sends every match's status as a message.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
@@ -2694,7 +2928,7 @@
         <li>Open the <b>Games</b> tab and pick <b>Nines</b>, <b>Skins</b> or <b>Nassau</b>. Each is a one-round game, kept separate from the team matches and the cup score.</li>
         <li>Type the 3 names and each player's <b>strokes</b>: their handicap minus the lowest handicap in the group (the lowest player gets 0).</li>
         <li>Open <b>Scorecard</b> and fill in the pars and stroke index (or pick a saved course), then tap <span class="btn-name">Start Nines</span>.</li>
-        <li>On each hole, tap − or + for each score and tap <span class="btn-name">Save &amp; next hole</span>. Points work out by themselves: 5-3-1, ties 4-4-1, 5-2-2 or 3-3-3.</li>
+        <li>On each hole, tap each player's score (eagle, birdie, par, bogey, or More) and tap <span class="btn-name">Save &amp; next hole</span>. Points work out by themselves: 5-3-1, ties 4-4-1, 5-2-2 or 3-3-3.</li>
         <li><b>Sweep:</b> beat both others by 2 or more (net) and take all 9 points. It can be turned off in Setup.</li>
         <li>Nines: on holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple points.</li>
         <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple skins.</li>
@@ -2890,8 +3124,9 @@
     const SAVE_KEY = "tripcup";
 
     // Save the team names and all the rounds.
-    function saveTrip() {
-      const trip = {
+    // Everything that makes up the trip, as one object (what gets saved and shared)
+    function tripObject() {
+      return {
         tripName: tripNameInput.value,
         teamA: teamAInput.value,
         teamB: teamBInput.value,
@@ -2902,6 +3137,10 @@
         rounds: rounds,
         nines: ninesGames
       };
+    }
+
+    function saveTrip() {
+      const trip = tripObject();
       localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
       syncLocalChanges(trip);   // if the trip is shared, send what changed
     }
@@ -3237,10 +3476,49 @@
     function applyColours(element, keyA, keyB) {
       const a = findColour(keyA, "navy");
       const b = findColour(keyB, "red");
-      element.style.setProperty("--team-a", a.main);
-      element.style.setProperty("--team-a-light", a.light);
-      element.style.setProperty("--team-b", b.main);
-      element.style.setProperty("--team-b-light", b.light);
+      if (sunlight) {
+        // Sunlight mode: deeper team colours, white behind them
+        element.style.setProperty("--team-a", mixColours(a.main, "#000000", 0.25));
+        element.style.setProperty("--team-a-light", "#ffffff");
+        element.style.setProperty("--team-b", mixColours(b.main, "#000000", 0.25));
+        element.style.setProperty("--team-b-light", "#ffffff");
+        return;
+      }
+      // In dark mode the team colours are lifted (so they read on a dark page)
+      // and the pale backgrounds become dark tints instead
+      const dark = darkMode();
+      element.style.setProperty("--team-a", dark ? mixColours(a.main, "#ffffff", 0.3) : a.main);
+      element.style.setProperty("--team-a-light", dark ? mixColours(a.main, "#18211c", 0.72) : a.light);
+      element.style.setProperty("--team-b", dark ? mixColours(b.main, "#ffffff", 0.3) : b.main);
+      element.style.setProperty("--team-b-light", dark ? mixColours(b.main, "#18211c", 0.72) : b.light);
+    }
+
+    // Sunlight mode: on or off, kept on this phone only
+    const SUNLIGHT_KEY = "tripcup-sunlight";
+    let sunlight = localStorage.getItem(SUNLIGHT_KEY) === "on";
+
+    document.getElementById("sun-toggle").addEventListener("click", function () {
+      sunlight = !sunlight;
+      localStorage.setItem(SUNLIGHT_KEY, sunlight ? "on" : "");
+      toast(sunlight ? "Sunlight mode on" : "Sunlight mode off");
+      drawTrip();
+    });
+
+    // Is the phone set to dark mode?
+    function darkMode() {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    }
+
+    // Blend two "#rrggbb" colours: share 0 = all the first, 1 = all the second
+    // (like mixing paint; each of red, green and blue is averaged)
+    function mixColours(first, second, share) {
+      let out = "#";
+      for (let i = 1; i < 7; i += 2) {
+        const x = parseInt(first.slice(i, i + 2), 16);
+        const y = parseInt(second.slice(i, i + 2), 16);
+        out += Math.round(x + (y - x) * share).toString(16).padStart(2, "0");
+      }
+      return out;
     }
 
     // The row of colour dots under a team's name
@@ -3270,6 +3548,7 @@
       edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
       lock: "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4",
       check: "M5 12l5 5L20 7",
+      sun: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
       trend: "M4 17l6-6 4 4 6-7M14 8h6v6",
       flag: "M6 21V4M6 4h11l-3 4 3 4H6",
       trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 21v-2h6v2",
@@ -3429,7 +3708,10 @@
     }
 
     let toastTimer = null;
-    function toast(message) {
+    // A short message that slides down from the top and goes away on its own.
+    // action (optional) adds a button, e.g. { label: "Undo", run: function () {...} },
+    // and keeps the message up a little longer so there's time to tap it.
+    function toast(message, action) {
       let box = document.getElementById("toast");
       if (!box) {
         box = document.createElement("div");
@@ -3437,11 +3719,37 @@
         box.setAttribute("role", "status");
         document.body.appendChild(box);
       }
-      box.innerHTML = icon("check");
+      box.innerHTML = action ? icon("trash") : icon("check");
       box.appendChild(document.createTextNode(message));
+      box.classList.toggle("has-action", Boolean(action));
+      if (action) {
+        const button = document.createElement("button");
+        button.className = "toast-action";
+        button.textContent = action.label;
+        button.addEventListener("click", function () {
+          box.classList.remove("show");
+          action.run();
+        });
+        box.appendChild(button);
+      }
       box.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { box.classList.remove("show"); }, 2600);
+      toastTimer = setTimeout(function () { box.classList.remove("show"); }, action ? 6000 : 2600);
+    }
+
+    // Delete straight away, with an Undo button in the toast instead of "Are you sure?".
+    // Like Excel's Undo: a copy of the trip is taken just before the change,
+    // and Undo puts that copy back. afterUndo (optional) runs once it's back.
+    function deleteWithUndo(message, change, afterUndo) {
+      const before = JSON.stringify(tripObject());
+      change();
+      drawTrip();
+      toast(message, { label: "Undo", run: function () {
+        replaceTrip(JSON.parse(before));
+        if (afterUndo) afterUndo();
+        drawTrip();
+        toast("Brought back");
+      } });
     }
 
     // ---------- Edit view vs scoring view ----------
@@ -3533,6 +3841,8 @@
       tripNameInput.placeholder = editing ? "Trip name, e.g. Myrtle Beach 2027" : "TripCup";
       showTripName();
 
+      document.body.classList.toggle("sunlight", sunlight);
+      document.getElementById("sun-toggle").setAttribute("aria-pressed", sunlight ? "true" : "false");
       applyColours(document.documentElement, teamColours.a, teamColours.b);
       drawSwatches("a");
       drawSwatches("b");
@@ -3550,6 +3860,7 @@
       document.getElementById("tab-help").classList.toggle("active", showHelp);
       document.getElementById("help").hidden = !showHelp;
 
+      drawChecklist();
       drawRoster();
       roundsBox.innerHTML = "";
       liveLines = [];
@@ -4000,6 +4311,8 @@
       head.appendChild(mid);
       head.appendChild(next);
       box.appendChild(head);
+      const goToHole = function (hole) { cardHere.hole = hole; drawTrip(); };
+      box.appendChild(makeHoleDots(h, function (k) { return Boolean(card.scores[k]); }, goToHole));
 
       // Scores for this hole: the saved ones, or a draft starting at par
       const saved = Boolean(card.scores[h]);
@@ -4031,33 +4344,17 @@
         who.appendChild(sub);
         line.appendChild(who);
 
-        const stepper = document.createElement("div");
-        stepper.className = "nines-stepper";
-        const minus = document.createElement("button");
-        minus.textContent = "−";
-        minus.setAttribute("aria-label", row.name + " one less");
-        const count = document.createElement("span");
-        count.textContent = values[row.key];
-        const plus = document.createElement("button");
-        plus.textContent = "+";
-        plus.setAttribute("aria-label", row.name + " one more");
-        function change(by) {
-          const value = values[row.key] + by;
-          if (value < 1 || value > 15) return;
+        line.appendChild(makeScorePicks(round.pars[h], values[row.key], row.name, function (value) {
           values[row.key] = value;   // a saved hole changes straight away; a new one waits for Save
           drawTrip();
-        }
-        minus.addEventListener("click", function () { change(-1); });
-        plus.addEventListener("click", function () { change(1); });
-        stepper.appendChild(minus);
-        stepper.appendChild(count);
-        stepper.appendChild(plus);
-        line.appendChild(stepper);
+        }));
         group.appendChild(line);
       }
+      addSwipe(head, h, goToHole);
+      addSwipe(group, h, goToHole);
       box.appendChild(group);
       const anyShots = rows.some(function (row) { return rowShots(round, row, h) > 0; });
-      const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
+      const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.");
       if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a shot on this hole. ');
       box.appendChild(note);
 
@@ -4527,12 +4824,9 @@
           remove.textContent = "×";
           remove.setAttribute("aria-label", "Remove " + contestLabel(contest));
           remove.addEventListener("click", function () {
-            const removeIt = function () {
+            deleteWithUndo(contestLabel(contest) + " removed", function () {
               round.contests = round.contests.filter(function (c) { return c !== contest; });
-              drawTrip();
-            };
-            if (contest.winner) ask({ title: "Remove " + contestLabel(contest) + "?", text: "It has a winner.", yes: "Remove", danger: true }, removeIt);
-            else removeIt();
+            });
           });
           row.appendChild(remove);
           block.appendChild(row);
@@ -4885,6 +5179,181 @@
       return points;
     }
 
+    // A friendly empty screen: big icon, title, one line, and a button if there's something to do
+    function makeEmpty(iconName, title, text, buttonLabel, onTap) {
+      const box = document.createElement("div");
+      box.className = "empty-state";
+      box.appendChild(iconBadge(iconName, "green"));
+      const heading = document.createElement("b");
+      heading.textContent = title;
+      box.appendChild(heading);
+      const line = document.createElement("p");
+      line.textContent = text;
+      box.appendChild(line);
+      if (buttonLabel) {
+        const button = document.createElement("button");
+        button.textContent = buttonLabel;
+        button.addEventListener("click", onTap);
+        box.appendChild(button);
+      }
+      return box;
+    }
+
+    // ---------- Captain's setup checklist ----------
+    // Four steps at the top of Edit setup, ticked off by looking at the trip itself
+    // (like a checklist in Excel where each tick is a formula, not typed in).
+    // It goes away once all four are done, or when the captain hides it on this phone.
+    const CHECKLIST_KEY = "tripcup-checklist";   // "hidden" once hidden on this phone
+
+    function drawChecklist() {
+      const box = document.getElementById("checklist");
+      box.innerHTML = "";
+      const named = function (list) { return list.some(function (p) { return p.name.trim() !== ""; }); };
+      const steps = [
+        { label: "Team names & colours",
+          done: teamAInput.value.trim() !== "Team A" && teamBInput.value.trim() !== "Team B",
+          go: function () { teamAInput.focus(); teamAInput.select(); } },
+        { label: "Players" + (roster.a.length || roster.b.length ? " (" + roster.a.length + " v " + roster.b.length + ")" : ""),
+          done: named(roster.a) && named(roster.b),
+          go: function () { rosterOpen = true; rosterBox.open = true; rosterBox.scrollIntoView({ behavior: "smooth" }); } },
+        { label: "First round & pairings",
+          done: rounds.some(function (round) {
+            return round.matches.some(function (match) { return match.a.some(Boolean) && match.b.some(Boolean); });
+          }),
+          go: function () { roundsBox.scrollIntoView({ behavior: "smooth" }); } },
+        { label: "Share the trip code",
+          done: Boolean(sharedCode),
+          go: function () {
+            const live = document.getElementById("live");
+            live.open = true;
+            live.scrollIntoView({ behavior: "smooth" });
+          } }
+      ];
+      const doneCount = steps.filter(function (step) { return step.done; }).length;
+      if (!editing || doneCount === steps.length || localStorage.getItem(CHECKLIST_KEY) === "hidden") return;
+
+      const card = document.createElement("div");
+      card.className = "checklist";
+      const head = document.createElement("div");
+      head.className = "checklist-head";
+      head.innerHTML = "<b>Get the trip ready</b><span></span>";
+      head.querySelector("span").textContent = doneCount + " of " + steps.length;
+      card.appendChild(head);
+      const bar = document.createElement("div");
+      bar.className = "checklist-bar";
+      bar.innerHTML = "<div></div>";
+      bar.firstChild.style.width = (doneCount / steps.length * 100) + "%";
+      card.appendChild(bar);
+
+      let nextShown = false;
+      for (const step of steps) {
+        const row = document.createElement("div");
+        row.className = "checklist-row" + (step.done ? " done" : "");
+        row.innerHTML = '<span class="checklist-tick">' + (step.done ? icon("check") : "") + "</span><span></span>";
+        row.children[1].textContent = step.label;
+        if (!step.done && !nextShown) {
+          nextShown = true;   // only the next step to do gets a "Set up" link
+          row.classList.add("next");
+          const go = document.createElement("button");
+          go.textContent = "Set up ›";
+          go.addEventListener("click", step.go);
+          row.appendChild(go);
+        }
+        card.appendChild(row);
+      }
+
+      const hide = document.createElement("button");
+      hide.className = "checklist-hide";
+      hide.textContent = "Hide this list";
+      hide.addEventListener("click", function () {
+        localStorage.setItem(CHECKLIST_KEY, "hidden");
+        drawTrip();
+      });
+      card.appendChild(hide);
+      box.appendChild(card);
+    }
+
+    // ---------- One-handed hole scoring ----------
+    // The name golfers use for a score on a hole, e.g. 4 on a par 5 is a "birdie"
+    function scoreName(value, par) {
+      if (!par) return "";
+      if (value === 1) return "ace";
+      const names = { "-3": "albatross", "-2": "eagle", "-1": "birdie", "0": "par", "1": "bogey", "2": "double", "3": "triple" };
+      return names[value - par] || "";
+    }
+
+    // A row of five score buttons, par in the middle: eagle, birdie, par, bogey, and "More"
+    // for anything else (it shows the score once one is picked). One tap instead of − / + presses.
+    // If the hole's par isn't known yet, the buttons are 3 to 6 and 7+.
+    function makeScorePicks(parText, value, who, pick) {
+      const par = parseInt(parText, 10) || 0;
+      const middle = par || 5;
+      const box = document.createElement("div");
+      box.className = "score-picks";
+      const quick = [middle - 2, middle - 1, middle, middle + 1].filter(function (n) { return n >= 1; });
+      const addButton = function (number, word, on, run) {
+        const button = document.createElement("button");
+        button.innerHTML = "<b></b><small></small>";
+        button.querySelector("b").textContent = number;
+        button.querySelector("small").textContent = word;
+        if (on) button.classList.add("on");
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+        button.setAttribute("aria-label", who + " " + number + (word && word !== "more" ? " " + word : ""));
+        button.addEventListener("click", run);
+        box.appendChild(button);
+      };
+      for (const n of quick) {
+        addButton(n, scoreName(n, par), n === value, function () { pick(n); });
+      }
+      // The last button: "7+" until a score off the quick buttons is picked, then that score
+      const other = !quick.includes(value);
+      addButton(other ? value : (middle + 2) + "+", other ? (scoreName(value, par) || "more") : "", other, function () {
+        const choices = [];
+        for (let n = 1; n <= Math.max(12, middle + 6); n++) {
+          if (quick.includes(n)) continue;
+          const word = scoreName(n, par);
+          choices.push({ label: n + (word ? " · " + word : ""), run: function () { pick(n); } });
+        }
+        choose({ title: who + "'s score", text: "Hole score, before any shots.", choices: choices });
+      });
+      return box;
+    }
+
+    // Small dots under the hole number: one per hole of this nine, filled once scored.
+    // Tapping a dot jumps to that hole.
+    function makeHoleDots(h, isScored, goToHole) {
+      const row = document.createElement("div");
+      row.className = "hole-dots";
+      const start = h < 9 ? 0 : 9;
+      for (let k = start; k < start + 9; k++) {
+        const dot = document.createElement("button");
+        dot.className = "hole-dot" + (k === h ? " here" : "") + (isScored(k) ? " scored" : "");
+        dot.setAttribute("aria-label", "Hole " + (k + 1) + (isScored(k) ? ", scored" : ""));
+        if (k !== h) dot.addEventListener("click", function () { goToHole(k); });
+        row.appendChild(dot);
+      }
+      return row;
+    }
+
+    // Swipe left for the next hole, right for the one before (like flicking through photos).
+    // Only a clear sideways swipe counts, so scrolling up and down still works.
+    function addSwipe(element, h, goToHole) {
+      let startX = 0;
+      let startY = 0;
+      element.addEventListener("touchstart", function (e) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      element.addEventListener("touchend", function (e) {
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+        const hole = dx < 0 ? h + 1 : h - 1;
+        if (hole < 0 || hole >= HOLES_PER_MATCH) return;
+        goToHole(hole);
+      });
+    }
+
     // ---------- Live feed ----------
     // The trip's moments, newest first, worked out from the scores (nobody types anything extra):
     // holes won, birdies on group cards, matches finished, lead changes and big skins.
@@ -5097,6 +5566,14 @@
     function drawLeaderboard() {
       const feed = makeFeed();   // right under the scoreboard
       if (feed) roundsBox.appendChild(feed);
+      const anyScores = rounds.some(function (round) {
+        return round.matches.some(function (match) { return match.holes.length > 0; });
+      });
+      if (!anyScores) {
+        roundsBox.appendChild(makeEmpty("trophy", "No scores yet",
+          "The live feed, results and player records fill in as soon as the first hole is scored.",
+          "Go to Matches", function () { screen = "matches"; drawTrip(); window.scrollTo(0, 0); }));
+      }
 
       const awards = makeAwards();
       if (awards) roundsBox.appendChild(awards);
@@ -5472,11 +5949,10 @@
       const history = loadHistory();
 
       if (history.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "history-empty";
-        empty.textContent = "No past trips yet. When a trip is over, tap Edit setup, " +
-          "then Finish trip & save to history at the bottom.";
-        roundsBox.appendChild(empty);
+        roundsBox.appendChild(makeEmpty("clock", "No trips yet",
+          "When a trip is over, it lands here with every result.", "Show me how", function () {
+            tell("Saving a trip", "Tap the pencil at the top right, then Finish trip & save to history at the bottom of the page.");
+          }));
         return;
       }
 
@@ -5622,10 +6098,15 @@
         remove.className = "delete-history";
         remove.textContent = "Delete this trip from history";
         remove.addEventListener("click", function () {
-          ask({ title: "Delete \"" + trip.name + "\"?", text: "It's taken off the History page. This can't be undone.", yes: "Delete from history", danger: true }, function () {
-            saveHistory(loadHistory().filter(function (t) { return t.id !== trip.id; }));
+          // History is saved separately from the trip, so it keeps its own copy for Undo
+          const before = loadHistory();
+          saveHistory(before.filter(function (t) { return t.id !== trip.id; }));
+          drawTrip();
+          toast("\"" + trip.name + "\" deleted", { label: "Undo", run: function () {
+            saveHistory(before);
             drawTrip();
-          });
+            toast("Brought back");
+          } });
         });
         detail.appendChild(remove);
         card.appendChild(detail);
@@ -5743,12 +6224,12 @@
       minus.disabled = round.matches.length <= MIN_MATCHES;
       minus.addEventListener("click", function () {
         const last = round.matches[round.matches.length - 1];
-        const removeLast = function () {
+        if (matchHasData(last)) {
+          deleteWithUndo("Match " + round.matches.length + " removed", function () { round.matches.pop(); });
+        } else {
           round.matches.pop();
           drawTrip();
-        };
-        if (matchHasData(last)) ask({ title: "Remove match " + round.matches.length + "?", text: "It has scores or players.", yes: "Remove match", danger: true }, removeLast);
-        else removeLast();
+        }
       });
 
       const count = document.createElement("span");
@@ -5781,11 +6262,8 @@
         remove.className = "remove-round";
         remove.textContent = "Remove this round";
         remove.addEventListener("click", function () {
-          const hasData = round.matches.some(matchHasData);
-          ask({ title: "Remove \"" + (round.name || "this round") + "\"?", text: hasData ? "Its matches and all their scores go too." : "",
-            yes: "Remove round", danger: true }, function () {
+          deleteWithUndo("\"" + (round.name || "Round") + "\" removed", function () {
             rounds.splice(rounds.indexOf(round), 1);   // take this round out of the list
-            drawTrip();
           });
         });
         header.appendChild(remove);
@@ -5934,10 +6412,15 @@
       removeCourse.addEventListener("click", function () {
         const course = matchingCourse(round, loadCourses());
         if (!course) return;
-        ask({ title: "Delete \"" + course.name + "\"?", text: "It's taken off your saved courses. Rounds already using it keep their numbers.", yes: "Delete course", danger: true }, function () {
-          saveCourses(loadCourses().filter(function (c) { return c.id !== course.id; }));
+        // Saved courses live apart from the trip, so they keep their own copy for Undo
+        const before = loadCourses();
+        saveCourses(before.filter(function (c) { return c.id !== course.id; }));
+        drawTrip();
+        toast("\"" + course.name + "\" deleted", { label: "Undo", run: function () {
+          saveCourses(before);
           drawTrip();
-        });
+          toast("Brought back");
+        } });
       });
       courseRow.appendChild(removeCourse);
       box.appendChild(courseRow);
@@ -6503,6 +6986,10 @@
       box.appendChild(ninesNote("Side games for one round, separate from the team matches and the cup score."));
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });
+      if (!ids.length) {
+        box.appendChild(makeEmpty("nine", "No games yet",
+          "Pick one below to start it. Each game is for one round."));
+      }
       if (ids.length) {
         box.appendChild(sectionTitle(sharedCode ? "Games · shared live" : "Games"));
         const group = document.createElement("div");
@@ -6799,13 +7286,14 @@
       remove.className = "danger-link";
       remove.textContent = "Delete this game";
       remove.addEventListener("click", function () {
-        ask({ title: "Delete this " + GAME_TYPES[type].name + " game?", text: (sharedCode ? "It's deleted for everyone on the trip, and its" : "Its") + " scores can't be brought back.",
-          yes: "Delete game", danger: true }, function () {
+        const wasHere = Object.assign({}, ninesHere);
+        deleteWithUndo(GAME_TYPES[type].name + " game deleted", function () {
           delete ninesGames[ninesHere.game];
           ninesHere = { game: "", hole: 0, setup: false };
-          drawTrip();
-          window.scrollTo(0, 0);
+        }, function () {
+          ninesHere = wasHere;   // go back to the game that was open
         });
+        window.scrollTo(0, 0);
       });
       box.appendChild(remove);
       box.appendChild(makeNinesAllGames());
@@ -6878,6 +7366,9 @@
       head.appendChild(mid);
       head.appendChild(next);
       box.appendChild(head);
+      const goToHole = function (hole) { ninesHere.hole = hole; drawTrip(); };
+      box.appendChild(makeHoleDots(h, function (k) { return Boolean(nines.scores[k]); }, goToHole));
+      addSwipe(head, h, goToHole);
 
       // Back nine (Nines and Skins): double or triple this hole, chosen while playing
       if ((type === "nines" || type === "skins") && h >= 9) {
@@ -6909,7 +7400,7 @@
       if (nines.card) {
         box.appendChild(makeLinkedHole(h));
       } else {
-        // The players: strokes taken (− / +) and what the hole is worth to them
+        // The players: strokes taken (one-tap score buttons) and what the hole is worth to them
         const saved = Boolean(nines.scores[h]);
         if (!saved && (!ninesDraft || ninesDraft.hole !== h || ninesDraft.game !== ninesHere.game)) {
           const par = parseInt(nines.pars[h], 10) || 4;   // scores start at par
@@ -6936,29 +7427,6 @@
           who.appendChild(sub);
           row.appendChild(who);
 
-          const stepper = document.createElement("div");
-          stepper.className = "nines-stepper";
-          const minus = document.createElement("button");
-          minus.textContent = "−";
-          minus.setAttribute("aria-label", ninesName(i) + " one less");
-          const count = document.createElement("span");
-          count.textContent = values[i];
-          const plus = document.createElement("button");
-          plus.textContent = "+";
-          plus.setAttribute("aria-label", ninesName(i) + " one more");
-          function change(by) {
-            const value = values[i] + by;
-            if (value < 1 || value > 15) return;
-            values[i] = value;   // a saved hole changes straight away; a new one waits for Save
-            drawTrip();
-          }
-          minus.addEventListener("click", function () { change(-1); });
-          plus.addEventListener("click", function () { change(1); });
-          stepper.appendChild(minus);
-          stepper.appendChild(count);
-          stepper.appendChild(plus);
-          row.appendChild(stepper);
-
           if (badges) {
             const badge = document.createElement("div");
             badge.className = "nines-points";
@@ -6966,8 +7434,13 @@
             badge.innerHTML = badges[i].text + "<small>" + badges[i].small + "</small>";
             row.appendChild(badge);
           }
+          row.appendChild(makeScorePicks(nines.pars[h], values[i], ninesName(i), function (value) {
+            values[i] = value;   // a saved hole changes straight away; a new one waits for Save
+            drawTrip();
+          }));
           group.appendChild(row);
         }
+        addSwipe(group, h, goToHole);
         box.appendChild(group);
 
         // Nassau: who wins this hole in each match
@@ -6984,7 +7457,7 @@
         }
 
         const anyShots = everyone().some(function (i) { return ninesShots(i, h) > 0; });
-        const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
+        const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.");
         if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
         box.appendChild(note);
 
@@ -7029,7 +7502,7 @@
       return box;
     }
 
-    // A linked game's hole: the scores from the card (no − / +), and a button to go score there
+    // A linked game's hole: the scores from the card (no score buttons), and a button to go score there
     function makeLinkedHole(h) {
       const wrap = document.createElement("div");
       const values = nines.scores[h] || null;
@@ -7626,11 +8099,8 @@
         remove.textContent = "×";
         remove.setAttribute("aria-label", "Remove " + (player.name || "player"));
         remove.addEventListener("click", function () {
-          const inAMatch = rounds.some(function (round) {
-            return round.matches.some(function (match) { return match[side].includes(player.id); });
-          });
-          const who = player.name || "this player";
-          ask({ title: "Remove " + who + "?", text: inAMatch ? "They'll be taken out of their matches too." : "", yes: "Remove player", danger: true }, function () {
+          const who = player.name || "Player";
+          deleteWithUndo(who + " removed", function () {
             roster[side] = roster[side].filter(function (p) { return p.id !== player.id; });
             // Take them out of any match they were picked for
             for (const round of rounds) {
@@ -7646,7 +8116,6 @@
                 round.skins = round.skins.map(function (r) { return r === side + ":" + player.id ? "tie" : r; });
               }
             }
-            drawTrip();
           });
         });
         row.appendChild(remove);
@@ -8938,6 +9407,11 @@
     if (firstVisit) welcome.hidden = false;
 
     loadTrip();
+    // The phone switched between light and dark (e.g. at sunset): redraw in the new colours
+    if (window.matchMedia) {
+      const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+      if (scheme.addEventListener) scheme.addEventListener("change", function () { drawTrip(); });
+    }
     // Open in the edit view on a brand-new trip (nothing saved yet), otherwise in the scoring view
     const savedView = localStorage.getItem(VIEW_KEY);
     if (localStorage.getItem(NINES_OPEN_KEY) === "yes" && savedView !== "edit") screen = "nines";

@@ -41,6 +41,10 @@ It's a side project and a possible small business later.
   (no Firebase library). Trips live at `/trips/<6-letter code>`; the database rules only
   allow reading/writing a trip by its code (no listing). Only changed values are sent,
   and unsent changes are kept on the phone until there's signal.
+- The captain can lock trip setup with a PIN (only a hash is stored in the trip; it stops
+  accidents and pranks, not a determined hacker). Scoring stays open to anyone with the code.
+- Each phone remembers who is holding it ("I'm ___" on the Matches tab, `tripcup-me`);
+  that player's current match is pinned at the top. This is per phone, not shared.
 
 ## Scoring rules (defaults)
 

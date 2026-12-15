@@ -6893,6 +6893,13 @@
     drawTrip();
     joinFromLink();
     window.addEventListener("online", sendPending);
+
+    // Keep a copy of the app on the phone so it opens with no signal (see sw.js)
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("sw.js").catch(function () {
+        // Not supported or blocked (e.g. private browsing): the app still works online
+      });
+    }
   </script>
 </body>
 </html>

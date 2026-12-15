@@ -104,7 +104,7 @@ Build in this order. Check items off as they're done.
 - [x] One shared trip that every player's phone sees live (anyone with the code can score)
 - [x] Simple join link or trip code (no complicated accounts)
 - [x] Leaderboard and match status screen (includes player Won-Lost-Halved records)
-- [x] Trip history / results page (saved on each phone; Finish trip & save to history; Games tab results are saved too, as text, in `games`)
+- [x] Trip history / results page (saved on each phone; Finish trip & save to history; Games tab results are saved too, as text, in `games`). Each past trip opens a results page (`makeResultsPage()`: winner and score, awards, round by round, every match, player records, side games, Share results picture `drawResultsPicture()`); `snapshotTrip()` also saves `awards`, `records`, `played` dates, `clinch` and each match's `result` (older saves lack them and those sections are hidden)
 
 ### Later ideas
 - [ ] GHIN handicap lookup (need to confirm whether USGA/GHIN allows API

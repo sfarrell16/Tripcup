@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <!-- This line makes the page fit a phone screen instead of a shrunken desktop page -->
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TripCup</title>
 
   <!-- Home Screen app: the icon, name and colours used when someone taps "Add to Home Screen".
@@ -67,6 +67,80 @@
 
     /* Scoring view: a blank name shows "TripCup" in normal heading colour */
     body.playing #trip-name::placeholder { color: inherit; opacity: 1; }
+
+    /* ---------- Top bar (scoring view): trip name, Live label, Share and Edit ---------- */
+    #app-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+
+    /* Edit view: the bar's parts lay out as before (big name box, then a sticky Done button) */
+    body.editing #app-bar { display: contents; }
+
+    body.playing h1 {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      text-align: left;
+      font-size: 24px;
+      line-height: 1.15;
+    }
+
+    /* A small "TRIPCUP" over the trip's name (left off when the name is blank: it says TripCup) */
+    body.playing h1::before {
+      content: "TripCup";
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #5b6459;
+    }
+    body.playing h1:has(#trip-name:placeholder-shown)::before { display: none; }
+
+    body.playing #trip-name {
+      text-align: left;
+      padding: 0;
+      border: 0;
+      text-overflow: ellipsis;
+    }
+
+    /* Share and Edit become two round icon buttons */
+    body.playing #top-buttons { margin: 0; flex: none; }
+    body.playing #share-score,
+    body.playing #edit-toggle {
+      flex: none;
+      width: 42px;
+      height: 42px;
+      min-height: 42px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      font-size: 0;            /* the words stay for screen readers, only the icon shows */
+      background: white;
+      color: #1d2a1f;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    body.playing #top-buttons .icon { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
+
+    /* The short Live label */
+    #live-pill {
+      flex: none;
+      display: flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+    #live-pill[hidden], body.editing #live-pill { display: none; }
+    #live-pill.offline, #live-pill.error { background: #eceee9; color: #5b6459; }
+    #live-pill .status-dot { margin-right: 6px; }
 
     /* ---------- The two team cards, side by side ---------- */
     .teams {
@@ -270,7 +344,7 @@
     #cup-status.winner { cursor: pointer; }
 
     /* Share button under the status line: scoring view only */
-    /* Share and Edit: one row of two equal buttons under the score */
+    /* Share and Edit: in the top bar (see "Top bar" above for the scoring view) */
     #top-buttons {
       display: flex;
       gap: 8px;
@@ -523,33 +597,38 @@
     body.playing #cup-status:not(.winner) { display: none; }
 
     /* ---------- Matches / Leaderboard tabs ---------- */
+    /* The tabs sit at the bottom of the screen, where your thumb is, like most iPhone apps */
     #tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
       display: flex;
-      gap: 6px;
-      margin-top: 12px;
-      padding: 4px;
-      border-radius: 14px;
-      background: #e3e6e1;
+      /* on a wide screen the five tabs stay together in the middle */
+      padding: 6px max(6px, calc((100% - 520px) / 2)) calc(6px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.94);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid #e1e4de;
     }
+
+    /* Room at the bottom of the page so the tabs never cover the last thing on it */
+    body.playing { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
     #tabs button {
-      flex: 1 1 auto;          /* each tab is as wide as its label, sharing out any spare room */
+      flex: 1 1 0;
       min-width: 0;
-      min-height: 52px;
-      padding: 4px 2px;
-      font-size: 13px;
+      min-height: 50px;
+      padding: 2px;
+      font-size: 11px;
       font-weight: bold;
       border: 0;
-      border-radius: 10px;
       background: none;
-      color: #4a5548;
+      color: #7c8579;
     }
 
-    #tabs button.active {
-      background: white;
-      color: #1d2a1f;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-    }
+    #tabs button.active { color: var(--accent); }
 
     body.editing #tabs { display: none; }
 
@@ -1182,6 +1261,7 @@
     }
 
     #sync-status:empty { display: none; }
+    body.playing #sync-status.live { display: none; }   /* all well: the LIVE label in the top bar says it */
 
     .status-dot {
       display: inline-block;
@@ -1214,7 +1294,9 @@
     /* Tabs: the icon sits above the word */
     #tabs button .icon {
       display: block;
-      margin: 0 auto 2px;
+      width: 24px;
+      height: 24px;
+      margin: 0 auto 3px;
     }
 
     .me-row .icon, .course-row button .icon:only-child { margin-right: 0; }
@@ -2355,7 +2437,17 @@
 </head>
 
 <body>
-  <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"></h1>
+  <!-- The top bar. Scoring view: the trip name on the left; the Live label, Share and Edit on the right.
+       Edit view: the name is a big box to type in, and Edit becomes a "Done" button. -->
+  <header id="app-bar">
+    <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"></h1>
+    <div id="live-pill" hidden></div>
+    <!-- In the edit view only the big "Done" button shows -->
+    <div id="top-buttons">
+      <button id="share-score" data-icon="share" aria-label="Share the score">Share the score</button>
+      <button id="edit-toggle"></button>
+    </div>
+  </header>
 
   <!-- The scoreboard. In the scoring view it's one white card: each team's points,
        the target in the middle, and a bar racing toward the winning line. -->
@@ -2402,11 +2494,6 @@
     <button id="welcome-join" data-icon="link">Join with a code</button>
     <div class="welcome-fine">Free · no accounts · no app store</div>
   </div>
-  <!-- Two small buttons side by side. In the edit view only the big "Done" button shows. -->
-  <div id="top-buttons">
-    <button id="share-score" data-icon="share">Share the score</button>
-    <button id="edit-toggle"></button>
-  </div>
   <div id="sync-status"></div>
 
   <!-- Scoring view only: switch between the match cards and the leaderboard -->
@@ -2434,7 +2521,7 @@
     <section>
       <h3>1. Set up the trip (captain, once)</h3>
       <ol>
-        <li>Tap <span class="btn-name">Edit setup</span>.</li>
+        <li>Tap the pencil (<span class="btn-name">Edit setup</span>) at the top right.</li>
         <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
@@ -2469,7 +2556,7 @@
         <li>"AS" means all square. "2 UP thru 5" means 2 holes ahead after 5 holes.</li>
         <li><b>If it ended now</b> shows the cup score if every match stopped right now.</li>
         <li>Tap a match to jump to it and score it.</li>
-        <li>Tap <span class="btn-name">Share the score</span> under the team scores to send the latest score and every match's status to your group chat.</li>
+        <li>Tap the share button at the top right (next to the pencil) to send the latest score and every match's status to your group chat.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
     </section>
@@ -2492,7 +2579,7 @@
     <section>
       <h3>4. When the trip is over</h3>
       <ol>
-        <li>Tap <span class="btn-name">Edit setup</span>, scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
+        <li>Tap the pencil at the top right (<span class="btn-name">Edit setup</span>), scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. It's saved on the <b>History</b> tab, with every match, side game and Games tab result.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
@@ -2659,7 +2746,8 @@
     function showTripName() {
       const name = tripNameInput.value.trim();
       document.title = name || "TripCup";
-      tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "24px" : "";
+      if (editing) tripNameInput.style.fontSize = name.length > 26 ? "20px" : name.length > 16 ? "24px" : "";
+      else tripNameInput.style.fontSize = name.length > 22 ? "17px" : name.length > 15 ? "20px" : "";
     }
     const teamAInput = document.getElementById("team-a-name");
     const teamBInput = document.getElementById("team-b-name");
@@ -3252,6 +3340,7 @@
       document.getElementById("edit-toggle").innerHTML = editing
         ? icon("check") + "Done — back to scoring"
         : icon(setupLocked() ? "lock" : "edit") + "Edit setup";
+      document.getElementById("edit-toggle").setAttribute("aria-label", editing ? "Done, back to scoring" : "Edit setup");
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
       tripNameInput.readOnly = !editing;
@@ -7803,6 +7892,8 @@
     // green = live, blue = sending, orange = no signal, red = something's wrong.
     function showSyncStatus() {
       const line = document.getElementById("sync-status");
+      const pill = document.getElementById("live-pill");
+      pill.hidden = !sharedCode;
       if (!sharedCode) { line.textContent = ""; return; }
       const waiting = Object.keys(pending).length;
       let state, text;
@@ -7817,6 +7908,11 @@
       }
       line.innerHTML = '<span class="status-dot ' + state + '"></span>';
       line.append(text);
+      line.className = state;   // the scoring view hides this line while all is well (the Live label says it)
+      // The short label in the top bar
+      pill.className = state;
+      pill.innerHTML = '<span class="status-dot ' + state + '"></span>';
+      pill.append({ live: "LIVE", sending: "SENDING", offline: "OFFLINE", error: "PROBLEM" }[state]);
     }
 
     // The Live sharing box in the edit view

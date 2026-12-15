@@ -1647,6 +1647,50 @@
     .nines-card td.faint { color: #c3cbc4; }
     .nines-seg button:disabled { opacity: 0.35; }
 
+    /* ---------- Group scorecards ---------- */
+    .group-card-button, .open-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      border: 0;
+      border-radius: 12px;
+      background: #e3e6e1;
+      color: #1d2a1f;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .round-header .group-card-button { background: rgba(255, 255, 255, 0.18); color: white; }
+    .open-card { background: #1d5c3a; color: white; min-height: 48px; }
+    .nines-card { table-layout: fixed; }
+    .nines-card th:first-child { width: 70px; }
+    .nines-card th:last-child { width: 34px; }
+    .open-card:disabled { background: #e3e6e1; color: #5b6459; opacity: 1; }
+    .card-picker { margin-bottom: 12px; }
+    .card-picker .nines-section { margin-top: 12px; }
+    .card-picker .nines-switch + .nines-switch { border-top: 1px solid #edf0eb; }
+
+    .card-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 7px;
+      vertical-align: 2px;
+    }
+
+    .card-dot.dot-a { background: var(--team-a); }
+    .card-dot.dot-b { background: var(--team-b); }
+    .nines-bet-row .score-tag { flex: none; font-size: 16px; min-width: 48px; padding: 5px 9px; }
+    .card-matches .score-row { padding: 10px 14px; margin-bottom: 0; }
+    .card-matches .score-row + .score-row { border-top: 1px solid #edf0eb; }
+    .nines-card th small.par { color: #9aa59c; }
+    .nines-card td.under-par { color: #1d5c3a; font-weight: 800; text-decoration: underline; }
+
     .nines-switch {
       display: flex;
       align-items: center;
@@ -2294,6 +2338,7 @@
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
         <li>Wrong tap? <span class="btn-name">Undo last hole</span> takes it back.</li>
+        <li><b>Or score as a group:</b> tap <span class="btn-name">Score as a group</span> on a round, tick the matches playing together and type each player's score once per hole (− / +). The matches score themselves, using each match's shots. In Foursomes and Scramble it's one score per side. Anyone can open the card from a match with <span class="btn-name">Scored on a group card · Open</span>.</li>
         <li><b>Side games</b> (closest to the pin, long drive) sit under each round. Pick the winner from the list once the group has played that hole. Wins are counted on the <b>Leaders</b> tab.</li>
         <li><b>Skins:</b> after each hole, pick who won the skin, or "No skin" if it was tied. Ties carry over, so the next hole is worth more. <span class="btn-name">Undo last skin</span> fixes a mistake.</li>
         <li>The match ends on its own when it's decided ("wins 3 &amp; 2"), and the team score at the top updates.</li>
@@ -2472,9 +2517,10 @@
       // Shots are given on the hardest holes first. Empty until the captain fills it in.
       // pars: each hole's par from the scorecard, e.g. ["4", "5", "3", ...]. Optional.
       // contests: the round's side games, e.g. { id, type: "ctp", name: "", hole: "7", winner: "a:p1" }
+      // cards: group scorecards for matches played together (see "Group scorecards" below)
       // skins: null when skins are off, otherwise one entry per hole played:
       //   "tie" (no skin, it carries over) or the winner, e.g. "a:p1"
-      const round = { name: name, format: format, strokeIndex: [], pars: [], matches: [], contests: [], skins: null };
+      const round = { name: name, format: format, strokeIndex: [], pars: [], matches: [], contests: [], skins: null, cards: {} };
       for (let i = 0; i < numberOfMatches; i++) {
         round.matches.push(newMatch());
       }
@@ -2622,6 +2668,7 @@
               });
             }
             if (Array.isArray(savedRound.matches)) round.matches = savedRound.matches.map(cleanMatch);
+            round.cards = cleanCards(savedRound.cards);
             if (Array.isArray(savedRound.contests)) round.contests = savedRound.contests.map(cleanContest).filter(Boolean);
             if (Array.isArray(savedRound.skins)) {
               round.skins = savedRound.skins.slice(0, HOLES_PER_MATCH).map(function (v) {
@@ -2955,6 +3002,7 @@
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawTrip() {
       if (editing && setupLocked()) editing = false;   // the captain locked setup with a PIN
+      syncAllCards();   // matches scored on a group card get their holes from the card
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
       document.body.classList.toggle("playing", !editing);
@@ -3016,6 +3064,21 @@
         return;
       }
 
+      // A group scorecard is open on this phone: show it instead of the list of matches
+      if (!editing && cardHere) {
+        const cardRound = rounds[cardHere.round];
+        const card = cardRound && cardRound.cards[cardHere.card];
+        if (card && cardMatches(cardRound, card).length) {
+          roundsBox.appendChild(makeCardScreen(cardHere.round, cardRound, card));
+          saveCardHere();
+          drawTotals();
+          saveTrip();
+          return;
+        }
+        cardHere = null;   // deleted (maybe on another phone)
+      }
+      saveCardHere();
+
       // Scoring view: "I'm ___" picker, with that player's match pinned at the top
       const pinned = editing ? null : findMyMatch();
       if (!editing) {
@@ -3033,6 +3096,7 @@
           section.appendChild(makeRoundHeader(r));
         } else {
           section.appendChild(makeRoundTitle(round));
+          if (cardPickerRound === round) section.appendChild(makeCardPicker(r));
         }
 
         // In the scoring view a finished round stays folded up unless it's been opened
@@ -3058,6 +3122,470 @@
 
       drawTotals();
       saveTrip();   // every change redraws the page, so this saves after every tap
+    }
+
+    // ---------- Group scorecards ----------
+    // A group playing together (e.g. Matches 1 and 2 = a foursome) can type each player's
+    // gross score once per hole. Each match's hole results ("AHB...") are then worked out
+    // from those scores, like formulas reading from one input sheet, so everything else
+    // (cup score, leaderboard, records) keeps working the same way.
+    //   round.cards: { "c4k2x9": { created: 1734300000000, matches: [0, 1],
+    //                  scores: [null, { "a:p1": 4, "b:p3": 5, ... }, ...] } }
+    // A score's key is the player ("a:p1"). In Foursomes and Scramble each side plays one
+    // ball, so the key is the match and side instead ("m0a" = match 1, Team A).
+    // Which card and hole this phone is looking at is kept on the phone only.
+    const CARD_HERE_KEY = "tripcup-card-here";
+    let cardHere = loadCardHere();   // { round: 0, card: "c4k2x9", hole: 6 } or null
+    let cardDraft = null;            // unsaved scores for the hole on screen: { card, hole, values }
+    let cardPickerRound = null;      // the round whose "which matches?" box is open
+
+    function loadCardHere() {
+      try {
+        const here = JSON.parse(localStorage.getItem(CARD_HERE_KEY) || "null");
+        if (here && Number.isInteger(here.round) && typeof here.card === "string" && Number.isInteger(here.hole)) return here;
+      } catch (error) {
+        // damaged: no card open
+      }
+      return null;
+    }
+
+    function saveCardHere() {
+      localStorage.setItem(CARD_HERE_KEY, JSON.stringify(cardHere));
+    }
+
+    function newCardId() {
+      return "c" + Math.random().toString(36).slice(2, 8);
+    }
+
+    // Turn whatever was saved for a round's cards into clean cards (ignoring anything odd)
+    function cleanCards(saved) {
+      const cards = {};
+      if (!saved || typeof saved !== "object" || Array.isArray(saved)) return cards;
+      for (const id of Object.keys(saved)) {
+        const c = saved[id];
+        if (!/^c[a-z0-9]+$/.test(id) || !c || !Array.isArray(c.matches)) continue;
+        const card = { created: typeof c.created === "number" ? c.created : 0, matches: c.matches.filter(Number.isInteger), scores: [] };
+        if (Array.isArray(c.scores)) {
+          card.scores = c.scores.slice(0, HOLES_PER_MATCH).map(function (s) {
+            if (!s || typeof s !== "object") return null;
+            const hole = {};
+            for (const key of Object.keys(s)) if (Number.isInteger(s[key])) hole[key] = s[key];
+            return Object.keys(hole).length ? hole : null;
+          });
+        }
+        cards[id] = card;
+      }
+      return cards;
+    }
+
+    // Which card a match is on ("" if none)
+    function cardOfMatch(round, i) {
+      for (const id of Object.keys(round.cards)) {
+        if (round.cards[id].matches.includes(i)) return id;
+      }
+      return "";
+    }
+
+    // The card's matches that still exist (the captain may have removed some since)
+    function cardMatches(round, card) {
+      return card.matches.filter(function (i) { return i < round.matches.length; });
+    }
+
+    // The rows on a card: one per player, or one per side in Foursomes and Scramble
+    //   { key: "a:p1", name: "Simmo", side: "a", m: 0, shots: 2 }
+    function cardRows(round, card) {
+      const rows = [];
+      for (const m of cardMatches(round, card)) {
+        const match = round.matches[m];
+        for (const side of ["a", "b"]) {
+          if (pairSharesShots(round)) {
+            rows.push({ key: "m" + m + side, name: sideNames(round, match, side) || (side === "a" ? nameA() : nameB()),
+              side: side, m: m, shots: match.shots[side][0] });
+          } else {
+            for (let k = 0; k < playersPerSide(round); k++) {
+              const id = match[side][k];
+              if (id) rows.push({ key: side + ":" + id, name: playerName(side, id), side: side, m: m, shots: match.shots[side][k] });
+            }
+          }
+        }
+      }
+      return rows;
+    }
+
+    // Strokes a row gets on hole h (from its match's shots and the round's stroke index)
+    function rowShots(round, row, h) {
+      if (!row.shots || !strokeIndexReady(round)) return 0;
+      return shotsOnHole(row.shots, Number(round.strokeIndex[h]));
+    }
+
+    // One match's result on hole h from the scores: "A", "B", "H", or null if a score is missing.
+    // Each side's best net score counts (in Singles, Foursomes and Scramble there's only one).
+    function cardHoleResult(round, rows, m, h, scores) {
+      if (!scores) return null;
+      const best = {};
+      for (const side of ["a", "b"]) {
+        const mine = rows.filter(function (row) { return row.m === m && row.side === side; });
+        if (mine.length === 0) return null;
+        let lowest = Infinity;
+        for (const row of mine) {
+          if (!Number.isInteger(scores[row.key])) return null;
+          lowest = Math.min(lowest, scores[row.key] - rowShots(round, row, h));
+        }
+        best[side] = lowest;
+      }
+      return best.a < best.b ? "A" : best.a > best.b ? "B" : "H";
+    }
+
+    // A match's string of hole results from a list of hole scores: hole by hole from the 1st,
+    // stopping at the first hole not scored yet, or when the match is over
+    function cardMatchHoles(round, card, m, scoreList) {
+      const rows = cardRows(round, card);
+      let holes = "";
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const letter = cardHoleResult(round, rows, m, h, scoreList[h]);
+        if (!letter) break;
+        holes += letter;
+        if (matchInfo({ holes: holes }).finished) break;
+      }
+      return holes;
+    }
+
+    // Fill in every carded match's holes from its card (called before each redraw, so a change
+    // to shots or players in the edit view is picked up too)
+    function syncAllCards() {
+      for (const round of rounds) {
+        for (const id of Object.keys(round.cards)) {
+          const card = round.cards[id];
+          for (const m of cardMatches(round, card)) {
+            round.matches[m].holes = cardMatchHoles(round, card, m, card.scores);
+          }
+        }
+      }
+    }
+
+    // The first hole on a card with no scores saved (where to open it)
+    function firstOpenCardHole(card) {
+      for (let h = 0; h < HOLES_PER_MATCH; h++) if (!card.scores[h]) return h;
+      return HOLES_PER_MATCH - 1;
+    }
+
+    function openCard(r, id) {
+      cardHere = { round: r, card: id, hole: firstOpenCardHole(rounds[r].cards[id]) };
+      cardDraft = null;
+      drawTrip();
+      window.scrollTo(0, 0);
+    }
+
+    // "Which matches are playing together?" box, under a round's title
+    function makeCardPicker(r) {
+      const round = rounds[r];
+      const box = document.createElement("div");
+      box.className = "nines card-picker";
+      box.appendChild(sectionTitle("Which matches are playing together?"));
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      const picked = new Set();
+      round.matches.forEach(function (match, i) {
+        const row = document.createElement("label");
+        row.className = "nines-switch";
+        let why = "";
+        if (cardOfMatch(round, i)) why = "Already on a group card";
+        else if (match.holes) why = "Already being scored with the tap buttons";
+        else if (["a", "b"].some(function (side) { return !sideNames(round, match, side); })) why = "Players not picked yet (Edit setup)";
+        const words = document.createElement("span");
+        words.innerHTML = "<b>Match " + (i + 1) + "</b><br>";
+        words.append(why || (sideNames(round, match, "a") + " v " + sideNames(round, match, "b")));
+        const tick = document.createElement("input");
+        tick.type = "checkbox";
+        tick.disabled = Boolean(why);
+        tick.addEventListener("change", function () { if (tick.checked) picked.add(i); else picked.delete(i); });
+        row.appendChild(words);
+        row.appendChild(tick);
+        group.appendChild(row);
+      });
+      box.appendChild(group);
+      box.appendChild(ninesNote("You'll type each player's score once per hole, and the matches score themselves." +
+        (pairSharesShots(round) ? " " + round.format + ": one score per side." : "")));
+
+      const actions = document.createElement("div");
+      actions.className = "nines-actions";
+      const cancel = document.createElement("button");
+      cancel.className = "nines-plain";
+      cancel.textContent = "Cancel";
+      cancel.addEventListener("click", function () { cardPickerRound = null; drawTrip(); });
+      const start = document.createElement("button");
+      start.className = "nines-big";
+      start.textContent = "Start scorecard";
+      start.addEventListener("click", function () {
+        if (picked.size === 0) { alert("Tick the matches your group is playing."); return; }
+        const list = Array.from(picked).sort(function (x, y) { return x - y; });
+        const anyShots = list.some(function (i) {
+          const shots = round.matches[i].shots;
+          return shots.a.concat(shots.b).some(function (n) { return n > 0; });
+        });
+        if (anyShots && !strokeIndexReady(round)) {
+          alert("These matches have shots, so the round needs its stroke index first (Edit setup, then Scorecard).");
+          return;
+        }
+        const id = newCardId();
+        round.cards[id] = { created: Date.now(), matches: list, scores: [] };
+        cardPickerRound = null;
+        openCard(r, id);
+      });
+      actions.appendChild(cancel);
+      actions.appendChild(start);
+      box.appendChild(actions);
+      return box;
+    }
+
+    // The scorecard screen: one hole at a time, then the matches and everyone's scores
+    function makeCardScreen(r, round, card) {
+      const h = cardHere.hole;
+      const rows = cardRows(round, card);
+      const matchList = cardMatches(round, card);
+      const box = document.createElement("div");
+      box.className = "nines";
+
+      const bar = document.createElement("div");
+      bar.className = "nines-bar";
+      const names = document.createElement("b");
+      names.textContent = (round.name || "Round") + " · group card";
+      const back = document.createElement("button");
+      back.textContent = "‹ Matches";
+      back.addEventListener("click", function () { cardHere = null; drawTrip(); window.scrollTo(0, 0); });
+      bar.appendChild(names);
+      bar.appendChild(back);
+      box.appendChild(bar);
+
+      // Hole header with arrows
+      const head = document.createElement("div");
+      head.className = "nines-hole";
+      const prev = document.createElement("button");
+      prev.innerHTML = "‹";
+      prev.setAttribute("aria-label", "Previous hole");
+      prev.disabled = h === 0;
+      prev.addEventListener("click", function () { cardHere.hole = h - 1; drawTrip(); });
+      const next = document.createElement("button");
+      next.innerHTML = "›";
+      next.setAttribute("aria-label", "Next hole");
+      next.disabled = h === HOLES_PER_MATCH - 1;
+      next.addEventListener("click", function () { cardHere.hole = h + 1; drawTrip(); });
+      const mid = document.createElement("div");
+      const facts = [];
+      if (round.pars[h]) facts.push("Par " + round.pars[h]);
+      if (round.strokeIndex[h]) facts.push("SI " + round.strokeIndex[h]);
+      mid.innerHTML = "<b>Hole " + (h + 1) + "</b><span>" + (facts.join(" · ") || "&nbsp;") + "</span>";
+      head.appendChild(prev);
+      head.appendChild(mid);
+      head.appendChild(next);
+      box.appendChild(head);
+
+      // Scores for this hole: the saved ones, or a draft starting at par
+      const saved = Boolean(card.scores[h]);
+      if (!saved && (!cardDraft || cardDraft.hole !== h || cardDraft.card !== cardHere.card)) {
+        const par = parseInt(round.pars[h], 10) || 4;
+        const values = {};
+        for (const row of rows) values[row.key] = par;
+        cardDraft = { card: cardHere.card, hole: h, values: values };
+      }
+      const values = saved ? card.scores[h] : cardDraft.values;
+
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      group.style.marginTop = "10px";
+      for (const row of rows) {
+        if (!Number.isInteger(values[row.key])) values[row.key] = parseInt(round.pars[h], 10) || 4;   // a player added since
+        const line = document.createElement("div");
+        line.className = "nines-score-row";
+        const who = document.createElement("div");
+        who.className = "nines-who";
+        const shots = rowShots(round, row, h);
+        const name = document.createElement("b");
+        name.innerHTML = '<span class="card-dot dot-' + row.side + '"></span>';
+        name.append(row.name);
+        for (let k = 0; k < shots; k++) name.insertAdjacentHTML("beforeend", '<span class="nines-shot"></span>');
+        const sub = document.createElement("span");
+        sub.textContent = shots ? values[row.key] + " · net " + (values[row.key] - shots) : "";
+        who.appendChild(name);
+        who.appendChild(sub);
+        line.appendChild(who);
+
+        const stepper = document.createElement("div");
+        stepper.className = "nines-stepper";
+        const minus = document.createElement("button");
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", row.name + " one less");
+        const count = document.createElement("span");
+        count.textContent = values[row.key];
+        const plus = document.createElement("button");
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", row.name + " one more");
+        function change(by) {
+          const value = values[row.key] + by;
+          if (value < 1 || value > 15) return;
+          values[row.key] = value;   // a saved hole changes straight away; a new one waits for Save
+          drawTrip();
+        }
+        minus.addEventListener("click", function () { change(-1); });
+        plus.addEventListener("click", function () { change(1); });
+        stepper.appendChild(minus);
+        stepper.appendChild(count);
+        stepper.appendChild(plus);
+        line.appendChild(stepper);
+        group.appendChild(line);
+      }
+      box.appendChild(group);
+      const anyShots = rows.some(function (row) { return rowShots(round, row, h) > 0; });
+      const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap − or + to set each score, then Save.");
+      if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a shot on this hole. ');
+      box.appendChild(note);
+
+      // What these scores do to each match (as if this hole were saved)
+      box.appendChild(sectionTitle("This hole"));
+      const results = document.createElement("div");
+      results.className = "nines-group";
+      const withThisHole = card.scores.slice();
+      withThisHole[h] = values;
+      for (const m of matchList) {
+        const match = round.matches[m];
+        const line = document.createElement("div");
+        line.className = "nines-bet-row";
+        const words = document.createElement("div");
+        words.className = "nines-who";
+        const title = document.createElement("b");
+        title.textContent = "Match " + (m + 1) + " · " + sideNames(round, match, "a") + " v " + sideNames(round, match, "b");
+        const sub = document.createElement("span");
+        const before = cardMatchHoles(round, card, m, card.scores.slice(0, h));
+        const letter = cardHoleResult(round, rows, m, h, values);
+        if (before.length < h && !matchInfo({ holes: before }).finished) sub.textContent = "Score the holes before this one first";
+        else if (matchInfo({ holes: before }).finished) sub.textContent = "Match already over";
+        else if (letter === "H") sub.textContent = "Halved";
+        else sub.textContent = sideNames(round, match, letter === "A" ? "a" : "b") + (round.format === "Singles" ? " wins" : " win") + " the hole";
+        words.appendChild(title);
+        words.appendChild(sub);
+        line.appendChild(words);
+        const after = matchInfo({ holes: cardMatchHoles(round, card, m, withThisHole) });
+        line.appendChild(makeStandingTag(after));
+        results.appendChild(line);
+      }
+      box.appendChild(results);
+
+      // Save / clear / next
+      const actions = document.createElement("div");
+      actions.className = "nines-actions";
+      if (saved) {
+        const clear = document.createElement("button");
+        clear.className = "nines-plain";
+        clear.textContent = "Clear hole";
+        clear.addEventListener("click", function () {
+          card.scores[h] = null;
+          cardDraft = { card: cardHere.card, hole: h, values: Object.assign({}, values) };
+          drawTrip();
+        });
+        actions.appendChild(clear);
+      }
+      const go = document.createElement("button");
+      go.className = "nines-big";
+      const last = h === HOLES_PER_MATCH - 1;
+      go.textContent = saved ? (last ? "Done" : "Next hole ›") : (last ? "Save hole" : "Save & next hole ›");
+      go.disabled = saved && last;
+      go.addEventListener("click", function () {
+        if (!saved) {
+          for (let k = 0; k < HOLES_PER_MATCH; k++) if (card.scores[k] === undefined) card.scores[k] = null;
+          card.scores[h] = Object.assign({}, values);
+          cardDraft = null;
+        }
+        if (!last) cardHere.hole = h + 1;
+        drawTrip();
+      });
+      actions.appendChild(go);
+      box.appendChild(actions);
+
+      // The matches on this card, as they stand
+      box.appendChild(sectionTitle("Matches"));
+      const standing = document.createElement("div");
+      standing.className = "nines-group card-matches";
+      for (const m of matchList) standing.appendChild(makeScoreRow(round, round.matches[m], matchInfo(round.matches[m])));
+      box.appendChild(standing);
+
+      box.appendChild(makeCardTable(round, card, rows, 0, "Front 9", "Out"));
+      box.appendChild(makeCardTable(round, card, rows, 9, "Back 9", "In"));
+
+      const stop = document.createElement("button");
+      stop.className = "nines-plain";
+      stop.innerHTML = icon("trash") + "Stop using this card";
+      stop.addEventListener("click", function () {
+        if (!confirm("Stop using this group card? The matches keep the holes played so far and go back to the tap buttons. The card's scores are deleted" +
+          (sharedCode ? " for everyone." : "."))) return;
+        delete round.cards[cardHere.card];
+        cardHere = null;
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
+      box.appendChild(stop);
+      return box;
+    }
+
+    // A small coloured tag for a match's standing, e.g. "2 UP" in the leader's colour
+    function makeStandingTag(m) {
+      const tag = document.createElement("span");
+      const leader = m.lead > 0 ? "a" : m.lead < 0 ? "b" : "";
+      const margin = Math.abs(m.lead);
+      tag.className = "score-tag" + (leader ? " tag-" + leader : "");
+      if (m.finished && m.result === "halved") tag.textContent = "Halved";
+      else if (m.finished) tag.textContent = m.left > 0 ? margin + " & " + m.left : margin + " UP";
+      else if (m.played === 0) tag.textContent = "–";
+      else tag.textContent = m.lead === 0 ? "A/S" : margin + " UP";
+      return tag;
+    }
+
+    // Everyone's gross scores for one nine (tap a hole number to go to it)
+    function makeCardTable(round, card, rows, first, title, totalLabel) {
+      const wrap = document.createElement("div");
+      wrap.appendChild(sectionTitle(title + " · scores"));
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      const table = document.createElement("table");
+      table.className = "nines-card";
+      const headRow = document.createElement("tr");
+      headRow.innerHTML = "<th></th>";
+      for (let h = first; h < first + 9; h++) {
+        const th = document.createElement("th");
+        th.textContent = h + 1;
+        if (round.pars[h]) th.innerHTML += "<small class=\"par\">" + round.pars[h] + "</small>";
+        if (h === cardHere.hole) th.classList.add("here");
+        th.addEventListener("click", function () { cardHere.hole = h; drawTrip(); window.scrollTo(0, 0); });
+        headRow.appendChild(th);
+      }
+      headRow.insertAdjacentHTML("beforeend", "<th>" + totalLabel + "</th>");
+      table.appendChild(headRow);
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.className = "nines-card-name";
+        name.textContent = row.name;
+        tr.appendChild(name);
+        let sum = 0;
+        for (let h = first; h < first + 9; h++) {
+          const td = document.createElement("td");
+          const scores = card.scores[h];
+          if (scores && Number.isInteger(scores[row.key])) {
+            td.textContent = scores[row.key];
+            sum += scores[row.key];
+            const par = parseInt(round.pars[h], 10);
+            if (par && scores[row.key] < par) td.className = "under-par";   // birdie or better
+          }
+          tr.appendChild(td);
+        }
+        const total = document.createElement("td");
+        total.className = "total";
+        total.textContent = sum || "";
+        tr.appendChild(total);
+        table.appendChild(tr);
+      }
+      group.appendChild(table);
+      wrap.appendChild(group);
+      return wrap;
     }
 
     // ---------- My match ----------
@@ -4111,6 +4639,16 @@
         });
         summary.appendChild(toggle);
         header.appendChild(summary);
+      }
+
+      // Score as a group: start a scorecard for matches being played together
+      const free = round.matches.some(function (match, i) { return !match.holes && !cardOfMatch(round, i); });
+      if (!roundFinished(round) && free && cardPickerRound !== round) {
+        const groupButton = document.createElement("button");
+        groupButton.className = "group-card-button";
+        groupButton.innerHTML = icon("plus") + "Score as a group";
+        groupButton.addEventListener("click", function () { cardPickerRound = round; drawTrip(); });
+        header.appendChild(groupButton);
       }
 
       return header;
@@ -5586,6 +6124,18 @@
         hint.textContent = shotHintText(round, match);
         liveLines.push({ element: hint, text: function () { return shotHintText(round, match); } });
         card.appendChild(hint);
+      }
+
+      // A match on a group card is scored there: a button to open the card instead of tap buttons
+      const onCard = cardOfMatch(round, i);
+      if (onCard) {
+        const open = document.createElement("button");
+        open.className = "open-card";
+        open.innerHTML = icon("edit") + (editing ? "Scored on a group card" : "Scored on a group card · Open");
+        open.disabled = editing;
+        open.addEventListener("click", function () { openCard(rounds.indexOf(round), onCard); });
+        card.appendChild(open);
+        return card;
       }
 
       // Only show the hole buttons while the match is still being played

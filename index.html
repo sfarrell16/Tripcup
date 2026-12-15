@@ -2395,7 +2395,7 @@
         <li>On each hole, tap − or + for each score and tap <span class="btn-name">Save &amp; next hole</span>. Points work out by themselves: 5-3-1, ties 4-4-1, 5-2-2 or 3-3-3.</li>
         <li><b>Sweep:</b> beat both others by 2 or more (net) and take all 9 points. It can be turned off in Setup.</li>
         <li>Nines: on holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple points.</li>
-        <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. Back nine double makes holes 10 to 18 worth 2 skins.</li>
+        <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple skins.</li>
         <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. Whoever is behind can tap <span class="btn-name">Press</span> to start a new bet from the next hole; with automatic presses on, one starts by itself when a side goes 2 down.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
       </ol>
@@ -5298,7 +5298,7 @@
     //            strokeIndex: [...], pars: [...], scores: [null, [4, 5, 5], ...],
     //            multipliers: [...], sweep: true } }
     //   scores: one entry per hole: null (not played yet) or the 3 gross scores
-    //   multipliers: Nines back nine holes can be worth double (2) or triple (3) points
+    //   multipliers: back nine holes can be worth double (2) or triple (3) Nines points or skins, set hole by hole while playing
     //   carry, backDouble: Skins rules. autoPress, presses: [{ m: 0, from: 4, to: 8 }]: Nassau
     //   card: "c4k2x9" for a game linked to a group scorecard: its scores, stroke index and pars
     //     are copied from the card and its round before every redraw (each player has a "key",
@@ -5496,7 +5496,9 @@
 
     // ----- Skins -----
     function skinBase(h) {
-      return nines.backDouble && h >= 9 ? 2 : 1;   // back nine skins can be worth 2
+      if (h < 9) return 1;
+      // Set hole by hole while playing. Older games had one "back nine double" switch: that's the default for unset holes.
+      return nines.multipliers[h] || (nines.backDouble ? 2 : 1);
     }
 
     // Who wins a skin: the one best net score, or -1 for a tie
@@ -5949,9 +5951,7 @@
       }
       if (type === "skins") {
         box.appendChild(ruleSwitch("Carryovers", "A tied hole's skin carries to the next hole. Skins still carrying after 18 aren't won.", "carry"));
-        const gap = ruleSwitch("Back nine double", "Holes 10 to 18 are worth 2 skins each", "backDouble");
-        gap.style.marginTop = "8px";
-        box.appendChild(gap);
+        box.appendChild(ninesNote("Back nine: on holes 10 to 18 you can make any hole worth double or triple skins while you play."));
       }
       if (type === "nassau") {
         box.appendChild(ruleSwitch("Automatic presses", "When a side goes 2 down in a bet, a new bet starts on the next hole", "autoPress"));
@@ -6069,21 +6069,23 @@
       head.appendChild(next);
       box.appendChild(head);
 
-      // Nines back nine: double or triple this hole
-      if (type === "nines" && h >= 9) {
+      // Back nine (Nines and Skins): double or triple this hole, chosen while playing
+      if ((type === "nines" || type === "skins") && h >= 9) {
         const times = document.createElement("div");
         times.className = "nines-times";
         const label = document.createElement("span");
-        label.textContent = "Points on this hole";
+        label.textContent = type === "skins" ? "Skins on this hole" : "Points on this hole";
         times.appendChild(label);
         const seg = document.createElement("div");
         seg.className = "nines-seg";
         for (const m of [1, 2, 3]) {
           const b = document.createElement("button");
           b.textContent = "×" + m;
-          if (ninesMultiplier(h) === m) b.classList.add("on");
+          const now = type === "skins" ? skinBase(h) : ninesMultiplier(h);
+          if (now === m) b.classList.add("on");
           b.addEventListener("click", function () {
-            for (let k = 0; k < HOLES_PER_MATCH; k++) if (!nines.multipliers[k]) nines.multipliers[k] = 1;
+            // Fill in the other holes as they are now, so the list has no gaps (and old games keep their back nine double)
+            for (let k = 0; k < HOLES_PER_MATCH; k++) if (!nines.multipliers[k]) nines.multipliers[k] = type === "skins" ? skinBase(k) : 1;
             nines.multipliers[h] = m;
             drawTrip();
           });
@@ -6421,6 +6423,7 @@
         const th = document.createElement("th");
         th.textContent = h + 1;
         if (type === "nines" && ninesMultiplier(h) > 1) th.innerHTML += "<small>×" + ninesMultiplier(h) + "</small>";
+        if (type === "skins" && skinBase(h) > 1) th.innerHTML += "<small>×" + skinBase(h) + "</small>";
         if (skins && skins.holes[h] && skins.holes[h].winner < 0) th.innerHTML += "<small>tie</small>";
         if (h === ninesHere.hole) th.classList.add("here");
         th.addEventListener("click", function () { ninesHere.hole = h; drawTrip(); window.scrollTo(0, 0); });

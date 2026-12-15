@@ -1582,11 +1582,22 @@
 
 
     /* ---------- History ---------- */
-    .history-empty {
-      margin-top: 24px;
+    /* A friendly empty screen: a big icon, a title, one line and (maybe) one button */
+    .empty-state {
+      margin: 8px 0 20px;
+      padding: 28px 20px;
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
       text-align: center;
-      color: var(--muted);
-      line-height: 1.5;
+    }
+    .empty-state .icon-badge { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto 12px; }
+    .empty-state .icon-badge .icon { width: 40px; height: 40px; }
+    .empty-state b { display: block; font-size: 17px; }
+    .empty-state p { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .empty-state button {
+      margin-top: 14px; padding: 11px 18px; border: 0; border-radius: 12px;
+      background: var(--accent); color: white; font: inherit; font-size: 15px; font-weight: 700;
     }
 
     .history-trip {
@@ -5031,6 +5042,26 @@
       return points;
     }
 
+    // A friendly empty screen: big icon, title, one line, and a button if there's something to do
+    function makeEmpty(iconName, title, text, buttonLabel, onTap) {
+      const box = document.createElement("div");
+      box.className = "empty-state";
+      box.appendChild(iconBadge(iconName, "green"));
+      const heading = document.createElement("b");
+      heading.textContent = title;
+      box.appendChild(heading);
+      const line = document.createElement("p");
+      line.textContent = text;
+      box.appendChild(line);
+      if (buttonLabel) {
+        const button = document.createElement("button");
+        button.textContent = buttonLabel;
+        button.addEventListener("click", onTap);
+        box.appendChild(button);
+      }
+      return box;
+    }
+
     // ---------- Live feed ----------
     // The trip's moments, newest first, worked out from the scores (nobody types anything extra):
     // holes won, birdies on group cards, matches finished, lead changes and big skins.
@@ -5243,6 +5274,14 @@
     function drawLeaderboard() {
       const feed = makeFeed();   // right under the scoreboard
       if (feed) roundsBox.appendChild(feed);
+      const anyScores = rounds.some(function (round) {
+        return round.matches.some(function (match) { return match.holes.length > 0; });
+      });
+      if (!anyScores) {
+        roundsBox.appendChild(makeEmpty("trophy", "No scores yet",
+          "The live feed, results and player records fill in as soon as the first hole is scored.",
+          "Go to Matches", function () { screen = "matches"; drawTrip(); window.scrollTo(0, 0); }));
+      }
 
       const awards = makeAwards();
       if (awards) roundsBox.appendChild(awards);
@@ -5618,11 +5657,10 @@
       const history = loadHistory();
 
       if (history.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "history-empty";
-        empty.textContent = "No past trips yet. When a trip is over, tap Edit setup, " +
-          "then Finish trip & save to history at the bottom.";
-        roundsBox.appendChild(empty);
+        roundsBox.appendChild(makeEmpty("clock", "No trips yet",
+          "When a trip is over, it lands here with every result.", "Show me how", function () {
+            tell("Saving a trip", "Tap the pencil at the top right, then Finish trip & save to history at the bottom of the page.");
+          }));
         return;
       }
 
@@ -6649,6 +6687,10 @@
       box.appendChild(ninesNote("Side games for one round, separate from the team matches and the cup score."));
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });
+      if (!ids.length) {
+        box.appendChild(makeEmpty("nine", "No games yet",
+          "Pick one below to start it. Each game is for one round."));
+      }
       if (ids.length) {
         box.appendChild(sectionTitle(sharedCode ? "Games · shared live" : "Games"));
         const group = document.createElement("div");

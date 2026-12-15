@@ -1508,6 +1508,19 @@
       background: var(--field);
     }
 
+    /* One Games tab result on a past trip: name and status, then the scores */
+    .history-game {
+      background: var(--field);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+
+    .history-game-name {
+      font-weight: 700;
+    }
+
     /* ---------- Nines (5-3-1): its own tab, apart from the team matches ---------- */
     body.on-nines .scoreboard,
     body.on-nines #cup-status,
@@ -2392,7 +2405,7 @@
       <h3>4. When the trip is over</h3>
       <ol>
         <li>Tap <span class="btn-name">Edit setup</span>, scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
-        <li>Give it a name. It's saved on the <b>History</b> tab.</li>
+        <li>Give it a name. It's saved on the <b>History</b> tab, with every match, side game and Games tab result.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
     </section>
@@ -4635,8 +4648,35 @@
             // e.g. "Simmo 3 · Mike 1", or "" when skins were off
             skins: round.skins ? skinsSummary(skinsTally(round).won) || "No skins won" : ""
           };
-        })
+        }),
+        games: snapshotGames()
       };
+    }
+
+    // The Games tab's games, written out as text for the history page (games not started are left out)
+    //   e.g. { name: "Skins", status: "Final", result: "Simmo 3 skins · CP3 1 · Mike 0" }
+    function snapshotGames() {
+      const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+      const list = [];
+      for (const id of ids) {
+        withGame(ninesGames[id], function () {
+          const played = holesPlayed();
+          if (played === 0) return;
+          const totals = gameTotals();
+          const order = everyone().sort(function (x, y) { return totals[y] - totals[x]; });
+          const parts = order.map(function (i, place) {
+            const value = nines.type === "nassau" ? signed(totals[i]) : totals[i];
+            // The unit word only after the first name, to keep the line short
+            return ninesName(i) + " " + value + (place === 0 ? " " + unitWord(totals[i]) : "");
+          });
+          list.push({
+            name: GAME_TYPES[nines.type].name,
+            status: played === HOLES_PER_MATCH ? "Final" : "Thru " + played,
+            result: nines.type === "nassau" && totals.every(function (t) { return t === 0; }) ? "All even" : parts.join(" · ")
+          });
+        });
+      }
+      return list;
     }
 
     // Turn "2026-12-10" into "10 Dec 2026"
@@ -4758,6 +4798,31 @@
             who.textContent = round.skins;
             line.appendChild(what);
             line.appendChild(who);
+            section.appendChild(line);
+          }
+          detail.appendChild(section);
+        }
+
+        // Games tab results (older history entries won't have any)
+        if (trip.games && trip.games.length) {
+          const section = document.createElement("div");
+          section.className = "board-round";
+          const heading = document.createElement("h3");
+          heading.textContent = "Games ";
+          const note = document.createElement("span");
+          note.textContent = "not part of the cup";
+          heading.appendChild(note);
+          section.appendChild(heading);
+          for (const game of trip.games) {
+            const line = document.createElement("div");
+            line.className = "history-game";
+            const what = document.createElement("div");
+            what.className = "history-game-name";
+            what.textContent = "🎲 " + game.name + " · " + game.status;
+            const result = document.createElement("div");
+            result.textContent = game.result;
+            line.appendChild(what);
+            line.appendChild(result);
             section.appendChild(line);
           }
           detail.appendChild(section);

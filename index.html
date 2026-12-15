@@ -2106,6 +2106,53 @@
     .hole-dot.here { width: 32px; }
     .hole-dot.here::after { width: 20px; background: var(--accent); }
 
+    /* Captain's setup checklist (Edit setup only) */
+    .checklist {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px 18px 6px;
+      margin: 12px 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .checklist-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .checklist-head b { font-size: 17px; }
+    .checklist-head span { font-size: 17px; font-weight: 700; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+    .checklist-bar { height: 8px; border-radius: 4px; background: var(--track); margin: 10px 0 4px; overflow: hidden; }
+    .checklist-bar div { height: 100%; background: var(--accent); border-radius: 4px; }
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      font-size: 15px;
+    }
+    .checklist-row + .checklist-row { border-top: 1px solid var(--line); }
+    .checklist-row.next { font-weight: 700; }
+    .checklist-row > span:nth-child(2) { flex: 1; }
+    .checklist-tick {
+      width: 24px;
+      height: 24px;
+      border-radius: 12px;
+      border: 2px solid var(--line-strong);
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .checklist-row.done .checklist-tick { background: var(--accent); border-color: var(--accent); color: white; }
+    .checklist-tick .icon { width: 14px; height: 14px; margin: 0; }
+    .checklist-row button, .checklist-hide {
+      background: none;
+      border: 0;
+      color: var(--accent-ink);
+      font: inherit;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 0 4px;
+    }
+    .checklist-hide { color: var(--muted); font-weight: 600; font-size: 13px; display: block; margin: 0 auto; }
+
     .nines-points {
       flex: none;
       width: 48px;
@@ -2757,6 +2804,9 @@
       <button id="edit-toggle"></button>
     </div>
   </header>
+
+  <!-- Edit setup only: the captain's "get the trip ready" list. Filled in by drawChecklist() -->
+  <div id="checklist"></div>
 
   <!-- The scoreboard. In the scoring view it's one white card: each team's points,
        the target in the middle, and a bar racing toward the winning line. -->
@@ -3809,6 +3859,7 @@
       document.getElementById("tab-help").classList.toggle("active", showHelp);
       document.getElementById("help").hidden = !showHelp;
 
+      drawChecklist();
       drawRoster();
       roundsBox.innerHTML = "";
       liveLines = [];
@@ -5145,6 +5196,80 @@
         box.appendChild(button);
       }
       return box;
+    }
+
+    // ---------- Captain's setup checklist ----------
+    // Four steps at the top of Edit setup, ticked off by looking at the trip itself
+    // (like a checklist in Excel where each tick is a formula, not typed in).
+    // It goes away once all four are done, or when the captain hides it on this phone.
+    const CHECKLIST_KEY = "tripcup-checklist";   // "hidden" once hidden on this phone
+
+    function drawChecklist() {
+      const box = document.getElementById("checklist");
+      box.innerHTML = "";
+      const named = function (list) { return list.some(function (p) { return p.name.trim() !== ""; }); };
+      const steps = [
+        { label: "Team names & colours",
+          done: teamAInput.value.trim() !== "Team A" && teamBInput.value.trim() !== "Team B",
+          go: function () { teamAInput.focus(); teamAInput.select(); } },
+        { label: "Players" + (roster.a.length || roster.b.length ? " (" + roster.a.length + " v " + roster.b.length + ")" : ""),
+          done: named(roster.a) && named(roster.b),
+          go: function () { rosterOpen = true; rosterBox.open = true; rosterBox.scrollIntoView({ behavior: "smooth" }); } },
+        { label: "First round & pairings",
+          done: rounds.some(function (round) {
+            return round.matches.some(function (match) { return match.a.some(Boolean) && match.b.some(Boolean); });
+          }),
+          go: function () { roundsBox.scrollIntoView({ behavior: "smooth" }); } },
+        { label: "Share the trip code",
+          done: Boolean(sharedCode),
+          go: function () {
+            const live = document.getElementById("live");
+            live.open = true;
+            live.scrollIntoView({ behavior: "smooth" });
+          } }
+      ];
+      const doneCount = steps.filter(function (step) { return step.done; }).length;
+      if (!editing || doneCount === steps.length || localStorage.getItem(CHECKLIST_KEY) === "hidden") return;
+
+      const card = document.createElement("div");
+      card.className = "checklist";
+      const head = document.createElement("div");
+      head.className = "checklist-head";
+      head.innerHTML = "<b>Get the trip ready</b><span></span>";
+      head.querySelector("span").textContent = doneCount + " of " + steps.length;
+      card.appendChild(head);
+      const bar = document.createElement("div");
+      bar.className = "checklist-bar";
+      bar.innerHTML = "<div></div>";
+      bar.firstChild.style.width = (doneCount / steps.length * 100) + "%";
+      card.appendChild(bar);
+
+      let nextShown = false;
+      for (const step of steps) {
+        const row = document.createElement("div");
+        row.className = "checklist-row" + (step.done ? " done" : "");
+        row.innerHTML = '<span class="checklist-tick">' + (step.done ? icon("check") : "") + "</span><span></span>";
+        row.children[1].textContent = step.label;
+        if (!step.done && !nextShown) {
+          nextShown = true;   // only the next step to do gets a "Set up" link
+          row.classList.add("next");
+          const go = document.createElement("button");
+          go.textContent = "Set up ›";
+          go.addEventListener("click", step.go);
+          row.appendChild(go);
+        }
+        card.appendChild(row);
+      }
+
+      const hide = document.createElement("button");
+      hide.className = "checklist-hide";
+      hide.textContent = "Hide this list";
+      hide.addEventListener("click", function () {
+        localStorage.setItem(CHECKLIST_KEY, "hidden");
+        drawTrip();
+      });
+      card.appendChild(hide);
+      box.appendChild(card);
     }
 
     // ---------- One-handed hole scoring ----------

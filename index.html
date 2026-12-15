@@ -5717,6 +5717,9 @@
       }
       localCells = now;
       if (changed.length === 0) return;
+      // Removals first: when an empty list gets its first item, "remove the empty marker"
+      // must not cancel "add the item" (they overlap, and the later one wins below)
+      changed.sort(function (x, y) { return (x in now ? 1 : 0) - (y in now ? 1 : 0); });
       for (const address of changed) {
         // Clear any queued change this one replaces, so the database never gets a clash
         for (const other of Object.keys(pending)) {

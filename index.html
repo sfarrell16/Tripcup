@@ -1223,6 +1223,18 @@
       margin-top: 12px;
     }
 
+    .pinned-note {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin-bottom: 12px;
+      border: 2px dashed #c9cfc6;
+      border-radius: 14px;
+      background: none;
+      font-size: 15px;
+      color: #4a5548;
+    }
+
     .my-match-note {
       margin-top: 8px;
       opacity: 0.7;
@@ -2162,6 +2174,7 @@
       }
 
       // Scoring view: "I'm ___" picker, with that player's match pinned at the top
+      const pinned = editing ? null : findMyMatch();
       if (!editing) {
         const myMatch = makeMyMatch();
         if (myMatch) roundsBox.appendChild(myMatch);
@@ -2183,7 +2196,10 @@
         const folded = !editing && roundFinished(round) && !openFinishedRounds.has(round);
         if (!folded) {
           for (let i = 0; i < round.matches.length; i++) {
-            const card = makeMatchCard(round, round.matches[i], i);
+            // The pinned match isn't shown twice: a small line points up to it instead
+            const card = pinned && pinned.match === round.matches[i]
+              ? makePinnedNote(i)
+              : makeMatchCard(round, round.matches[i], i);
             card.id = "match-" + r + "-" + i;   // so the leaderboard can jump to it
             section.appendChild(card);
           }
@@ -2219,6 +2235,17 @@
         }
       }
       return null;
+    }
+
+    // Stands in a round's list where the pinned match would be; tap it to go up to it
+    function makePinnedNote(i) {
+      const note = document.createElement("button");
+      note.className = "pinned-note";
+      note.textContent = "⬆ Match " + (i + 1) + " is your match, pinned at the top";
+      note.addEventListener("click", function () {
+        document.querySelector(".my-match").scrollIntoView({ behavior: "smooth" });
+      });
+      return note;
     }
 
     function makeMyMatch() {

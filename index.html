@@ -285,6 +285,57 @@
     #welcome-start { border: 0; background: var(--surface); color: var(--accent); }
     #welcome-join { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
 
+    #welcome #welcome-demo {
+      width: auto;
+      min-height: 44px;
+      margin-top: 22px;
+      padding: 0 8px;
+      border: 0;
+      background: none;
+      color: white;
+      font-size: 15px;
+      font-weight: normal;
+    }
+    #welcome-demo b { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* The demo trip's strip at the top: the only sign it's a demo */
+    #demo-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 8px;
+      padding: 0 6px 0 14px;
+      border-radius: 999px;
+      background: #fff4d6;
+      color: #6b4e00;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    #demo-strip[hidden] { display: none; }
+    #demo-strip button {
+      min-height: 40px;
+      padding: 0 10px;
+      border: 0;
+      background: none;
+      color: #1d5c3a;
+      font-size: 15px;
+      font-weight: bold;
+    }
+    body.sunlight #demo-strip { background: #fff; color: #000; border: 2px solid #000; }
+
+    .help-demo {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .help-small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
     .welcome-fine {
       margin-top: 18px;
       font-size: 13px;
@@ -2976,6 +3027,8 @@
        new values: a black page with charcoal cards (like Apple's own apps) and a calm green.
        A few pale fills that would glare on a dark page get dark tints. */
     @media (prefers-color-scheme: dark) {
+      #demo-strip { background: #3a3014; color: #f3d98b; }
+      #demo-strip button { color: #6fcf97; }
       :root {
         color-scheme: dark;
         --page: #000000;
@@ -3068,6 +3121,12 @@
 <body>
   <!-- The top bar. Scoring view: Sunlight and Live on the left, Share and Edit on the right, the trip name centred below.
        Edit view: the name is a big box to type in, and Edit becomes a "Done" button. -->
+  <!-- Shown only while this phone is looking at the demo trip -->
+  <div id="demo-strip" hidden>
+    <span>Demo trip · made-up scores</span>
+    <button id="leave-demo">Leave demo</button>
+  </div>
+
   <header id="app-bar">
     <div id="bar-left">
       <button id="sun-toggle" data-icon="sun" aria-label="Sunlight mode" aria-pressed="false">Sunlight mode</button>
@@ -3128,6 +3187,7 @@
     <p>Ryder Cup-style scoring<br>for your golf trip</p>
     <button id="welcome-start" data-icon="plus">Start a new trip</button>
     <button id="welcome-join" data-icon="link">Join with a code</button>
+    <button id="welcome-demo">Not sure yet? <b>See how it works ›</b></button>
     <div class="welcome-fine">Free · no accounts · no app store</div>
   </div>
   <div id="sync-status"></div>
@@ -3275,6 +3335,13 @@
         <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip. Your History is kept.</li>
       </ul>
+    </section>
+
+    <section>
+      <h3>See a demo trip</h3>
+      <p>Try TripCup with a made-up trip that's halfway through: the scores, the Live feed, Quick score, a group card and shots. Tap anything. Your own trip is kept safe and put back when you tap <b>Leave demo</b> at the top.</p>
+      <p><button id="help-demo" class="help-demo">See a demo trip</button></p>
+      <p class="help-small">Showing a friend? Send them this link: <b>sfarrell16.github.io/Tripcup/?demo</b></p>
     </section>
   </div>
 
@@ -9784,6 +9851,7 @@
     }
 
     document.getElementById("share-score").addEventListener("click", function () {
+      if (demoBlocked()) return;
       const text = scoreMessage();
       // Phones that can share a picture get a choice: the score picture, or the text as before
       const picture = scorePictureFile();
@@ -10140,6 +10208,7 @@
 
     // Finish trip: save a snapshot to history, then offer to start the next trip
     document.getElementById("finish-trip").addEventListener("click", function () {
+      if (demoBlocked()) return;
       const year = new Date().getFullYear();
       const suggested = tripNameInput.value.trim() || nameA() + " v " + nameB() + " " + year;
       askText({ title: "Finish trip", text: "Name it for the History page.", value: suggested, yes: "Save to history" }, function (name) {
@@ -10555,6 +10624,7 @@
 
     // Captain: put this phone's trip online under a new code
     async function createSharedTrip() {
+      if (demoBlocked()) return;
       saveTrip();
       const trip = JSON.parse(localStorage.getItem(SAVE_KEY));
       try {
@@ -10575,6 +10645,7 @@
 
     // Player: load a shared trip onto this phone. onJoined (if given) runs once it's joined.
     async function joinSharedTrip(code, onJoined) {
+      if (demoBlocked()) return;
       code = cleanCode(code);
       if (code.length < 6) { tell("Check the code", "Trip codes are 6 letters and numbers, like K7Q2MX."); return; }
       if (code === sharedCode) { if (onJoined) onJoined(); return; }
@@ -10863,6 +10934,7 @@
 
     // Start over: wipe all rounds, scores, players and team names, after checking first
     document.getElementById("start-over").addEventListener("click", function () {
+      if (demoBlocked()) return;
       ask({ title: "Start over?", text: "This clears the trip name, all rounds, scores, players, team names and the points target. It can't be undone." +
           (sharedCode ? "\n\nThis phone will also stop live sharing, so the shared trip isn't cleared for everyone." : ""),
         yes: "Clear everything", danger: true }, startOver);
@@ -10884,6 +10956,146 @@
       localStorage.setItem(VIEW_KEY, "edit");
       drawTrip();
     }
+
+    // ---------- Demo trip ----------
+    // A made-up trip, halfway through, so people can see how TripCup works before setting up their own.
+    // Like opening a copy of a spreadsheet to play with: this phone's own TripCup data is copied aside
+    // first (DEMO_STASH_KEY) and put back exactly as it was by Leave demo. The demo is never shared.
+    const DEMO_KEY = "tripcup-demo";               // "yes" while this phone shows the demo trip
+    const DEMO_STASH_KEY = "tripcup-demo-stash";   // this phone's own TripCup data, kept for Leave demo
+
+    function isDemo() {
+      return localStorage.getItem(DEMO_KEY) === "yes";
+    }
+
+    // The demo trip, built fresh each time so the Live feed's times are "a few minutes ago"
+    function demoTrip() {
+      const now = Date.now();
+      const minute = 60 * 1000;
+      // Times for a list of holes: yesterday for day 1, the last couple of hours for day 2
+      const timesFor = function (count, endMinutesAgo) {
+        const list = [];
+        for (let h = 0; h < count; h++) list.push(now - (endMinutesAgo + (count - 1 - h) * 12) * minute);
+        return list;
+      };
+      const match = function (holes, a, b, endMinutesAgo) {
+        return { holes: holes, times: timesFor(holes.length, endMinutesAgo), a: a, b: b };
+      };
+      const pars = ["4", "5", "3", "4", "4", "3", "4", "5", "4", "4", "3", "5", "4", "4", "3", "4", "5", "4"];
+      const strokeIndex = ["7", "15", "3", "11", "1", "17", "9", "5", "13", "8", "16", "2", "12", "4", "18", "10", "6", "14"];
+      // The group card's gross scores for the first 9 holes (Dougie v Fitzy, Robbo v Ollie)
+      const gross = { "a:da3": [5, 6, 4, 6, 5, 4, 5, 6, 5], "b:db3": [4, 5, 3, 5, 5, 3, 5, 6, 4],
+        "a:da4": [4, 4, 3, 4, 4, 2, 4, 5, 4], "b:db4": [6, 7, 4, 5, 6, 4, 5, 7, 5] };
+      const cardScores = [];
+      for (let h = 0; h < 9; h++) {
+        const hole = {};
+        for (const key of Object.keys(gross)) hole[key] = gross[key][h];
+        cardScores.push(hole);
+      }
+      return {
+        tripName: "Demo Cup",
+        teamA: "Stars",
+        teamB: "Eagles",
+        pointsToWin: "",
+        colours: { a: "navy", b: "red" },
+        roster: {
+          a: [{ id: "da1", name: "Simmo", handicap: "12" }, { id: "da2", name: "CP3", handicap: "8" },
+              { id: "da3", name: "Dougie", handicap: "18" }, { id: "da4", name: "Robbo", handicap: "4" }],
+          b: [{ id: "db1", name: "Bolding", handicap: "15" }, { id: "db2", name: "Mike", handicap: "6" },
+              { id: "db3", name: "Fitzy", handicap: "10" }, { id: "db4", name: "Ollie", handicap: "22" }]
+        },
+        rounds: [
+          { name: "Day 1 · Four-ball", format: "Four-ball", shotsMode: "auto", pars: pars, strokeIndex: strokeIndex,
+            matches: [match("AHABHAAHBAHBBHAHA", ["da1", "da2"], ["db1", "db2"], 1500),
+                      match("HBAHBBAHABHBAHBHB", ["da3", "da4"], ["db3", "db4"], 1490)],
+            contests: [{ id: "kdemo1", type: "ctp", hole: "3", winner: "a:da4" },
+                       { id: "kdemo2", type: "ld", hole: "10", winner: "b:db3" }] },
+          { name: "Day 1 · Foursomes", format: "Foursomes", shotsMode: "auto", pars: pars, strokeIndex: strokeIndex,
+            matches: [match("AHBBHAAHBHABHHABAB", ["da1", "da3"], ["db1", "db3"], 1240),
+                      match("HAHBAHHABBAHBHBHAA", ["da2", "da4"], ["db2", "db4"], 1230)] },
+          { name: "Day 2 · Singles", format: "Singles", shotsMode: "auto", pars: pars, strokeIndex: strokeIndex,
+            matches: [match("AHBAHBAHAA", ["da1", ""], ["db2", ""], 6),
+                      match("BHABBAH", ["da2", ""], ["db1", ""], 9),
+                      { holes: "", a: ["da3", ""], b: ["db3", ""] },
+                      { holes: "", a: ["da4", ""], b: ["db4", ""] }],
+            cards: { cdemo1: { created: now - 120 * minute, matches: [2, 3], scores: cardScores, times: timesFor(9, 3) } },
+            skins: ["tie", "a:da1", "tie", "tie", "b:db2", "a:da4", "tie", "b:db4", "a:da2"] }
+        ],
+        nines: {},
+        finalResults: null
+      };
+    }
+
+    // Swap this phone's own TripCup data for the demo trip (then the page reloads or carries on loading).
+    // fromWelcome: opened from the first screen, so there's no trip of their own yet (the blank one
+    // behind the welcome screen isn't kept, and Leave demo goes back to the welcome screen).
+    function enterDemo(fromWelcome) {
+      if (isDemo()) return;
+      const stash = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.startsWith("tripcup")) stash[key] = localStorage.getItem(key);
+      }
+      if (fromWelcome) {
+        for (const key of [SAVE_KEY, VIEW_KEY, CARD_HERE_KEY, NINES_OPEN_KEY]) delete stash[key];
+      }
+      // Stop live sharing on this phone first, so nothing from the demo is ever sent to a real trip.
+      // (Unsent changes are in the copy and get sent after Leave demo.)
+      clearTimeout(flushTimer);
+      stopSharing();
+      for (const key of [SAVE_KEY, ME_KEY, CARD_HERE_KEY, VIEW_KEY, NINES_OPEN_KEY, NINES_HERE_KEY]) localStorage.removeItem(key);
+      localStorage.setItem(DEMO_STASH_KEY, JSON.stringify(stash));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(demoTrip()));
+      localStorage.setItem(ME_KEY, "a:da1");   // "I'm Simmo", so Your match and Quick score show
+      localStorage.setItem(VIEW_KEY, "play");
+      localStorage.setItem(DEMO_KEY, "yes");
+      // These were read when the page opened: point them at the demo too (the page may carry on loading)
+      me = "a:da1";
+      cardHere = null;
+      ninesHere = loadNinesHere();
+    }
+
+    // Put this phone's own TripCup data back exactly as it was, then reload
+    function leaveDemo() {
+      let stash = {};
+      try { stash = JSON.parse(localStorage.getItem(DEMO_STASH_KEY) || "{}") || {}; } catch (error) { stash = {}; }
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      for (const key of keys) {
+        if (key.startsWith("tripcup")) localStorage.removeItem(key);
+      }
+      for (const key of Object.keys(stash)) localStorage.setItem(key, stash[key]);
+      location.replace(location.pathname);
+    }
+
+    // "This is the demo" for things that would share it or change history
+    function demoBlocked() {
+      if (!isDemo()) return false;
+      tell("This is the demo", "Nothing here is shared or saved. Tap Leave demo at the top to go back, then start your own trip.");
+      return true;
+    }
+
+    document.getElementById("leave-demo").addEventListener("click", leaveDemo);
+    document.getElementById("welcome-demo").addEventListener("click", function () {
+      enterDemo(true);
+      location.reload();
+    });
+    document.getElementById("help-demo").addEventListener("click", function () {
+      if (isDemo()) {
+        tell("You're in the demo", "Tap Leave demo at the top to go back.");
+        return;
+      }
+      enterDemo();
+      location.replace(location.pathname);
+    });
+
+    // A demo link (…/Tripcup/?demo) opens straight into the demo
+    if (new URLSearchParams(location.search).has("demo")) {
+      // A phone with nothing saved yet would otherwise see the welcome screen
+      enterDemo(localStorage.getItem(SAVE_KEY) === null && !sharedCode);
+      history.replaceState(null, "", location.pathname);
+    }
+    document.getElementById("demo-strip").hidden = !isDemo();
 
     // ---------- Welcome screen ----------
     // A brand-new phone (nothing saved, not sharing, not opened from a join link) sees this first.

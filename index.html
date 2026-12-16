@@ -3383,6 +3383,7 @@
         <li><b>Shots:</b> full handicap, 85% of handicap (halves round up), or <b>Type shots</b> to enter each player's shots yourself. Everyone gets their own shots (not off the lowest), because every team plays the whole field. Shots go on the hardest holes first, so fill in the stroke index under Course.</li>
         <li>Add as many groups as you like. Each group taps <b>Group 1</b>, <b>Group 2</b> … under <b>Score a group</b> and scores its own teams on its own phone: tap each player's strokes and <span class="btn-name">Save hole</span>. The scores that count are outlined.</li>
         <li>The <b>Leaderboard</b> shows every team's net score to par and how many holes they've played. Tap a team for its hole-by-hole card. Best ball is a side game: it doesn't change the cup score.</li>
+        <li>The top 5 teams also show on the <b>Leaders</b> tab, and birdies and a new leader appear in the Live feed. Tap <span class="btn-name">Share leaderboard</span> to send a picture of the standings to the group chat.</li>
       </ol>
     </section>
 
@@ -9185,7 +9186,7 @@
     function makeBestBallBoard() {
       const box = document.createElement("div");
       box.className = "nines bestball";
-      box.appendChild(makeBestBallBar("Best ball · " + bestFormatText(nines), "Setup", "edit", function () {
+      box.appendChild(makeBestBallBar("Best ball · " + bestFormatText(nines).replace(", best ball", ""), "Setup", "edit", function () {
         ninesHere.setup = true;
         drawTrip();
         window.scrollTo(0, 0);
@@ -12052,8 +12053,29 @@
             cards: { cdemo1: { created: now - 120 * minute, matches: [2, 3], scores: cardScores, times: timesFor(9, 3) } },
             skins: ["tie", "a:da1", "tie", "tie", "b:db2", "a:da4", "tie", "b:db4", "a:da2"] }
         ],
-        nines: {},
+        nines: { gdemo1: demoBestBall(now, pars, strokeIndex, timesFor) },
         finalResults: null
+      };
+    }
+
+    // The demo's Best ball game on the Games tab: pairs, 85% of handicap, two groups part way round
+    function demoBestBall(now, pars, strokeIndex, timesFor) {
+      const pair = function (group, order, names, hcps, gross, times) {
+        const scores = gross[0].map(function (g, h) { return [gross[0][h], gross[1][h]]; });
+        return { created: now - 200 * 60000 + order, group: group,
+          players: [{ name: names[0], hcp: hcps[0], shots: "" }, { name: names[1], hcp: hcps[1], shots: "" }],
+          scores: scores, times: times };
+      };
+      const group1 = timesFor(6, 20), group2 = timesFor(5, 14);
+      return {
+        type: "bestball", created: now - 200 * 60000, size: 2, count: 1, allowance: 85,
+        pars: pars.slice(), strokeIndex: strokeIndex.slice(),
+        teams: {
+          tdemo1: pair(1, 1, ["Simmo", "CP3"], ["12", "8"], [[5, 6, 4, 5, 5, 4], [4, 4, 3, 5, 4, 2]], group1),
+          tdemo2: pair(1, 2, ["Bolding", "Mike"], ["15", "6"], [[5, 6, 3, 5, 6, 4], [4, 5, 4, 4, 4, 3]], group1),
+          tdemo3: pair(2, 3, ["Dougie", "Robbo"], ["18", "4"], [[5, 6, 4, 6, 5], [4, 5, 3, 3, 4]], group2),
+          tdemo4: pair(2, 4, ["Fitzy", "Ollie"], ["10", "22"], [[4, 6, 3, 5, 5], [6, 6, 4, 5, 6]], group2)
+        }
       };
     }
 

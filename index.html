@@ -1811,6 +1811,9 @@
     body.on-nines #edit-toggle { display: none; }   /* the sun button stays */
     body.on-results .scoreboard,
     body.on-results #cup-status { display: none; }   /* a past trip's results page has its own score */
+    body.on-quick .scoreboard,
+    body.on-quick #cup-status { display: none; }     /* Quick score: the buttons come first */
+    body.on-quick .quick .nines-bar { margin-top: 0; }
 
     .nines-section {
       font-size: 12px;
@@ -2468,6 +2471,84 @@
       margin-top: 12px;
     }
 
+    /* Quick score: a big button on "Your match", and its own full screen */
+    .quick-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 56px;
+      margin-top: 10px;
+      border: 0;
+      border-radius: 14px;
+      background: #1d5c3a;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    .quick-hole { margin-top: 4px; text-align: center; }
+    .quick-small { display: block; font-size: 15px; color: var(--muted); font-weight: bold; }
+    .quick-number { display: block; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .quick-shot { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+    .quick-dots { display: flex; justify-content: center; gap: 4px; margin: 10px 0 4px; flex-wrap: wrap; }
+    .quick-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--line);
+      box-sizing: border-box;
+    }
+    .quick-dot.dot-won-a { background: var(--team-a); }
+    .quick-dot.dot-won-b { background: var(--team-b); }
+    .quick-dot.dot-halved { background: var(--muted); }
+    .quick-dot.dot-here { background: none; border: 3px solid var(--ink); }
+
+    .quick-status {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      text-align: center;
+    }
+    .quick-names { font-size: 15px; color: var(--muted); }
+    .quick-status b { display: block; margin-top: 2px; font-size: 22px; }
+    .quick-status b.quick-lead-a { color: var(--team-a); }
+    .quick-status b.quick-lead-b { color: var(--team-b); }
+
+    .quick-ask { margin-top: 12px; text-align: center; font-size: 17px; font-weight: bold; }
+
+    .quick-picks { display: grid; gap: 10px; margin-top: 10px; }
+    .quick-picks button, .quick-finish {
+      width: 100%;
+      min-height: 64px;
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 16px;
+      color: white;
+      font-size: 22px;
+    }
+    .quick-picks button b { display: block; overflow-wrap: anywhere; }
+    .quick-picks button span { display: block; font-size: 13px; opacity: 0.85; }
+    .quick-a { background: var(--team-a); }
+    .quick-b { background: var(--team-b); }
+    .quick-picks .quick-h { background: var(--surface); color: var(--ink); border: 2px solid var(--line); }
+    .quick-finish { margin-top: 18px; background: #1d5c3a; font-weight: bold; }
+
+    .quick-undo {
+      display: block;
+      margin: 14px auto 0;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: bold;
+    }
+
     .pinned-note {
       display: block;
       width: 100%;
@@ -3052,6 +3133,7 @@
       <h3>2. Scoring on the course</h3>
       <ol>
         <li>Pick your name next to <b>I'm</b> at the top of the <b>Matches</b> tab. Your match then sits right there, under "Your match", every time you open the app.</li>
+        <li><b>Quickest way to score:</b> tap <span class="btn-name">Quick score</span> under your match. It shows one big hole number and three big buttons: tap who won the hole (or <b>Halved</b>) and it moves to the next hole. <span class="btn-name">Undo hole</span> takes the last one back, and <span class="btn-name">Done</span> goes back to the matches. If your match is on a group card, it opens the card instead.</li>
         <li>Any match can be scored by scrolling down the <b>Matches</b> tab. The <b>Hole</b> label shows which hole you're scoring.</li>
         <li>If someone gets a shot on that hole, the grey line says so, like "SI 4 · Simmo gets a shot".</li>
         <li>After each hole, tap who won it once shots are counted, or <b>Halved</b>.</li>
@@ -4019,6 +4101,7 @@
       const showHelp = !editing && screen === "help";
       const showNines = !editing && screen === "nines";
       document.body.classList.toggle("on-nines", showNines);   // hides the team scoreboard
+      document.body.classList.toggle("on-quick", false);   // turned back on below if Quick score is open
       // so do a past trip's results page and All-time records
       document.body.classList.toggle("on-results", showHistory && (resultsTrip !== "" || (historyView === "alltime" && loadHistory().length > 0)));
       localStorage.setItem(NINES_OPEN_KEY, showNines ? "yes" : "");   // reopen on Nines mid-game
@@ -4076,6 +4159,20 @@
         cardHere = null;   // deleted (maybe on another phone)
       }
       saveCardHere();
+
+      // Quick score is open: one big screen for scoring this phone's match a hole at a time
+      if (!editing && quickHere) {
+        const quickRound = rounds[quickHere.round];
+        const quickMatch = quickRound && quickRound.matches[quickHere.match];
+        if (quickMatch && !cardOfMatch(quickRound, quickHere.match)) {
+          roundsBox.appendChild(makeQuickScreen(quickRound, quickMatch, quickHere.match));
+          document.body.classList.add("on-quick");
+          drawTotals();
+          saveTrip();
+          return;
+        }
+        quickHere = null;   // match removed, or moved onto a group card
+      }
 
       // Scoring view: "I'm ___" picker, with that player's match pinned at the top
       const pinned = editing ? null : findMyMatch();
@@ -4136,6 +4233,7 @@
     let cardHere = loadCardHere();   // { round: 0, card: "c4k2x9", hole: 6 } or null
     let cardDraft = null;            // unsaved scores for the hole on screen: { card, hole, values }
     let cardPickerRound = null;      // the round whose "which matches?" box is open
+    let quickHere = null;            // Quick score screen open on this phone: { round: 0, match: 2 }
 
     function loadCardHere() {
       try {
@@ -4894,6 +4992,152 @@
       title.textContent = "Your match · " + (found.round.name || "Round");
       box.appendChild(title);
       box.appendChild(makeMatchCard(found.round, found.match, found.i));
+
+      // Quick score: one big button that opens a full screen just for scoring this match.
+      // A match on a group card opens the card instead (that's where its scores are typed).
+      const m = matchInfo(found.match);
+      if (!editing && !m.finished) {
+        const r = rounds.indexOf(found.round);
+        const onCard = cardOfMatch(found.round, found.i);
+        const quick = document.createElement("button");
+        quick.className = "quick-button";
+        quick.innerHTML = icon("target") + "Quick score · Hole " + (m.played + 1);
+        quick.addEventListener("click", function () {
+          if (onCard) {
+            openCard(r, onCard);
+            return;
+          }
+          quickHere = { round: r, match: found.i };
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
+        box.appendChild(quick);
+      }
+      return box;
+    }
+
+    // The Quick score screen: a big hole number, who's ahead, and three big buttons
+    // (Team A won the hole, Halved, Team B won it). Each tap saves the hole and moves on
+    // to the next one, like typing down a column in Excel and pressing Enter.
+    function makeQuickScreen(round, match, i) {
+      const m = matchInfo(match);
+      const hole = m.played;   // the hole being scored (0 = hole 1)
+      const box = document.createElement("div");
+      box.className = "quick";
+
+      const bar = document.createElement("div");
+      bar.className = "nines-bar";
+      const done = document.createElement("button");
+      done.textContent = "‹ Done";
+      done.addEventListener("click", function () { quickHere = null; drawTrip(); window.scrollTo(0, 0); });
+      const where = document.createElement("b");
+      where.textContent = (round.name || "Round") + " · Match " + (i + 1);
+      bar.appendChild(done);
+      bar.appendChild(where);
+      box.appendChild(bar);
+
+      // The big hole number, with par and who gets a shot
+      const head = document.createElement("div");
+      head.className = "quick-hole";
+      if (m.finished) {
+        head.innerHTML = '<span class="quick-small">Final</span>';
+      } else {
+        const facts = [];
+        if (round.pars[hole]) facts.push("Par " + round.pars[hole]);
+        head.innerHTML = '<span class="quick-small">Hole</span><b class="quick-number">' + (hole + 1) + "</b>";
+        const sub = document.createElement("span");
+        sub.className = "quick-small";
+        sub.textContent = facts.join(" · ");
+        head.appendChild(sub);
+        const hint = shotHintText(round, match);
+        if (hint) {
+          const shot = document.createElement("div");
+          shot.className = "quick-shot";
+          shot.textContent = hint;
+          head.appendChild(shot);
+        }
+      }
+      box.appendChild(head);
+
+      // One dot per hole, filled in the colour of whoever won it
+      const dots = document.createElement("div");
+      dots.className = "quick-dots";
+      for (let k = 0; k < HOLES_PER_MATCH; k++) {
+        const dot = document.createElement("span");
+        const letter = match.holes[k];
+        dot.className = "quick-dot";
+        if (letter === "A") dot.classList.add("dot-won-a");
+        if (letter === "B") dot.classList.add("dot-won-b");
+        if (letter === "H") dot.classList.add("dot-halved");
+        if (k === hole && !m.finished) dot.classList.add("dot-here");
+        dots.appendChild(dot);
+      }
+      box.appendChild(dots);
+
+      // Who's playing and where the match stands
+      const status = document.createElement("div");
+      status.className = "quick-status";
+      const names = document.createElement("div");
+      names.className = "quick-names";
+      names.textContent = (sideNames(round, match, "a") || nameA()) + " v " + (sideNames(round, match, "b") || nameB());
+      const score = document.createElement("b");
+      score.textContent = statusText(match);
+      if (m.lead > 0) score.className = "quick-lead-a";
+      if (m.lead < 0) score.className = "quick-lead-b";
+      status.appendChild(names);
+      status.appendChild(score);
+      box.appendChild(status);
+
+      if (!m.finished) {
+        const ask = document.createElement("div");
+        ask.className = "quick-ask";
+        ask.textContent = "Who won hole " + (hole + 1) + "?";
+        box.appendChild(ask);
+
+        const buttons = document.createElement("div");
+        buttons.className = "quick-picks";
+        const choices = [
+          ["A", "quick-a", sideNames(round, match, "a") || nameA(), nameA()],
+          ["H", "quick-h", "Halved", ""],
+          ["B", "quick-b", sideNames(round, match, "b") || nameB(), nameB()],
+        ];
+        for (const [letter, colourClass, label, team] of choices) {
+          const button = document.createElement("button");
+          button.className = colourClass;
+          const big = document.createElement("b");
+          big.textContent = label;
+          button.appendChild(big);
+          if (team && team !== label) {
+            const small = document.createElement("span");
+            small.textContent = team;
+            button.appendChild(small);
+          }
+          button.addEventListener("click", function () {
+            match.holes = match.holes + letter;
+            drawTrip();
+          });
+          buttons.appendChild(button);
+        }
+        box.appendChild(buttons);
+      } else {
+        const finish = document.createElement("button");
+        finish.className = "quick-finish";
+        finish.textContent = "Done";
+        finish.addEventListener("click", function () { quickHere = null; drawTrip(); window.scrollTo(0, 0); });
+        box.appendChild(finish);
+      }
+
+      // Undo takes back the last hole (and re-opens a finished match)
+      if (m.played > 0) {
+        const undo = document.createElement("button");
+        undo.className = "quick-undo";
+        undo.textContent = "‹ Undo hole " + m.played;
+        undo.addEventListener("click", function () {
+          match.holes = match.holes.slice(0, -1);
+          drawTrip();
+        });
+        box.appendChild(undo);
+      }
       return box;
     }
 

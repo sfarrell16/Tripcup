@@ -69,7 +69,10 @@ It's a side project and a possible small business later.
 - The captain can lock trip setup with a PIN (only a hash is stored in the trip; it stops
   accidents and pranks, not a determined hacker). Scoring stays open to anyone with the code.
 - Each phone remembers who is holding it ("I'm ___" on the Matches tab, `tripcup-me`);
-  that player's current match is pinned at the top. This is per phone, not shared.
+  that player's current match is pinned at the top, with a big Quick score button under it: a full
+  screen (`makeQuickScreen()`, `quickHere`, `body.on-quick` hides the scoreboard) with the hole number, coloured
+  hole dots, the status and three big buttons (Team A / Halved / Team B) that score the hole and move on; a match on a
+  group card opens the card instead. This is per phone, not shared.
 
 ## Scoring rules (defaults)
 

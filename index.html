@@ -2307,6 +2307,11 @@
     .bb-score.under { color: var(--danger-ink); }
     .bb-leader.top .bb-place { color: #c99a1e; }
     .bb-card { padding: 0 8px 10px; overflow-x: auto; }
+    .bb-board-place { display: inline-block; min-width: 28px; color: var(--muted); font-weight: bold; font-variant-numeric: tabular-nums; }
+    .bb-board-thru { font-size: 13px; color: var(--muted); }
+    .bb-board-score { font-variant-numeric: tabular-nums; }
+    .bb-board-score.under { color: var(--danger-ink); }
+    button.bb-board-open { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; justify-content: center; color: var(--accent-ink); font-weight: bold; font-family: inherit; }
     .bb-card .nines-card { width: 100%; margin-top: 6px; }
 
     .nines-seg button {
@@ -6274,6 +6279,49 @@
         });
       }
 
+      // Best ball (Games tab): birdies, and a new team on top of the leaderboard
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.type !== "bestball") continue;
+        const meta = "Best ball · Games";
+        // Every hole saved, in the order it was saved (a group saves its teams together)
+        const saved = [];
+        for (const t of bestTeamIds(game)) {
+          const team = game.teams[t];
+          team.scores.forEach(function (values, h) {
+            if (!values) return;
+            saved.push({ team: t, h: h, time: team.times[h] || 0 });
+            const par = parseInt(game.pars[h], 10);
+            if (!par) return;
+            values.forEach(function (gross, i) {
+              const under = par - gross;
+              if (under < 1) return;
+              const word = under === 1 ? " birdies " : under === 2 ? " eagles " : " makes an albatross on ";
+              add({ time: team.times[h] || 0, icon: "target", tone: "blue", meta: meta,
+                parts: [{ text: bestPlayerName(team, i) }, word + (h + 1)] });
+            });
+          });
+        }
+        if (!parsReady(game)) continue;   // the lead is worked out to par
+        saved.sort(function (x, y) { return x.time - y.time || x.h - y.h; });
+        const toPar = {};
+        let leader = "";
+        saved.forEach(function (item, k) {
+          const team = game.teams[item.team];
+          toPar[item.team] = (toPar[item.team] || 0) +
+            bestHole(game, team, team.scores[item.h], item.h).score - parseInt(game.pars[item.h], 10) * game.count;
+          if (saved[k + 1] && saved[k + 1].time === item.time) return;   // the rest of this save first
+          const started = Object.keys(toPar);
+          if (started.length < 2) return;
+          const best = Math.min.apply(null, started.map(function (t) { return toPar[t]; }));
+          const top = started.filter(function (t) { return toPar[t] === best; });
+          if (top.length !== 1 || top[0] === leader) { if (top.length > 1) leader = ""; return; }
+          leader = top[0];
+          add({ time: item.time, icon: "trend", tone: "blue", meta: meta,
+            parts: [{ text: bestTeamName(game, leader) }, " lead at " + (best === 0 ? "E" : signed(best))] });
+        });
+      }
+
       // Newest first; moments from the same moment keep a sensible order
       return moments.sort(function (x, y) { return y.time - x.time || y.order - x.order; });
     }
@@ -6390,6 +6438,51 @@
 
       drawPlayerRecords();
       drawSideResults();
+      drawBestBallResults();
+    }
+
+    // Leaderboard: each Best ball game from the Games tab that has started (top 5 teams)
+    function drawBestBallResults() {
+      const ids = Object.keys(ninesGames).filter(function (id) {
+        const game = ninesGames[id];
+        return game.type === "bestball" && bestBoard(game).some(function (s) { return s.played; });
+      }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+      for (const id of ids) {
+        const game = ninesGames[id];
+        const section = document.createElement("div");
+        section.className = "side-results";
+        const heading = document.createElement("h3");
+        heading.textContent = "Best ball · " + bestFormatText(game).replace(", best ball", "");
+        section.appendChild(heading);
+        const board = bestBoard(game).filter(function (s) { return s.played; });
+        for (const stand of board.slice(0, 5)) {
+          const line = document.createElement("div");
+          line.className = "side-line";
+          const who = document.createElement("span");
+          who.innerHTML = '<span class="bb-board-place"></span><b></b> <span class="bb-board-thru"></span>';
+          who.querySelector(".bb-board-place").textContent = stand.place;
+          who.querySelector("b").textContent = bestTeamName(game, stand.id);
+          who.querySelector(".bb-board-thru").textContent = stand.played === HOLES_PER_MATCH ? "F" : "thru " + stand.played;
+          const score = document.createElement("b");
+          score.className = "bb-board-score";
+          if (stand.parsKnown && stand.toPar < 0) score.classList.add("under");
+          score.textContent = bestScoreText(stand);
+          line.appendChild(who);
+          line.appendChild(score);
+          section.appendChild(line);
+        }
+        const open = document.createElement("button");
+        open.className = "side-line bb-board-open";
+        open.textContent = (board.length > 5 ? "All " + board.length + " teams" : "Full leaderboard") + " ›";
+        open.addEventListener("click", function () {
+          ninesHere = { game: id, hole: 0, setup: false, group: 0 };
+          screen = "nines";
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
+        section.appendChild(open);
+        roundsBox.appendChild(section);
+      }
     }
 
     // ---------- Trip awards ----------

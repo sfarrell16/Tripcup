@@ -1691,12 +1691,18 @@
     .results-pts.side-a { color: var(--team-a); }
     .results-pts.side-b { color: var(--team-b); }
     .results-pts.dash { color: var(--faint); }
-    .results-match {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-      gap: 8px; padding: 10px 12px; font-size: 13px;
-    }
-    .results-match .right { text-align: right; }
-    .results-match .win { font-weight: 800; }
+    /* A finished match: Team A's half on the left, Team B's on the right (like the totals).
+       The winner's half is tinted in their colour, with a bold bar on its outside edge,
+       their name in bold colour and the result badge beside it. */
+    .results-match { display: grid; grid-template-columns: 1fr 1fr; font-size: 13px; }
+    .results-half { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 10px 12px; box-sizing: border-box; }
+    .results-half.right { justify-content: flex-end; text-align: right; }
+    .results-half .name { min-width: 0; overflow-wrap: anywhere; }
+    .results-half.win-a { background: color-mix(in srgb, var(--team-a) 12%, var(--surface)); border-left: 6px solid var(--team-a); padding-left: 6px; }
+    .results-half.win-b { background: color-mix(in srgb, var(--team-b) 12%, var(--surface)); border-right: 6px solid var(--team-b); padding-right: 6px; }
+    .results-half.win-a .name { color: var(--team-a); font-weight: 800; }
+    .results-half.win-b .name { color: var(--team-b); font-weight: 800; }
+    .results-half.halved { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
     .results-badge {
       padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 800;
       white-space: nowrap; color: white;
@@ -6655,10 +6661,7 @@
           const wrap = addEl(list, "div", "");
           wrap.style.setProperty("--team-a", findColour(m.trip.colourA, "navy").main);
           wrap.style.setProperty("--team-b", findColour(m.trip.colourB, "red").main);
-          const row = addEl(wrap, "div", "results-match");
-          addEl(row, "span", m.result === "a" ? "win" : "", m.match.a);
-          addEl(row, "span", "results-badge " + (m.result === "halved" ? "halved" : "side-" + m.result), m.match.status);
-          addEl(row, "span", "right" + (m.result === "b" ? " win" : ""), m.match.b);
+          makeResultRow(wrap, m.match, m.result);
           addEl(wrap, "div", "alltime-meeting", m.trip.name + " · " + (m.round.name || "Round") + " · " + m.round.format);
         }
       }
@@ -6782,10 +6785,7 @@
         const list = add(page, "div", "results-card");
         for (const match of round.matches) {
           const result = savedResult(match);
-          const row = add(list, "div", "results-match");
-          add(row, "span", result === "a" ? "win" : "", match.a);
-          add(row, "span", "results-badge " + (result === "halved" ? "halved" : result ? "side-" + result : "open"), match.status);
-          add(row, "span", "right" + (result === "b" ? " win" : ""), match.b);
+          makeResultRow(list, match, result);
         }
       }
 
@@ -6848,6 +6848,25 @@
       share.innerHTML = icon("share") + " Share results";
       share.addEventListener("click", function () { shareResults(trip); });
       return page;
+    }
+
+    // One saved match as a row: Team A's half left, Team B's half right.
+    // The result badge sits in the winner's half (in the right half when halved or unfinished).
+    function makeResultRow(parent, match, result) {
+      const row = addEl(parent, "div", "results-match");
+      const halves = { a: addEl(row, "div", "results-half"), b: addEl(row, "div", "results-half right") };
+      if (result === "a" || result === "b") halves[result].classList.add("win-" + result);
+      if (result === "halved") { halves.a.classList.add("halved"); halves.b.classList.add("halved"); }
+      const badgeSide = result === "a" ? "a" : "b";
+      const badge = document.createElement("span");
+      badge.className = "results-badge " + (result === "halved" ? "halved" : result ? "side-" + result : "open");
+      badge.textContent = match.status;
+      // Team A: name then badge (badge towards the middle). Team B: badge then name.
+      addEl(halves.a, "span", "name", match.a);
+      if (badgeSide === "a") halves.a.appendChild(badge);
+      else halves.b.appendChild(badge);
+      addEl(halves.b, "span", "name", match.b);
+      return row;
     }
 
     // The results as text, for the group chat

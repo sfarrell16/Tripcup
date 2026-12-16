@@ -100,7 +100,12 @@ Build in this order. Check items off as they're done.
 - [x] Rounds/days, each with a format (e.g., four-ball, foursomes/alt shot,
       scramble, singles) — set up on screen; all formats scored as match play
 - [x] Captain picks pairings per round (team rosters + player dropdowns on each match)
-- [x] Handicaps entered manually per player; apply strokes in matches (captain types each match's shots; roster handicaps are for reference; stroke index per round)
+- [x] Handicaps entered manually per player; apply strokes in matches (stroke index per round). Shots are worked out
+      from the roster handicaps (`workOutShots()`, `applyAutoShots()` before every redraw): each round has `shotsMode`
+      ("auto", "manual" = captain types, "none") and `allowance` (0 = usual for the format: Singles 100%, Four-ball 90%,
+      Foursomes 50% of the pair's total, Scramble 35% low + 15% high); halves round up, lowest plays off 0. The captain
+      can type over any box (`match.typed`, outlined; "Use worked out" goes back). Rounds saved before this stay "manual".
+      Explained in Help ("How shots are worked out")
 - [x] Hole-by-hole match play scoring ("2 up thru 7") — done early, before Phase 1 saving
 
 ### Phase 3 — Share it with the group

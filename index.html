@@ -2238,6 +2238,77 @@
 
     .nines-seg { display: flex; background: var(--chip); border-radius: 10px; padding: 3px; }
 
+    /* ---------- Best ball ---------- */
+    .bestball .nines-group > .nines-times { margin: 0; padding: 8px 14px; min-height: 52px; }
+    .bestball .nines-group > .nines-times + .nines-times { border-top: 1px solid var(--line); }
+    .bestball .nines-seg button { min-width: 64px; padding: 0 8px; }
+    .bb-select {
+      min-height: 40px;
+      max-width: 60%;
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--ink);
+      background: var(--field);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 0 8px;
+    }
+    .bb-team-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px 4px;
+      font-size: 15px;
+    }
+    .bb-team-head + .nines-player-row, .bb-team-head + .nines-score-row { border-top: 0; }
+    .nines-player-row + .bb-team-head { border-top: 1px solid var(--line-strong); margin-top: 4px; }
+    .bb-shots-label { flex: none; width: 58px; }
+    .bb-best { font-size: 13px; font-weight: bold; color: var(--accent-ink); white-space: nowrap; }
+    .bb-remove { border: 0; background: none; color: var(--danger-ink); font-size: 13px; font-weight: bold; min-height: 32px; }
+    .bb-add {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 48px;
+      padding: 0 14px;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: none;
+      color: var(--accent-ink);
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .bb-team { margin-top: 12px; }
+    .bb-team .nines-score-row { margin: 0 6px; border-radius: 12px; border: 2px solid transparent; }
+    .bb-team .nines-score-row + .nines-score-row { border-top: 2px solid transparent; }
+    .bb-team .nines-score-row.bb-counts { border-color: var(--accent); background: var(--accent-light); }
+    .bb-team .nines-score-row:last-child { margin-bottom: 6px; }
+    .bb-leader {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 60px;
+      padding: 8px 14px;
+      border: 0;
+      background: none;
+      text-align: left;
+      color: var(--ink);
+      font: inherit;
+    }
+    .bb-leader + .bb-leader, .bb-card + .bb-leader { border-top: 1px solid var(--line); }
+    .bb-place { flex: none; width: 28px; font-size: 15px; font-weight: bold; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .bb-words { flex: 1; min-width: 0; }
+    .bb-words b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bb-words span { font-size: 13px; color: var(--muted); }
+    .bb-score { flex: none; font-size: 22px; font-weight: bold; font-variant-numeric: tabular-nums; }
+    .bb-score.under { color: var(--danger-ink); }
+    .bb-leader.top .bb-place { color: #c99a1e; }
+    .bb-card { padding: 0 8px 10px; overflow-x: auto; }
+    .bb-card .nines-card { width: 100%; margin-top: 6px; }
+
     .nines-seg button {
       min-width: 52px;
       min-height: 40px;
@@ -3300,6 +3371,14 @@
         <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. Whoever is behind can tap <span class="btn-name">Press</span> to start a new bet from the next hole; with automatic presses on, one starts by itself when a side goes 2 down.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
       </ol>
+      <h3>Games: Best ball</h3>
+      <ol>
+        <li>On the <b>Games</b> tab pick <b>Best ball</b>. Choose <b>Pairs</b> (the better net score of the 2 counts) or <b>Fours</b> (the best 1, 2 or 3 net scores of the 4 count, added up).</li>
+        <li>Type the names. Trip players are suggested as you type and bring their handicap; anyone else can be typed with their handicap.</li>
+        <li><b>Shots:</b> full handicap, 85% of handicap (halves round up), or <b>Type shots</b> to enter each player's shots yourself. Everyone gets their own shots (not off the lowest), because every team plays the whole field. Shots go on the hardest holes first, so fill in the stroke index under Course.</li>
+        <li>Add as many groups as you like. Each group taps <b>Group 1</b>, <b>Group 2</b> … under <b>Score a group</b> and scores its own teams on its own phone: tap each player's strokes and <span class="btn-name">Save hole</span>. The scores that count are outlined.</li>
+        <li>The <b>Leaderboard</b> shows every team's net score to par and how many holes they've played. Tap a team for its hole-by-hole card. Best ball is a side game: it doesn't change the cup score.</li>
+      </ol>
     </section>
 
     <section>
@@ -3608,7 +3687,11 @@
           }
         });
       }
-      for (const id of Object.keys(ninesGames)) stampScoreTimes(ninesGames[id], now);
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.type === "bestball") for (const t of Object.keys(game.teams)) stampScoreTimes(game.teams[t], now);
+        else stampScoreTimes(game, now);
+      }
     }
 
     // Same for a list of scores by hole (a group card or a game): a time for each hole with scores
@@ -4124,7 +4207,7 @@
     const GAME_ICONS = {
       nines: ["nine", "green"], skins: ["coins", "gold"], nassau: ["swords", "red"],
       contest: ["target", "green"], mvp: ["medal", "gold"], biggest: ["flame", "red"], star: ["star", "blue"],
-      birdie: ["target", "blue"]
+      birdie: ["target", "blue"], bestball: ["flag", "blue"]
     };
 
     // Put an icon in front of anything in the page marked data-icon="..."
@@ -6750,7 +6833,18 @@
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
       const list = [];
       for (const id of ids) {
-        withGame(ninesGames[id], function () {
+        const game = ninesGames[id];
+        if (game.type === "bestball") {
+          const board = bestBoard(game).filter(function (s) { return s.played; });
+          if (!board.length) continue;
+          list.push({
+            name: "Best ball",
+            status: board.every(function (s) { return s.played === HOLES_PER_MATCH; }) ? "Final" : "Thru " + board[0].played,
+            result: board.map(function (s) { return bestTeamName(game, s.id) + " " + bestScoreText(s); }).join(" · ")
+          });
+          continue;
+        }
+        withGame(game, function () {
           const played = holesPlayed();
           if (played === 0) return;
           const totals = gameTotals();
@@ -7982,10 +8076,11 @@
         return {
           game: typeof here.game === "string" ? here.game : "",
           hole: Number.isInteger(here.hole) && here.hole >= 0 && here.hole < HOLES_PER_MATCH ? here.hole : 0,
-          setup: here.setup === true
+          setup: here.setup === true,
+          group: Number.isInteger(here.group) && here.group > 0 ? here.group : 0   // best ball: the group being scored (0 = leaderboard)
         };
       } catch (error) {
-        return { game: "", hole: 0, setup: false };
+        return { game: "", hole: 0, setup: false, group: 0 };
       }
     }
 
@@ -7996,7 +8091,8 @@
     const GAME_TYPES = {
       nines: { name: "Nines", players: 3 },
       skins: { name: "Skins", players: 4 },
-      nassau: { name: "Nassau", players: 2 }
+      nassau: { name: "Nassau", players: 2 },
+      bestball: { name: "Best ball", players: 0 }
     };
 
     function newPlayers(count) {
@@ -8007,6 +8103,7 @@
 
     function newNinesGame(type) {
       type = GAME_TYPES[type] ? type : "nines";
+      if (type === "bestball") return newBestBall();
       return {
         type: type,
         created: Date.now(),
@@ -8020,6 +8117,7 @@
     function cleanNinesGame(saved) {
       const game = newNinesGame(saved && saved.type);
       if (!saved || typeof saved !== "object") return game;
+      if (game.type === "bestball") return cleanBestBall(saved, game);
       if (typeof saved.created === "number") game.created = saved.created;
       if (Array.isArray(saved.players)) {
         // Nines is always 3 players; Skins and Nassau are 2 to 4
@@ -8329,6 +8427,10 @@
     function drawNines() {
       nines = ninesGames[ninesHere.game] || null;   // null if it was deleted (maybe on another phone)
       if (!nines) roundsBox.appendChild(makeNinesList());
+      else if (nines.type === "bestball") {
+        if (ninesHere.group && !bestGroups(nines).includes(ninesHere.group)) ninesHere.group = 0;   // that group was removed
+        roundsBox.appendChild(ninesHere.setup ? makeBestBallSetup() : ninesHere.group ? makeBestBallGroup() : makeBestBallBoard());
+      }
       else if (ninesHere.setup) roundsBox.appendChild(makeNinesSetup());
       else roundsBox.appendChild(makeNinesGame());
       saveNinesHere();
@@ -8336,6 +8438,7 @@
 
     // One line about a game for the list, e.g. "Simmo leads by 6 · thru 7"
     function ninesSummary(game) {
+      if (game.type === "bestball") return bestSummary(game);
       return withGame(game, function () {
         const played = holesPlayed();
         if (played === 0) return "Not started";
@@ -8376,7 +8479,9 @@
           row.className = "nines-game-row";
           const text = document.createElement("span");
           const names = document.createElement("b");
-          names.textContent = withGame(game, function () { return everyone().map(ninesName).join(" · "); });
+          names.textContent = game.type === "bestball"
+            ? bestFormatText(game) + " · " + bestTeamIds(game).length + " teams"
+            : withGame(game, function () { return everyone().map(ninesName).join(" · "); });
           const kind = document.createElement("span");
           kind.className = "game-kind";
           kind.textContent = GAME_TYPES[game.type].name + (game.card ? " · group card" : "");
@@ -8389,6 +8494,12 @@
           row.appendChild(text);
           row.insertAdjacentHTML("beforeend", '<span class="nines-chevron">›</span>');
           row.addEventListener("click", function () {
+            if (game.type === "bestball") {   // opens on the leaderboard
+              ninesHere = { game: id, hole: 0, setup: false, group: 0 };
+              drawTrip();
+              window.scrollTo(0, 0);
+              return;
+            }
             // Open on the next hole to play
             let next = game.scores.findIndex(function (sc) { return !sc; });
             if (next === -1) next = game.scores.length < HOLES_PER_MATCH ? game.scores.length : HOLES_PER_MATCH - 1;
@@ -8405,7 +8516,8 @@
       const kinds = [
         ["nines", "Nines", "5-3-1 points · 3 players"],
         ["skins", "Skins", "Win a hole outright · 2 to 4 players"],
-        ["nassau", "Nassau", "Front, back & 18, with presses · 2 to 4 players"]
+        ["nassau", "Nassau", "Front, back & 18, with presses · 2 to 4 players"],
+        ["bestball", "Best ball", "Pairs or fours, net · any number of groups"]
       ];
       const starts = document.createElement("div");
       starts.className = "nines-group";
@@ -8446,6 +8558,713 @@
         window.scrollTo(0, 0);
       });
       return button;
+    }
+
+    // ---------- Best ball (Games tab) ----------
+    // Teams of 2 (best 1 of 2 counts) or 4 (best 1, 2 or 3 of 4 count), in any number of groups,
+    // all on one leaderboard. Like a SMALL() in Excel on each hole: every player's net score is
+    // their strokes minus their shots on that hole, and the team's score is the lowest one(s) added up.
+    // Each group scores its own teams on its own phone; the leaderboard shows everyone.
+    const BEST_ALLOWANCES = [100, 85, 0];   // 0 = the captain types each player's shots
+    let bestDraft = null;                   // a group's hole that hasn't been saved yet
+    let bestOpen = "";                      // the team whose card is open on the leaderboard
+
+    function newBestBall() {
+      const game = {
+        type: "bestball", created: Date.now(), size: 2, count: 1, allowance: 100,
+        strokeIndex: [], pars: [], players: [], scores: [], times: [], teams: {}
+      };
+      game.teams[newTeamId()] = newBestTeam(2, 1);
+      game.teams[newTeamId()] = newBestTeam(2, 1, 1);
+      return game;
+    }
+
+    function newBestTeam(size, group, order) {
+      const players = [];
+      for (let i = 0; i < size; i++) players.push({ name: "", hcp: "", shots: "" });
+      return { created: Date.now() + (order || 0), group: group, players: players, scores: [], times: [] };
+    }
+
+    function newTeamId() {
+      return "t" + Math.random().toString(36).slice(2, 8);
+    }
+
+    // Turn whatever was saved for a best ball game into a clean one (ignoring anything odd)
+    function cleanBestBall(saved, game) {
+      game.teams = {};
+      game.size = saved.size === 4 ? 4 : 2;
+      game.count = game.size === 4 && [1, 2, 3].includes(saved.count) ? saved.count : 1;
+      game.allowance = BEST_ALLOWANCES.includes(saved.allowance) ? saved.allowance : 100;
+      if (typeof saved.created === "number") game.created = saved.created;
+      for (const key of ["strokeIndex", "pars"]) {
+        if (Array.isArray(saved[key])) {
+          game[key] = saved[key].slice(0, HOLES_PER_MATCH).map(function (v) { return typeof v === "string" ? v : ""; });
+        }
+      }
+      const teams = saved.teams && typeof saved.teams === "object" ? saved.teams : {};
+      for (const id of Object.keys(teams)) {
+        const t = teams[id];
+        if (!/^t[a-z0-9]+$/.test(id) || !t || typeof t !== "object") continue;
+        const team = newBestTeam(game.size, Number.isInteger(t.group) && t.group > 0 ? t.group : 1);
+        if (typeof t.created === "number") team.created = t.created;
+        team.players.forEach(function (p, i) {
+          const s = Array.isArray(t.players) && t.players[i] ? t.players[i] : {};
+          for (const key of ["name", "hcp", "shots"]) if (typeof s[key] === "string") p[key] = s[key];
+        });
+        if (Array.isArray(t.scores)) {
+          team.scores = t.scores.slice(0, HOLES_PER_MATCH).map(function (s) {
+            return Array.isArray(s) && s.length === game.size && s.every(Number.isInteger) ? s : null;
+          });
+        }
+        team.times = team.scores.map(function (s, h) { return Array.isArray(t.times) ? cleanTime(t.times[h]) : 0; });
+        game.teams[id] = team;
+      }
+      return game;
+    }
+
+    // The teams, oldest first (optionally just one group's)
+    function bestTeamIds(game, group) {
+      return Object.keys(game.teams).filter(function (id) { return !group || game.teams[id].group === group; })
+        .sort(function (x, y) { return game.teams[x].created - game.teams[y].created; });
+    }
+
+    function bestGroups(game) {
+      const groups = [];
+      for (const id of bestTeamIds(game)) if (!groups.includes(game.teams[id].group)) groups.push(game.teams[id].group);
+      return groups.sort(function (x, y) { return x - y; });
+    }
+
+    function bestPlayerName(team, i) {
+      return team.players[i].name.trim() || "Player " + (i + 1);
+    }
+
+    function bestTeamName(game, id) {
+      const team = game.teams[id];
+      const names = team.players.map(function (p) { return p.name.trim(); }).filter(Boolean);
+      if (!names.length) return "Team " + (bestTeamIds(game).indexOf(id) + 1);
+      return team.players.length === 2 ? names.join(" & ") : names.join(", ");
+    }
+
+    // A player's shots for the round: full or 85% of handicap (halves round up), or typed
+    function bestShots(game, player) {
+      if (game.allowance === 0) {
+        const n = parseInt(player.shots, 10);
+        return n > 0 ? n : 0;
+      }
+      const hcp = handicapNumber(player.hcp);
+      if (!Number.isFinite(hcp)) return 0;
+      return Math.max(0, roundHalfUp(hcp * game.allowance / 100));   // a plus handicap plays off 0
+    }
+
+    function bestShotsOnHole(game, player, h) {
+      const shots = bestShots(game, player);
+      if (!shots || !strokeIndexReady(game)) return 0;
+      return shotsOnHole(shots, Number(game.strokeIndex[h]));
+    }
+
+    // A team's hole: { score: the best net score(s) added up, used: which players counted, net: [...] }
+    function bestHole(game, team, values, h) {
+      const net = values.map(function (gross, i) { return gross - bestShotsOnHole(game, team.players[i], h); });
+      const order = net.map(function (n, i) { return i; }).sort(function (x, y) { return net[x] - net[y] || x - y; });
+      const used = order.slice(0, game.count);
+      return { score: used.reduce(function (sum, i) { return sum + net[i]; }, 0), used: used, net: net };
+    }
+
+    // Where a team stands: holes played, net total and how far over or under par
+    function bestStanding(game, id) {
+      const team = game.teams[id];
+      let played = 0, total = 0, toPar = 0, parsKnown = true;
+      team.scores.forEach(function (values, h) {
+        if (!values) return;
+        const score = bestHole(game, team, values, h).score;
+        const par = parseInt(game.pars[h], 10);
+        played++;
+        total += score;
+        if (par) toPar += score - par * game.count;
+        else parsKnown = false;
+      });
+      return { id: id, played: played, total: total, toPar: toPar, parsKnown: parsKnown };
+    }
+
+    // "−4", "E" or "+2" (or the net total if the pars aren't filled in)
+    function bestScoreText(stand) {
+      if (!stand.played) return "–";
+      if (!stand.parsKnown) return String(stand.total);
+      return stand.toPar === 0 ? "E" : signed(stand.toPar);
+    }
+
+    // The leaderboard order: teams that have started, best first, with places ("T2" for a tie)
+    function bestBoard(game) {
+      const list = bestTeamIds(game).map(function (id) { return bestStanding(game, id); });
+      const value = function (s) { return s.parsKnown ? s.toPar : s.total; };
+      list.sort(function (x, y) {
+        if (!x.played || !y.played) return (y.played ? 1 : 0) - (x.played ? 1 : 0);
+        return value(x) - value(y);
+      });
+      list.forEach(function (s) {
+        const same = list.filter(function (o) { return o.played && s.played && value(o) === value(s); }).length;
+        const ahead = list.filter(function (o) { return o.played && s.played && value(o) < value(s); }).length;
+        s.place = s.played ? (same > 1 ? "T" : "") + (ahead + 1) : "";
+      });
+      return list;
+    }
+
+    function bestSummary(game) {
+      const board = bestBoard(game);
+      if (!board.length || !board[0].played) return "Not started";
+      const top = board[0];
+      const tied = board.filter(function (s) { return s.place === top.place; }).length > 1;
+      const allDone = board.every(function (s) { return s.played === HOLES_PER_MATCH; });
+      return (allDone ? "Final · " : "") + (tied ? "Tied at " : bestTeamName(game, top.id) + " ") + bestScoreText(top) +
+        (allDone ? "" : " · thru " + top.played);
+    }
+
+    function bestFormatText(game) {
+      if (game.size === 2) return "Pairs, best ball";
+      return "Fours, best " + (game.count === 1 ? "ball" : game.count + " of 4");
+    }
+
+    // The next hole a group has to play
+    function bestNextHole(game, group) {
+      const ids = bestTeamIds(game, group);
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        if (!ids.every(function (id) { return game.teams[id].scores[h]; })) return h;
+      }
+      return HOLES_PER_MATCH - 1;
+    }
+
+    // Keep group numbers 1, 2, 3 … with no gaps (after a group is removed)
+    function renumberBestGroups(game) {
+      const groups = bestGroups(game);
+      for (const id of bestTeamIds(game)) game.teams[id].group = groups.indexOf(game.teams[id].group) + 1;
+    }
+
+    // Pairs <-> fours: keep everyone's names, in order, and regroup them
+    function changeBestSize(game, size) {
+      const people = [];
+      for (const g of bestGroups(game)) {
+        for (const id of bestTeamIds(game, g)) {
+          for (const p of game.teams[id].players) if (p.name.trim() || p.hcp || p.shots) people.push(p);
+        }
+      }
+      game.size = size;
+      game.count = 1;
+      game.teams = {};
+      const perGroup = size === 2 ? 2 : 1;   // two pairs play together; a team of 4 is its own group
+      const teamCount = Math.max(perGroup, Math.ceil(people.length / size));
+      for (let t = 0; t < teamCount; t++) {
+        const team = newBestTeam(size, Math.floor(t / perGroup) + 1, t);
+        team.players = team.players.map(function (blank, i) { return people[t * size + i] || blank; });
+        game.teams[newTeamId()] = team;
+      }
+    }
+
+    // Names from the trip's players to pick from while typing (anyone else can just be typed)
+    function fillPlayerSuggestions() {
+      let list = document.getElementById("trip-players");
+      if (!list) {
+        list = document.createElement("datalist");
+        list.id = "trip-players";
+        document.body.appendChild(list);
+      }
+      list.innerHTML = "";
+      for (const p of roster.a.concat(roster.b)) {
+        if (!p.name) continue;
+        const option = document.createElement("option");
+        option.value = p.name;
+        list.appendChild(option);
+      }
+    }
+
+    function rosterHandicap(name) {
+      const found = roster.a.concat(roster.b).find(function (p) {
+        return p.name.trim().toLowerCase() === name.trim().toLowerCase();
+      });
+      return found ? found.handicap : "";
+    }
+
+    // Setup: format, shots, the groups and their teams, the course
+    function makeBestBallSetup() {
+      const box = document.createElement("div");
+      box.className = "nines bestball";
+      const anyScores = bestTeamIds(nines).some(function (id) { return nines.teams[id].scores.some(Boolean); });
+
+      box.appendChild(sectionTitle("Best ball · format"));
+      const formats = document.createElement("div");
+      formats.className = "nines-group";
+      const sizeRow = document.createElement("div");
+      sizeRow.className = "nines-times";
+      sizeRow.innerHTML = "<span>Teams of</span>";
+      const sizeSeg = document.createElement("div");
+      sizeSeg.className = "nines-seg";
+      for (const option of [[2, "Pairs"], [4, "Fours"]]) {
+        const b = document.createElement("button");
+        b.textContent = option[1];
+        if (nines.size === option[0]) b.classList.add("on");
+        b.disabled = anyScores && nines.size !== option[0];
+        b.addEventListener("click", function () {
+          if (nines.size === option[0]) return;
+          changeBestSize(nines, option[0]);
+          drawTrip();
+        });
+        sizeSeg.appendChild(b);
+      }
+      sizeRow.appendChild(sizeSeg);
+      formats.appendChild(sizeRow);
+
+      if (nines.size === 4) {
+        const countRow = document.createElement("div");
+        countRow.className = "nines-times";
+        countRow.innerHTML = "<span>Scores that count</span>";
+        const countSeg = document.createElement("div");
+        countSeg.className = "nines-seg";
+        for (const n of [1, 2, 3]) {
+          const b = document.createElement("button");
+          b.textContent = "Best " + n;
+          if (nines.count === n) b.classList.add("on");
+          b.addEventListener("click", function () { nines.count = n; drawTrip(); });
+          countSeg.appendChild(b);
+        }
+        countRow.appendChild(countSeg);
+        formats.appendChild(countRow);
+      }
+
+      const shotsRow = document.createElement("label");
+      shotsRow.className = "nines-times";
+      shotsRow.innerHTML = "<span>Shots</span>";
+      const shotsPick = document.createElement("select");
+      shotsPick.className = "bb-select";
+      for (const option of [[100, "Full handicap"], [85, "85% of handicap"], [0, "Type shots"]]) {
+        const o = document.createElement("option");
+        o.value = option[0];
+        o.textContent = option[1];
+        o.selected = nines.allowance === option[0];
+        shotsPick.appendChild(o);
+      }
+      shotsPick.addEventListener("change", function () { nines.allowance = Number(shotsPick.value); drawTrip(); });
+      shotsRow.appendChild(shotsPick);
+      formats.appendChild(shotsRow);
+      box.appendChild(formats);
+      box.appendChild(ninesNote(nines.allowance === 0
+        ? "Type each player's shots for the round. They go on the hardest holes first (stroke index 1, 2, 3 …)."
+        : "Shots: " + (nines.allowance === 100 ? "each player's full handicap" : "85% of each player's handicap, halves round up") +
+          ". Everyone gets their own shots (not off the lowest), because every team plays the whole field."));
+
+      fillPlayerSuggestions();
+      for (const g of bestGroups(nines)) {
+        box.appendChild(sectionTitle("Group " + g));
+        const card = document.createElement("div");
+        card.className = "nines-group";
+        const ids = bestTeamIds(nines, g);
+        ids.forEach(function (id, t) {
+          const team = nines.teams[id];
+          const head = document.createElement("div");
+          head.className = "bb-team-head";
+          const title = document.createElement("b");
+          title.textContent = nines.size === 2 ? "Pair " + (t + 1) : "Team";
+          head.appendChild(title);
+          const played = team.scores.some(Boolean);
+          if (!played && (ids.length > 1 || bestGroups(nines).length > 1)) {
+            const remove = document.createElement("button");
+            remove.className = "bb-remove";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", function () {
+              deleteWithUndo((nines.size === 2 ? "Pair" : "Team") + " removed", function () {
+                delete nines.teams[id];
+                renumberBestGroups(nines);
+              });
+            });
+            head.appendChild(remove);
+          }
+          card.appendChild(head);
+          team.players.forEach(function (player, i) {
+            const row = document.createElement("div");
+            row.className = "nines-player-row";
+            const name = document.createElement("input");
+            name.type = "text";
+            name.maxLength = 20;
+            name.placeholder = "Player " + (i + 1);
+            name.value = player.name;
+            name.setAttribute("list", "trip-players");
+            name.setAttribute("aria-label", "Group " + g + " player name");
+            const number = document.createElement("input");
+            number.type = "text";
+            number.inputMode = "decimal";
+            number.maxLength = 4;
+            number.className = "nines-strokes";
+            const typed = nines.allowance === 0;
+            number.placeholder = typed ? "0" : "hcp";
+            number.value = typed ? player.shots : player.hcp;
+            number.setAttribute("aria-label", player.name + (typed ? " shots" : " handicap"));
+            const label = document.createElement("span");
+            label.className = "nines-strokes-label bb-shots-label";
+            const showShots = function () {
+              label.textContent = typed ? "shots" : Number.isFinite(handicapNumber(player.hcp)) ? bestShots(nines, player) + " shots" : "hcp";
+            };
+            showShots();
+            name.addEventListener("input", function () { player.name = name.value; saveNines(); });
+            // Picking someone from the trip's players fills in their handicap
+            name.addEventListener("change", function () {
+              const hcp = rosterHandicap(name.value);
+              if (hcp && !player.hcp) {
+                player.hcp = hcp;
+                if (!typed) number.value = hcp;
+                if (typed && !player.shots) { player.shots = String(Math.max(0, roundHalfUp(handicapNumber(hcp)))); number.value = player.shots; }
+                showShots();
+                saveNines();
+              }
+            });
+            number.addEventListener("input", function () {
+              if (typed) player.shots = number.value.trim();
+              else player.hcp = number.value.trim();
+              showShots();
+              saveNines();
+            });
+            row.appendChild(name);
+            row.appendChild(number);
+            row.appendChild(label);
+            card.appendChild(row);
+          });
+        });
+        if (nines.size === 2 && ids.length < 3) {
+          const add = document.createElement("button");
+          add.className = "bb-add";
+          add.innerHTML = icon("plus") + "Add a pair to group " + g;
+          add.addEventListener("click", function () {
+            nines.teams[newTeamId()] = newBestTeam(2, g);
+            drawTrip();
+          });
+          card.appendChild(add);
+        }
+        box.appendChild(card);
+      }
+      const addGroup = document.createElement("button");
+      addGroup.className = "nines-plain";
+      addGroup.innerHTML = icon("plus") + "Add a group";
+      addGroup.addEventListener("click", function () {
+        const g = bestGroups(nines).length + 1;
+        nines.teams[newTeamId()] = newBestTeam(nines.size, g);
+        if (nines.size === 2) nines.teams[newTeamId()] = newBestTeam(2, g, 1);
+        drawTrip();
+      });
+      box.appendChild(addGroup);
+      box.appendChild(ninesNote("Type any names: trip players are suggested as you type and bring their handicap with them. " +
+        "Each group scores its own teams; the leaderboard shows every team."));
+
+      box.appendChild(sectionTitle("Course"));
+      const course = makeStrokeIndex(nines);
+      course.classList.add("nines-group");
+      box.appendChild(course);
+
+      const start = document.createElement("button");
+      start.className = "nines-big";
+      start.innerHTML = icon(anyScores ? "check" : "plus") + (anyScores ? "Back to the leaderboard" : "Start best ball");
+      start.addEventListener("click", function () {
+        const missing = bestTeamIds(nines).some(function (id) {
+          return nines.teams[id].players.some(function (p) { return !p.name.trim(); });
+        });
+        if (missing) { tell("Names needed", "Type every player's name first (or remove the empty " + (nines.size === 2 ? "pair" : "team") + ")."); return; }
+        const anyShots = bestTeamIds(nines).some(function (id) {
+          return nines.teams[id].players.some(function (p) { return bestShots(nines, p) > 0; });
+        });
+        if (anyShots && !strokeIndexReady(nines)) {
+          tell("Stroke index needed", "Fill in the course's stroke index first (open Scorecard), so the shots go on the right holes.");
+          return;
+        }
+        ninesHere.setup = false;
+        ninesHere.group = 0;
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
+      box.appendChild(start);
+
+      const remove = document.createElement("button");
+      remove.className = "danger-link";
+      remove.textContent = "Delete this game";
+      remove.addEventListener("click", function () {
+        const wasHere = Object.assign({}, ninesHere);
+        deleteWithUndo("Best ball game deleted", function () {
+          delete ninesGames[ninesHere.game];
+          ninesHere = { game: "", hole: 0, setup: false, group: 0 };
+        }, function () {
+          ninesHere = wasHere;
+        });
+        window.scrollTo(0, 0);
+      });
+      box.appendChild(remove);
+      box.appendChild(makeNinesAllGames());
+      return box;
+    }
+
+    // The leaderboard: every team, best first. Tap a team to see its card.
+    function makeBestBallLeaders() {
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      for (const stand of bestBoard(nines)) {
+        const team = nines.teams[stand.id];
+        const row = document.createElement("button");
+        row.className = "bb-leader";
+        if (stand.place === "1" || stand.place === "T1") row.classList.add("top");
+        const place = document.createElement("span");
+        place.className = "bb-place";
+        place.textContent = stand.place;
+        const words = document.createElement("span");
+        words.className = "bb-words";
+        const name = document.createElement("b");
+        name.textContent = bestTeamName(nines, stand.id);
+        const sub = document.createElement("span");
+        sub.textContent = "Group " + team.group + " · " + (stand.played === 0 ? "not started" :
+          stand.played === HOLES_PER_MATCH ? "finished" : "thru " + stand.played) +
+          (stand.played && stand.parsKnown ? " · " + stand.total + " net" : "");
+        words.appendChild(name);
+        words.appendChild(sub);
+        const score = document.createElement("span");
+        score.className = "bb-score";
+        if (stand.played && stand.parsKnown && stand.toPar < 0) score.classList.add("under");
+        score.textContent = bestScoreText(stand);
+        row.appendChild(place);
+        row.appendChild(words);
+        row.appendChild(score);
+        row.setAttribute("aria-expanded", bestOpen === stand.id ? "true" : "false");
+        row.addEventListener("click", function () {
+          bestOpen = bestOpen === stand.id ? "" : stand.id;
+          drawTrip();
+        });
+        group.appendChild(row);
+        if (bestOpen === stand.id) group.appendChild(makeBestTeamCard(stand.id));
+      }
+      return group;
+    }
+
+    // One team's card: the team's score on each hole (net), front and back nine
+    function makeBestTeamCard(id) {
+      const team = nines.teams[id];
+      const wrap = document.createElement("div");
+      wrap.className = "bb-card";
+      for (const [from, label] of [[0, "Out"], [9, "In"]]) {
+        const table = document.createElement("table");
+        table.className = "nines-card";
+        let holeRow = "<tr><th>Hole</th>", parRow = "<tr><th>Par</th>";
+        let parSum = 0;
+        for (let h = from; h < from + 9; h++) {
+          holeRow += "<th>" + (h + 1) + "</th>";
+          const par = parseInt(nines.pars[h], 10);
+          parRow += "<td>" + (par ? par * nines.count : "") + "</td>";
+          parSum += par ? par * nines.count : 0;
+        }
+        table.innerHTML = holeRow + "<th>" + label + "</th></tr>" + parRow + "<td>" + (parSum || "") + "</td></tr>";
+        const scoreRow = document.createElement("tr");
+        scoreRow.innerHTML = "<th>Net</th>";
+        let sum = 0;
+        for (let h = from; h < from + 9; h++) {
+          const td = document.createElement("td");
+          const values = team.scores[h];
+          if (values) {
+            const score = bestHole(nines, team, values, h).score;
+            sum += score;
+            markScore(td, score, nines.pars[h] ? String(parseInt(nines.pars[h], 10) * nines.count) : "");
+          }
+          scoreRow.appendChild(td);
+        }
+        const total = document.createElement("td");
+        total.innerHTML = "<b>" + (sum || "") + "</b>";
+        scoreRow.appendChild(total);
+        table.appendChild(scoreRow);
+        wrap.appendChild(table);
+      }
+      return wrap;
+    }
+
+    function makeBestBallBar(title, buttonText, buttonIcon, run) {
+      const bar = document.createElement("div");
+      bar.className = "nines-bar";
+      const names = document.createElement("b");
+      names.textContent = title;
+      const button = document.createElement("button");
+      button.innerHTML = icon(buttonIcon) + buttonText;
+      button.addEventListener("click", run);
+      bar.appendChild(names);
+      bar.appendChild(button);
+      return bar;
+    }
+
+    // The leaderboard screen, with a button for each group to go and score
+    function makeBestBallBoard() {
+      const box = document.createElement("div");
+      box.className = "nines bestball";
+      box.appendChild(makeBestBallBar("Best ball · " + bestFormatText(nines), "Setup", "edit", function () {
+        ninesHere.setup = true;
+        drawTrip();
+        window.scrollTo(0, 0);
+      }));
+      box.appendChild(sectionTitle(sharedCode ? "Leaderboard · live" : "Leaderboard"));
+      box.appendChild(makeBestBallLeaders());
+      box.appendChild(ninesNote((nines.pars.some(Boolean) ? "Net score to par" : "Net total (fill in the pars to see it to par)") +
+        (nines.size === 4 ? ", best " + nines.count + " of 4 on each hole" : ", best of the pair on each hole") + ". Tap a team for its card."));
+
+      box.appendChild(sectionTitle("Score a group"));
+      const list = document.createElement("div");
+      list.className = "nines-group";
+      for (const g of bestGroups(nines)) {
+        const ids = bestTeamIds(nines, g);
+        const done = ids.every(function (id) { return nines.teams[id].scores.filter(Boolean).length === HOLES_PER_MATCH; });
+        const next = bestNextHole(nines, g);
+        const row = document.createElement("button");
+        row.className = "nines-game-row";
+        row.innerHTML = '<span class="nines-start-icon">' + icon("flag") + "</span><span><b></b><span></span></span>" +
+          '<span class="nines-chevron">›</span>';
+        row.querySelector("b").textContent = "Group " + g + (done ? " · finished" : " · hole " + (next + 1));
+        row.querySelector("span span").textContent = ids.map(function (id) { return bestTeamName(nines, id); }).join(" v ");
+        row.addEventListener("click", function () {
+          ninesHere.group = g;
+          ninesHere.hole = next;
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
+        list.appendChild(row);
+      }
+      box.appendChild(list);
+      box.appendChild(makeNinesAllGames());
+      return box;
+    }
+
+    // A group's scoring screen: one hole at a time, every player's strokes, the team's best net score
+    function makeBestBallGroup() {
+      const g = ninesHere.group;
+      const h = ninesHere.hole;
+      const ids = bestTeamIds(nines, g);
+      const box = document.createElement("div");
+      box.className = "nines bestball";
+      box.appendChild(makeBestBallBar("Best ball · Group " + g, "Leaderboard", "trophy", function () {
+        ninesHere.group = 0;
+        drawTrip();
+        window.scrollTo(0, 0);
+      }));
+
+      const head = document.createElement("div");
+      head.className = "nines-hole";
+      const goToHole = function (hole) { ninesHere.hole = hole; drawTrip(); };
+      const prev = document.createElement("button");
+      prev.innerHTML = "‹";
+      prev.setAttribute("aria-label", "Previous hole");
+      prev.disabled = h === 0;
+      prev.addEventListener("click", function () { goToHole(h - 1); });
+      const next = document.createElement("button");
+      next.innerHTML = "›";
+      next.setAttribute("aria-label", "Next hole");
+      next.disabled = h === HOLES_PER_MATCH - 1;
+      next.addEventListener("click", function () { goToHole(h + 1); });
+      const facts = [];
+      if (nines.pars[h]) facts.push("Par " + nines.pars[h]);
+      if (nines.strokeIndex[h]) facts.push("SI " + nines.strokeIndex[h]);
+      const mid = document.createElement("div");
+      mid.innerHTML = "<b>Hole " + (h + 1) + "</b><span>" + (facts.join(" · ") || "&nbsp;") + "</span>";
+      head.appendChild(prev);
+      head.appendChild(mid);
+      head.appendChild(next);
+      box.appendChild(head);
+      const holeDone = function (k) { return ids.every(function (id) { return nines.teams[id].scores[k]; }); };
+      box.appendChild(makeHoleDots(h, holeDone, goToHole));
+      addSwipe(head, h, goToHole);
+
+      // Saved teams change straight away; the rest wait in a draft for Save
+      const saved = holeDone(h);
+      if (!bestDraft || bestDraft.game !== ninesHere.game || bestDraft.group !== g || bestDraft.hole !== h) {
+        const par = parseInt(nines.pars[h], 10) || 4;   // scores start at par
+        bestDraft = { game: ninesHere.game, group: g, hole: h, values: {} };
+        for (const id of ids) bestDraft.values[id] = nines.teams[id].players.map(function () { return par; });
+      }
+      let anyShots = false;
+      for (const id of ids) {
+        const team = nines.teams[id];
+        const values = team.scores[h] || bestDraft.values[id] || team.players.map(function () { return 4; });
+        bestDraft.values[id] = values;
+        const result = bestHole(nines, team, values, h);
+        const card = document.createElement("div");
+        card.className = "nines-group bb-team";
+        const top = document.createElement("div");
+        top.className = "bb-team-head";
+        const title = document.createElement("b");
+        title.textContent = bestTeamName(nines, id);
+        const best = document.createElement("span");
+        best.className = "bb-best";
+        best.textContent = nines.count === 1
+          ? "Best: " + result.score + " net (" + bestPlayerName(team, result.used[0]) + ")"
+          : "Best " + nines.count + ": " + result.score + " net";
+        top.appendChild(title);
+        top.appendChild(best);
+        card.appendChild(top);
+        team.players.forEach(function (player, i) {
+          const row = document.createElement("div");
+          row.className = "nines-score-row";
+          if (result.used.includes(i)) row.classList.add("bb-counts");
+          const who = document.createElement("div");
+          who.className = "nines-who";
+          const shots = bestShotsOnHole(nines, player, h);
+          if (shots) anyShots = true;
+          const name = document.createElement("b");
+          name.textContent = bestPlayerName(team, i);
+          for (let k = 0; k < shots; k++) name.insertAdjacentHTML("beforeend", '<span class="nines-shot"></span>');
+          const sub = document.createElement("span");
+          sub.textContent = shots ? values[i] + " · net " + result.net[i] : "";
+          who.appendChild(name);
+          who.appendChild(sub);
+          row.appendChild(who);
+          row.appendChild(makeScorePicks(nines.pars[h], values[i], bestPlayerName(team, i), function (value) {
+            values[i] = value;   // a saved hole changes straight away; a new one waits for Save
+            drawTrip();
+          }));
+          card.appendChild(row);
+        });
+        addSwipe(card, h, goToHole);
+        box.appendChild(card);
+      }
+      const note = ninesNote((saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.") +
+        " Outlined = counts for the team.");
+      if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a shot on this hole. ');
+      box.appendChild(note);
+
+      const actions = document.createElement("div");
+      actions.className = "nines-actions sticky-actions";
+      if (saved) {
+        const clear = document.createElement("button");
+        clear.className = "nines-plain";
+        clear.textContent = "Clear hole";
+        clear.addEventListener("click", function () {
+          for (const id of ids) {
+            bestDraft.values[id] = nines.teams[id].scores[h].slice();
+            nines.teams[id].scores[h] = null;
+          }
+          drawTrip();
+        });
+        actions.appendChild(clear);
+      }
+      const go = document.createElement("button");
+      go.className = "nines-big";
+      const last = h === HOLES_PER_MATCH - 1;
+      go.textContent = saved ? (last ? "Leaderboard" : "Next hole ›") : "Save hole " + (h + 1) + (last ? "" : " ›");
+      go.addEventListener("click", function () {
+        if (!saved) {
+          for (const id of ids) {
+            const team = nines.teams[id];
+            for (let k = 0; k < h; k++) if (team.scores[k] === undefined) team.scores[k] = null;
+            if (!team.scores[h]) team.scores[h] = bestDraft.values[id].slice();
+          }
+          bestDraft = null;
+        }
+        if (last && saved) ninesHere.group = 0;
+        else if (!last) ninesHere.hole = h + 1;
+        drawTrip();
+        if (last && saved) window.scrollTo(0, 0);
+      });
+      actions.appendChild(go);
+      box.appendChild(actions);
+
+      box.appendChild(sectionTitle("Leaderboard"));
+      box.appendChild(makeBestBallLeaders());
+      if (parsReady(nines)) box.appendChild(makeMarkKey());
+      box.appendChild(makeNinesAllGames());
+      return box;
     }
 
     function sectionTitle(text) {
@@ -8575,6 +9394,7 @@
       if (nines.card) {
         box.appendChild(makeLinkedPlayers());   // ticked from the group card's players
       } else {
+        fillPlayerSuggestions();
         const group = document.createElement("div");
         group.className = "nines-group";
         group.style.marginTop = "10px";
@@ -8586,6 +9406,7 @@
           name.maxLength = 20;
           name.placeholder = "Player " + (i + 1);
           name.value = nines.players[i].name;
+          name.setAttribute("list", "trip-players");   // trip players suggested; anyone else can be typed
           name.setAttribute("aria-label", "Player " + (i + 1) + " name");
           name.addEventListener("input", function () { nines.players[i].name = name.value; saveNines(); });
           const strokes = document.createElement("input");

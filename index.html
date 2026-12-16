@@ -1173,6 +1173,47 @@
       padding: 0 2px;
     }
 
+    .shots.shots-auto { background: var(--accent-light); color: var(--accent-ink); font-weight: bold; }
+    .shots.shots-typed { background: var(--surface); color: var(--ink); font-weight: bold; border-color: var(--ink); }
+    .shots:disabled { opacity: 0.5; }
+
+    .typed-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: -4px 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .typed-note[hidden] { display: none; }
+    .typed-note button {
+      flex: none;
+      min-height: 36px;
+      border: 0;
+      background: none;
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .shots-setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      color: white;
+      font-size: 15px;
+    }
+    .shots-setting span { font-size: 13px; opacity: 0.85; }
+
     .team-shots {
       display: flex;
       align-items: center;
@@ -3120,13 +3161,40 @@
         <li>Tap the box at the very top to give the trip a name, like "Myrtle Beach 2027".</li>
         <li>Tap each team name at the top and type your teams' names. Tap a coloured dot to pick each team's colour.</li>
         <li>Type the <b>Points to win the cup</b> (for example 8½). Leave it blank to work it out from the matches.</li>
-        <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Handicaps are optional, just for reference.</li>
+        <li>Open <b>Players</b> and tap <span class="btn-name">+ Add player</span> for everyone on each team. Type each player's handicap too: TripCup uses them to work out the shots (see "How shots are worked out" below).</li>
         <li>For each round: type its name (like "Day 1 AM"), pick the format, and use <b>–</b> and <b>+</b> to set how many matches. Tap <span class="btn-name">+ Add round</span> for more days.</li>
         <li>Open <b>Scorecard</b> and fill in the Par and "Handicap" (SI) rows (1 = hardest hole). Quick way on iPhone: point the Camera at the scorecard, tap the text button, select one row, Copy, and paste it into the box. Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
-        <li>In each match, pick the players and type how many <b>shots</b> each gets (leave blank for none).</li>
+        <li>In each match, pick the players. Their <b>shots</b> fill themselves in from the handicaps (green boxes), with a grey line underneath showing the sum. To change one, just type over it: the box gets a dark outline. Empty the box, or tap <span class="btn-name">Use worked out</span>, to go back.</li>
         <li>Tap <span class="btn-name">Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
         <li>Removed something by mistake (a player, match, round, game or saved trip)? Tap <b>Undo</b> in the message at the top straight away.</li>
       </ol>
+    </section>
+
+    <section>
+      <h3>How shots are worked out</h3>
+      <p>Each round has a <b>Shots</b> line under its name in Edit setup. Tap it to choose:</p>
+      <ul>
+        <li><b>Work them out for me</b> (new rounds start like this): from the handicaps under Players.</li>
+        <li><b>Work them out, different %</b>: the same, with a different share of handicap (100%, 90%, 85%, 75% or 50%).</li>
+        <li><b>I'll type them</b>: you type every number yourself, like before.</li>
+        <li><b>No shots</b>: everyone plays off scratch.</li>
+      </ul>
+      <p>Worked out, it goes in three steps:</p>
+      <ol>
+        <li><b>Take a share of each handicap.</b> The usual share for each format is picked for you:
+          <ul>
+            <li><b>Singles:</b> 100% (the full difference).</li>
+            <li><b>Four-ball:</b> 90% of each player's handicap.</li>
+            <li><b>Foursomes:</b> 50% of each pair's two handicaps added together.</li>
+            <li><b>Scramble:</b> 35% of the pair's lower handicap plus 15% of the higher one.</li>
+          </ul>
+        </li>
+        <li><b>Round it.</b> Halves round up: 10½ becomes 11, 10.4 becomes 10.</li>
+        <li><b>The lowest plays off 0.</b> Everyone else gets the difference between their number and the lowest.</li>
+      </ol>
+      <p><b>Four-ball example:</b> Simmo 12, CP3 8 v Bolding 15, Mike 6. 90% makes them 10.8, 7.2, 13.5 and 5.4, which round to 11, 7, 14 and 5. Mike is lowest and gets 0; Simmo gets 6, CP3 2 and Bolding 9.</p>
+      <p><b>Foursomes example:</b> Simmo &amp; CP3 (12 + 8) × 50% = 10. Bolding &amp; Mike (15 + 6) × 50% = 10½, which rounds to 11. So Bolding &amp; Mike get 1.</p>
+      <p>The shots then go on the hardest holes first, using the round's stroke index (SI): 3 shots means one shot on the holes with SI 1, 2 and 3. More than 18 shots means a second shot on the hardest holes. A plus handicap is typed with a + (like +2) and counts as below zero.</p>
     </section>
 
     <section>
@@ -3264,6 +3332,8 @@
     //          "" means nobody picked yet. Singles only uses the first one.
     //   shots: how many shots (handicap strokes) the captain gave each player, e.g. { a: [0, 0], b: [3, 1] }.
     //          In Foursomes and Scramble the pair shares one number: the first one.
+    //   typed: which shots boxes the captain typed over (1) when the round works shots out
+    //          from handicaps (0 = use the worked-out number), e.g. { a: [0, 0], b: [1, 0] }.
     //
     // Example:
     //   [ { name: "Day 1 AM", format: "Four-ball", matches: [ { holes: "AAH", a: ["p1", "p2"], b: ["p7", ""] }, ... ] } ]
@@ -3280,7 +3350,7 @@
     let rosterOpen = false;
 
     function newMatch() {
-      return { holes: "", times: [], a: ["", ""], b: ["", ""], shots: { a: [0, 0], b: [0, 0] } };
+      return { holes: "", times: [], a: ["", ""], b: ["", ""], shots: { a: [0, 0], b: [0, 0] }, typed: { a: [0, 0], b: [0, 0] } };
     }
 
     // In Foursomes and Scramble the pair plays one ball, so shots are given to the pair.
@@ -3324,7 +3394,11 @@
       // cards: group scorecards for matches played together (see "Group scorecards" below)
       // skins: null when skins are off, otherwise one entry per hole played:
       //   "tie" (no skin, it carries over) or the winner, e.g. "a:p1"
-      const round = { name: name, format: format, strokeIndex: [], pars: [], matches: [], contests: [], skins: null, cards: {} };
+      // shotsMode: "auto" = shots worked out from the roster handicaps, "manual" = the captain
+      //   types them, "none" = everyone plays off scratch. allowance: the share of handicap used
+      //   when worked out, e.g. 90; 0 means the usual one for the format (see USUAL_ALLOWANCE).
+      const round = { name: name, format: format, strokeIndex: [], pars: [], matches: [], contests: [], skins: null, cards: {},
+        shotsMode: "auto", allowance: 0 };
       for (let i = 0; i < numberOfMatches; i++) {
         round.matches.push(newMatch());
       }
@@ -3410,6 +3484,13 @@
           }
         }
       }
+      if (saved.typed) {
+        for (const side of ["a", "b"]) {
+          for (let k = 0; k < 2; k++) {
+            match.typed[side][k] = Array.isArray(saved.typed[side]) && saved.typed[side][k] ? 1 : 0;
+          }
+        }
+      }
       return match;
     }
 
@@ -3471,6 +3552,136 @@
       });
     }
 
+    // ---------- Shots worked out from handicaps ----------
+    // Like a formula column in Excel: the captain types each player's handicap once (under Players),
+    // and every match's shots are worked out from them. The captain can still type over any box.
+    const SHOTS_MODES = ["auto", "manual", "none"];
+    const ALLOWANCE_CHOICES = [100, 90, 85, 75, 50];
+    // The usual share of handicap for each format (Scramble has its own rule: 35% + 15%)
+    const USUAL_ALLOWANCE = { "Singles": 100, "Four-ball": 90, "Foursomes": 50, "Scramble": 0 };
+
+    function allowanceOf(round) {
+      return round.allowance || USUAL_ALLOWANCE[round.format];
+    }
+
+    // A roster handicap as a number: "12" = 12, "8.4" = 8.4, "+2" (a plus handicap) = -2, "" = not known
+    function handicapNumber(text) {
+      const t = String(text || "").trim();
+      if (t === "") return NaN;
+      const n = parseFloat(t.replace(",", "."));
+      if (!Number.isFinite(n)) return NaN;
+      return t.startsWith("+") ? -Math.abs(n) : n;
+    }
+
+    // Halves round up, like golf does: 10.5 -> 11, 10.4 -> 10
+    function roundHalfUp(x) {
+      return Math.floor(x + 0.5 + 1e-9);
+    }
+
+    // A number for the explanation line: 10.5 -> "10½", 10.8 -> "10.8", 11 -> "11", -2 -> "+2" (a plus handicap)
+    function niceNumber(x) {
+      if (x < 0) return "+" + niceNumber(-x);
+      const tenths = Math.round(x * 10) / 10;
+      if (Number.isInteger(tenths)) return String(tenths);
+      if (Math.abs(tenths % 1) === 0.5) return Math.trunc(tenths) + "½";
+      return String(tenths);
+    }
+
+    // Work out a match's shots from the roster handicaps.
+    // Gives back { shots: { a: [n, n], b: [n, n] }, why: "the working, in words" },
+    // or { shots: null, why: "what's missing" } when it can't be worked out yet.
+    function workOutShots(round, match) {
+      const pct = allowanceOf(round);
+      const pairs = pairSharesShots(round);
+      // Who gets a number: each player, or each pair in Foursomes and Scramble
+      const entries = [];   // { side, slot, name, full: "12", playing: 11 }
+      const missing = [];
+      for (const side of ["a", "b"]) {
+        const players = [];
+        for (let k = 0; k < playersPerSide(round); k++) {
+          const player = roster[side].find(function (p) { return p.id === match[side][k]; });
+          if (player) players.push({ slot: k, name: player.name || "Unnamed", h: handicapNumber(player.handicap) });
+        }
+        for (const player of players) {
+          if (isNaN(player.h)) missing.push(player.name);
+        }
+        if (pairs) {
+          if (players.length === 2) entries.push({ side: side, slot: 0, players: players });
+        } else {
+          for (const player of players) entries.push({ side: side, slot: player.slot, name: player.name, h: player.h });
+        }
+      }
+      if (missing.length) {
+        return { shots: null, why: missing.join(" and ") + (missing.length > 1 ? " have" : " has") +
+          " no handicap yet. Add it under Players, or type the shots." };
+      }
+      const sides = entries.map(function (e) { return e.side; });
+      if (!sides.includes("a") || !sides.includes("b")) {
+        return { shots: null, why: pairs ? "Pick both players on each side to work out the shots." : "" };
+      }
+
+      // Each entry's playing handicap
+      const parts = [];
+      for (const e of entries) {
+        if (round.format === "Scramble") {
+          const low = Math.min(e.players[0].h, e.players[1].h);
+          const high = Math.max(e.players[0].h, e.players[1].h);
+          const exact = low * 0.35 + high * 0.15;
+          e.playing = roundHalfUp(exact);
+          e.name = e.players[0].name + " & " + e.players[1].name;
+          parts.push(e.name + " " + niceNumber(exact) + (exact !== e.playing ? " → " + e.playing : ""));
+        } else if (pairs) {
+          const total = e.players[0].h + e.players[1].h;
+          const exact = total * pct / 100;
+          e.playing = roundHalfUp(exact);
+          e.name = e.players[0].name + " & " + e.players[1].name;
+          parts.push(e.name + " (" + niceNumber(e.players[0].h) + " + " + niceNumber(e.players[1].h) + ") × " + pct + "% = " +
+            niceNumber(exact) + (exact !== e.playing ? " → " + e.playing : ""));
+        } else {
+          const exact = e.h * pct / 100;
+          e.playing = roundHalfUp(exact);
+          parts.push(e.name + " " + niceNumber(exact) + (exact !== e.playing ? " → " + e.playing : ""));
+        }
+      }
+
+      const lowest = Math.min.apply(null, entries.map(function (e) { return e.playing; }));
+      const shots = { a: [0, 0], b: [0, 0] };
+      const getting = [];
+      let lowName = "";
+      for (const e of entries) {
+        shots[e.side][e.slot] = cleanShots(e.playing - lowest);
+        if (shots[e.side][e.slot] > 0) getting.push(e.name + " " + shots[e.side][e.slot]);
+        else if (!lowName) lowName = e.name;
+      }
+
+      let intro;
+      if (round.format === "Scramble") intro = "35% of the lower handicap + 15% of the higher: ";
+      else if (pairs) intro = "Each pair: " + pct + "% of their two handicaps added up. ";
+      else if (pct === 100) intro = "Handicaps: ";
+      else intro = pct + "% of handicaps: ";
+      let why = intro + parts.join(", ") + ". ";
+      if (getting.length === 0) why += "All the same, so no shots.";
+      else why += lowName + (pairs ? " play" : " plays") + " off 0, so the shots are: " + getting.join(", ") + ".";
+      return { shots: shots, why: why };
+    }
+
+    // Before every redraw: fill in the worked-out shots (boxes the captain typed over are left alone),
+    // and clear the shots in rounds set to "No shots".
+    function applyAutoShots() {
+      for (const round of rounds) {
+        if (round.shotsMode === "manual") continue;
+        for (const match of round.matches) {
+          const worked = round.shotsMode === "auto" ? workOutShots(round, match).shots : null;
+          for (const side of ["a", "b"]) {
+            for (let k = 0; k < 2; k++) {
+              if (round.shotsMode === "auto" && match.typed[side][k]) continue;
+              match.shots[side][k] = worked ? worked[side][k] : 0;
+            }
+          }
+        }
+      }
+    }
+
     // Shots must be a whole number from 0 to 54 (three a hole); anything else counts as 0.
     function cleanShots(n) {
       if (!Number.isFinite(n)) return 0;
@@ -3523,6 +3734,9 @@
               });
             }
             if (Array.isArray(savedRound.matches)) round.matches = savedRound.matches.map(cleanMatch);
+            // Rounds saved before shots were worked out stay on typed shots, so nothing changes mid-trip
+            round.shotsMode = SHOTS_MODES.includes(savedRound.shotsMode) ? savedRound.shotsMode : "manual";
+            round.allowance = ALLOWANCE_CHOICES.includes(savedRound.allowance) ? savedRound.allowance : 0;
             round.cards = cleanCards(savedRound.cards);
             if (Array.isArray(savedRound.contests)) round.contests = savedRound.contests.map(cleanContest).filter(Boolean);
             if (Array.isArray(savedRound.skins)) {
@@ -3689,8 +3903,10 @@
     let liveLines = [];
 
     function refreshShotHints() {
+      applyAutoShots();   // a handicap may have changed
       for (const line of liveLines) {
-        line.element.textContent = line.text();
+        if (line.update) line.update();
+        else line.element.textContent = line.text();
       }
     }
 
@@ -4074,6 +4290,7 @@
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawTrip() {
       if (editing && setupLocked()) editing = false;   // the captain locked setup with a PIN
+      applyAutoShots();   // shots worked out from handicaps (before the cards use them)
       syncAllCards();   // matches scored on a group card get their holes from the card
       syncLinkedGames();   // ...and so do side games linked to a card
       stampHoleTimes();   // note when each new hole was scored, for the live feed
@@ -7240,6 +7457,7 @@
       formatBox.value = round.format;
       formatBox.addEventListener("change", function () {
         round.format = formatBox.value;
+        round.allowance = 0;   // back to the usual share for the new format
         drawTrip();   // redraw so the player boxes say "player" or "players"
       });
       settings.appendChild(formatBox);
@@ -7284,6 +7502,7 @@
       stepper.appendChild(plus);
       settings.appendChild(stepper);
       header.appendChild(settings);
+      header.appendChild(makeShotsSetting(round));
       header.appendChild(makeStrokeIndex(round));
 
       // Only offer "Remove round" when there's more than one round
@@ -7300,6 +7519,62 @@
       }
 
       return header;
+    }
+
+    // "Shots: worked out · 90% of handicap ›" on a round: how the round's shots are decided
+    function allowanceWords(round) {
+      if (round.format === "Scramble") return "35% + 15% of the pair";
+      if (pairSharesShots(round)) return allowanceOf(round) + "% of the pair";
+      if (round.format === "Singles" && allowanceOf(round) === 100) return "full difference";
+      return allowanceOf(round) + "% of handicap";
+    }
+
+    function makeShotsSetting(round) {
+      const button = document.createElement("button");
+      button.className = "shots-setting";
+      const words = { auto: "Shots: worked out", manual: "Shots: typed by captain", none: "Shots: none" };
+      const label = document.createElement("b");
+      label.textContent = words[round.shotsMode];
+      const detail = document.createElement("span");
+      detail.textContent = (round.shotsMode === "auto" ? allowanceWords(round) : "change") + " ›";
+      button.appendChild(label);
+      button.appendChild(detail);
+      button.addEventListener("click", function () { openShotsChoice(round); });
+      return button;
+    }
+
+    function openShotsChoice(round) {
+      const usual = round.format === "Scramble" ? "35% of the lower handicap + 15% of the higher"
+        : USUAL_ALLOWANCE[round.format] + "% of handicap";
+      const choices = [
+        { label: "Work them out for me", run: function () {
+          if (round.shotsMode !== "auto") {
+            for (const match of round.matches) match.typed = { a: [0, 0], b: [0, 0] };
+          }
+          round.shotsMode = "auto";
+          drawTrip();
+        } }
+      ];
+      if (round.format !== "Scramble") {
+        choices.push({ label: "Work them out, different %", run: function () {
+          choose({ title: "Share of handicap", text: "The usual for " + round.format + " is " + usual + ".",
+            choices: ALLOWANCE_CHOICES.map(function (pct) {
+              return { label: pct + "%" + (pct === USUAL_ALLOWANCE[round.format] ? " (usual)" : ""), run: function () {
+                if (round.shotsMode !== "auto") {
+                  for (const match of round.matches) match.typed = { a: [0, 0], b: [0, 0] };
+                }
+                round.shotsMode = "auto";
+                round.allowance = pct === USUAL_ALLOWANCE[round.format] ? 0 : pct;
+                drawTrip();
+              } };
+            }) });
+        } });
+      }
+      choices.push({ label: "I'll type them", run: function () { round.shotsMode = "manual"; drawTrip(); } });
+      choices.push({ label: "No shots", run: function () { round.shotsMode = "none"; drawTrip(); } });
+      choose({ title: "Shots in " + (round.name || "this round"),
+        text: "Worked out from the handicaps under Players: " + usual + ", and the lowest plays off 0. You can still type over any number.",
+        choices: choices });
     }
 
     // ---------- Saved courses ----------
@@ -8996,9 +9271,36 @@
 
       const handicaps = document.createElement("div");
       handicaps.className = "hcp-line";
-      handicaps.textContent = handicapText(round, match);
-      liveLines.push({ element: handicaps, text: function () { return handicapText(round, match); } });
+      const lineText = function () {
+        if (round.shotsMode === "none") return "No shots in this round.";
+        if (round.shotsMode === "auto") return workOutShots(round, match).why;
+        return handicapText(round, match);
+      };
+      handicaps.textContent = lineText();
+      liveLines.push({ element: handicaps, text: lineText });
       card.appendChild(handicaps);
+
+      // Captain typed over a worked-out number: say so, with a way back
+      if (round.shotsMode === "auto") {
+        const typedNote = document.createElement("div");
+        typedNote.className = "typed-note";
+        const words = document.createElement("span");
+        words.textContent = "You typed over the worked-out shots.";
+        const back = document.createElement("button");
+        back.textContent = "Use worked out";
+        back.addEventListener("click", function () {
+          match.typed = { a: [0, 0], b: [0, 0] };
+          drawTrip();
+        });
+        typedNote.appendChild(words);
+        typedNote.appendChild(back);
+        const show = function () {
+          typedNote.hidden = !match.typed.a.concat(match.typed.b).some(Boolean);
+        };
+        show();
+        liveLines.push({ element: typedNote, update: show });
+        card.appendChild(typedNote);
+      }
     }
 
     // Build one player dropdown for a match: side "a" or "b", slot 0 or 1.
@@ -9049,6 +9351,42 @@
       box.placeholder = "0";
       box.value = match.shots[side][slot] || "";
       box.setAttribute("aria-label", "Shots");
+      if (round.shotsMode === "none") {
+        box.value = "";
+        box.disabled = true;
+        return box;
+      }
+      if (round.shotsMode === "auto") {
+        // Worked out (green) unless the captain typed over it (outlined)
+        // What the box shows: the number, or "–" when it can't be worked out yet (a handicap missing)
+        const shown = function () {
+          if (!match.typed[side][slot] && !workOutShots(round, match).shots) return "";
+          return String(match.shots[side][slot]);
+        };
+        const paint = function () {
+          const typed = Boolean(match.typed[side][slot]);
+          box.classList.toggle("shots-auto", !typed && shown() !== "");
+          box.classList.toggle("shots-typed", typed);
+        };
+        box.placeholder = "–";
+        box.value = shown();
+        paint();
+        liveLines.push({ element: box, update: function () {
+          if (document.activeElement !== box) box.value = shown();
+          paint();
+        } });
+        box.addEventListener("input", function () {
+          // Typing a number types over the worked-out one; emptying the box goes back to it
+          match.typed[side][slot] = box.value.trim() === "" ? 0 : 1;
+          if (match.typed[side][slot]) match.shots[side][slot] = cleanShots(Number(box.value));
+          refreshShotHints();
+          saveTrip();
+        });
+        box.addEventListener("blur", function () {
+          box.value = shown();   // an emptied box shows the worked-out number again
+        });
+        return box;
+      }
       box.addEventListener("input", function () {
         match.shots[side][slot] = cleanShots(Number(box.value || 0));
         refreshShotHints();   // update the hint without redrawing (keeps the keyboard open)

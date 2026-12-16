@@ -9217,6 +9217,14 @@
         list.appendChild(row);
       }
       box.appendChild(list);
+      if (bestBoard(nines).some(function (s) { return s.played; })) {
+        const game = nines;
+        const share = document.createElement("button");
+        share.className = "nines-plain";
+        share.innerHTML = icon("share") + "Share leaderboard";
+        share.addEventListener("click", function () { shareBestBall(game); });
+        box.appendChild(share);
+      }
       box.appendChild(makeNinesAllGames());
       return box;
     }
@@ -11058,6 +11066,115 @@
       ctx.fillStyle = "rgba(255,255,255,0.7)";
       fitText("sfarrell16.github.io/Tripcup", W - PAD, H - 52, W / 2 - PAD, 32, 600, "right");
       return canvas;
+    }
+
+    // ---------- Best ball picture ----------
+    // A Best ball leaderboard for the group chat (same size as the score picture: 1080 × 1350)
+    function drawBestBallPicture(game) {
+      const W = 1080, H = 1350, PAD = 72;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      function font(size, weight) { ctx.font = (weight || 400) + " " + size + "px " + FONT; }
+      function fitText(text, x, y, maxWidth, size, weight, align) {
+        do { font(size, weight); size -= 2; } while (ctx.measureText(text).width > maxWidth && size > 20);
+        ctx.textAlign = align || "left";
+        ctx.fillText(text, x, y);
+      }
+
+      const sky = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      sky.addColorStop(0, "#163d29");
+      sky.addColorStop(1, "#24603f");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      const board = bestBoard(game);
+      const final = board.length && board.every(function (s) { return s.played === HOLES_PER_MATCH; });
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      fitText("TRIPCUP · BEST BALL · " + (final ? "FINAL" : "LIVE"), PAD, 120, W - PAD * 2, 32, 800);
+      ctx.fillStyle = "white";
+      fitText(tripNameInput.value.trim() || "TripCup", PAD, 210, W - PAD * 2, 84, 900);
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      const today = new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+      fitText(today + " · " + bestFormatText(game) + " · " + (parsReady(game) ? "net to par" : "net"), PAD, 268, W - PAD * 2, 36, 400);
+
+      // One row per team (the top 10), the leaders in a gold band
+      const shown = board.slice(0, 10);
+      // Fewer teams get bigger rows, so the picture doesn't look empty
+      const top = 340;
+      const rowH = Math.max(86, Math.min(130, Math.floor((H - 130 - top - 60) / Math.max(shown.length, 1))));
+      const big = Math.min(1.2, rowH / 86);
+      shown.forEach(function (stand, k) {
+        const y = top + k * rowH;
+        const leader = stand.played && (stand.place === "1" || stand.place === "T1");
+        ctx.fillStyle = leader ? "rgba(242,207,98,0.22)" : k % 2 ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.09)";
+        ctx.fillRect(PAD - 24, y, W - PAD * 2 + 48, rowH - 8);
+        const mid = y + (rowH - 8) / 2 + 14 * big;
+        ctx.fillStyle = leader ? "#f2cf62" : "rgba(255,255,255,0.7)";
+        fitText(stand.place || "–", PAD, mid, 100, Math.round(38 * big), 800);
+        ctx.fillStyle = "white";
+        fitText(bestTeamName(game, stand.id), PAD + 124, mid, W - PAD * 2 - 124 - 400, Math.round(40 * big), 800);
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        fitText(stand.played === 0 ? "–" : stand.played === HOLES_PER_MATCH ? "F" : "thru " + stand.played,
+          W - PAD - 190, mid, 160, Math.round(32 * big), 500, "right");
+        ctx.fillStyle = stand.played && stand.parsKnown && stand.toPar < 0 ? "#ff9d8f" : "white";
+        fitText(bestScoreText(stand), W - PAD, mid, 170, Math.round(48 * big), 900, "right");
+      });
+      if (board.length > shown.length) {
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        fitText("+ " + (board.length - shown.length) + " more teams", PAD, top + shown.length * rowH + 40, W - PAD * 2, 32, 600);
+      }
+
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(0, H - 130, W, 130);
+      ctx.save();
+      ctx.translate(PAD, H - 92);
+      ctx.scale(2.2, 2.2);
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(new Path2D(ICONS.flag));
+      ctx.restore();
+      ctx.fillStyle = "white";
+      font(44, 800);
+      ctx.textAlign = "left";
+      ctx.fillText("TripCup", PAD + 68, H - 50);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      fitText(sharedCode ? "Follow live · code " + sharedCode : "sfarrell16.github.io/Tripcup", W - PAD, H - 52, W / 2, 34, 600, "right");
+      return canvas;
+    }
+
+    // The Best ball leaderboard as text, for the group chat
+    function bestBallMessage(game) {
+      const lines = [(tripNameInput.value.trim() || "TripCup") + " · Best ball (" + bestFormatText(game) + ")"];
+      for (const stand of bestBoard(game)) {
+        if (!stand.played) continue;
+        lines.push(stand.place + ". " + bestTeamName(game, stand.id) + " " + bestScoreText(stand) +
+          (stand.played === HOLES_PER_MATCH ? " (F)" : " (thru " + stand.played + ")"));
+      }
+      if (sharedCode) lines.push("Follow live: " + joinLink());
+      return lines.join("\n");
+    }
+
+    function shareBestBall(game) {
+      if (demoBlocked()) return;
+      const text = bestBallMessage(game);
+      const picture = pictureFile(function () { return drawBestBallPicture(game); }, "tripcup-best-ball.png");
+      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
+        navigator.share({ files: [picture], text: text }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast("Leaderboard copied. Paste it into your group chat.");
+        }, function () { showToCopy("Copy the leaderboard", text); });
+      } else {
+        showToCopy("Copy the leaderboard", text);
+      }
     }
 
     // The words that go with the picture: the score, and the join link if the trip is shared

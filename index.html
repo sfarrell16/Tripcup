@@ -3435,6 +3435,7 @@
         <li>Open the screenshot in <b>Photos</b>, press and hold a name, tap <b>Select All</b>, then <b>Copy</b>. (iPhone Live Text reads the words in the picture.)</li>
         <li>In TripCup, open <b>Edit setup</b> → <b>Players</b> → <span class="btn-name">Paste handicaps from GHIN</span> and paste. More golfers than fit on one screen? Scroll in GHIN, screenshot again and tap <span class="btn-name">Paste another screenshot</span>.</li>
         <li>Check the matches. Names are matched by full name, first name or surname; for a nickname (or two players with the same surname) pick who they are once and this phone remembers it. Untick anything you don't want changed, then tap <span class="btn-name">Update</span>. Undo puts them back.</li>
+        <li>Each game on the <b>Games</b> tab has the same button in its Setup. Best ball fills in each player's handicap (and shots follow); Nines, Skins and Nassau work out everyone's strokes from the handicaps (rounded, minus the lowest) once all the players have one.</li>
         <li>GHIN gives a Handicap Index (like 12.4). TripCup uses it as the handicap, and shots are worked out from it as usual. Updated players show "GHIN" and the date under their name until the handicap is typed over.</li>
       </ol>
       <h3>Games: Best ball</h3>
@@ -8286,6 +8287,7 @@
           const p = saved.players[i] || {};
           if (typeof p.name === "string") game.players[i].name = p.name;
           if (typeof p.strokes === "string") game.players[i].strokes = p.strokes;
+          if (typeof p.hcp === "string" && p.hcp) game.players[i].hcp = p.hcp;   // pasted from GHIN
           if (typeof p.key === "string") game.players[i].key = p.key;   // a linked game's row on the card
         }
       }
@@ -9108,6 +9110,7 @@
         drawTrip();
       });
       box.appendChild(addGroup);
+      box.appendChild(makeGameGhinButton(ninesHere.game));
       box.appendChild(ninesNote("Type any names: trip players are suggested as you type and bring their handicap with them. " +
         "Each group scores its own teams; the leaderboard shows every team."));
 
@@ -9596,6 +9599,7 @@
         }
         box.appendChild(group);
       }
+      box.appendChild(makeGameGhinButton(ninesHere.game));
       box.appendChild(ninesNote("Strokes: your handicap minus the lowest handicap in the group. The lowest player gets 0. " +
         "Strokes go on the hardest holes first (stroke index 1, 2, 3 …)."));
       if (type === "nassau") {
@@ -10476,7 +10480,13 @@
         const ghin = document.createElement("button");
         ghin.className = "ghin-button";
         ghin.innerHTML = icon("download") + "Paste handicaps from GHIN";
-        ghin.addEventListener("click", function () { ghinFound = []; ghinPicks = null; openGhinPaste(); });
+        ghin.addEventListener("click", function () {
+          ghinTargets = rosterTargets;
+          ghinAfter = null;
+          ghinFound = [];
+          ghinPicks = null;
+          openGhinPaste();
+        });
         body.appendChild(ghin);
       }
       rosterBox.appendChild(body);
@@ -10632,13 +10642,101 @@
       }
     }
 
-    // Every player on the trip, both teams, as { key: "a:p1", player }
+    // Whose handicaps a paste is for: the trip's Players list, or one game's players.
+    // Each is { key, name, current: the handicap now, ghinName (if known), apply(golfer) }.
+    // The apply functions look their player up again, in case the trip changed meanwhile.
+    let ghinTargets = rosterTargets;   // a function that makes the list
+    let ghinAfter = null;              // runs after the update (e.g. a game's strokes); may return a note
+
     function ghinPlayers() {
+      return ghinTargets().filter(function (t) { return t.name.trim(); });
+    }
+
+    function rosterTargets() {
       const list = [];
       for (const side of ["a", "b"]) {
-        for (const player of roster[side]) if (player.name.trim()) list.push({ key: side + ":" + player.id, player: player });
+        for (const player of roster[side]) {
+          const id = player.id;
+          list.push({ key: side + ":" + id, name: player.name, current: player.handicap, ghinName: player.ghinName,
+            apply: function (golfer, today) {
+              const p = roster[side].find(function (x) { return x.id === id; });
+              if (!p) return;
+              p.handicap = golfer.index;
+              p.ghinName = golfer.name;
+              p.ghinDate = today;
+            } });
+        }
       }
       return list;
+    }
+
+    // A handicap rounded for strokes: 12.4 -> 12, +1.2 -> -1 (blank or odd = null)
+    function wholeHandicap(text) {
+      const n = handicapNumber(text);
+      return Number.isFinite(n) ? roundHalfUp(n) : null;
+    }
+
+    // A game's players. Best ball keeps each player's handicap. Nines, Skins and Nassau keep strokes
+    // (handicap minus the lowest), so the pasted handicaps are kept too and the strokes worked out from them.
+    function gameTargets(gameId) {
+      const game = ninesGames[gameId];
+      const list = [];
+      if (!game) return list;
+      if (game.type === "bestball") {
+        for (const teamId of bestTeamIds(game)) {
+          game.teams[teamId].players.forEach(function (p, i) {
+            // Typing shots: an empty shots box still needs filling, even if the handicap is the same
+            list.push({ key: teamId + ":" + i, name: p.name, current: game.allowance === 0 && !p.shots ? "" : p.hcp,
+              apply: function (golfer) {
+                const g = ninesGames[gameId];
+                const player = g && g.teams[teamId] && g.teams[teamId].players[i];
+                if (!player) return;
+                player.hcp = golfer.index;
+                // Typing shots instead? Fill those in too (full handicap)
+                if (g.allowance === 0) player.shots = String(Math.max(0, wholeHandicap(golfer.index) || 0));
+              } });
+          });
+        }
+      } else {
+        game.players.forEach(function (p, i) {
+          list.push({ key: "p" + i, name: p.name, current: p.hcp || "",
+            apply: function (golfer) {
+              const g = ninesGames[gameId];
+              if (g && g.players[i]) g.players[i].hcp = golfer.index;
+            } });
+        });
+      }
+      return list;
+    }
+
+    // Nines, Skins and Nassau: strokes = each handicap (rounded) minus the lowest, once everyone has one
+    function strokesFromGameHandicaps(gameId) {
+      const game = ninesGames[gameId];
+      if (!game || game.type === "bestball") return "";
+      const whole = game.players.map(function (p) { return wholeHandicap(p.hcp); });
+      const missing = game.players.filter(function (p, i) { return whole[i] === null; });
+      if (missing.length) {
+        return "Strokes not worked out yet: " + missing.map(function (p) { return p.name || "a player"; }).join(", ") +
+          (missing.length === 1 ? " wasn't" : " weren't") + " in the paste. Type their strokes in Setup, or paste again.";
+      }
+      const lowest = Math.min.apply(null, whole);
+      game.players.forEach(function (p, i) { p.strokes = String(whole[i] - lowest); });
+      return "";
+    }
+
+    // The button on each game's setup screen
+    function makeGameGhinButton(gameId) {
+      const button = document.createElement("button");
+      button.className = "ghin-button";
+      button.innerHTML = icon("download") + "Paste handicaps from GHIN";
+      button.addEventListener("click", function () {
+        ghinTargets = function () { return gameTargets(gameId); };
+        ghinAfter = function () { return strokesFromGameHandicaps(gameId); };
+        ghinFound = [];
+        ghinPicks = null;
+        openGhinPaste();
+      });
+      return button;
     }
 
     // Who each trip player is on GHIN, worked out once when the check screen opens.
@@ -10650,11 +10748,11 @@
       const picks = {};
       const taken = {};   // GHIN name -> how many trip players matched it (two = not sure, ask)
       for (const item of ghinPlayers()) {
-        const name = lower(item.player.name);
+        const name = lower(item.name);
         let match = null, how = "";
-        const memory = item.player.ghinName || remembered[name];
+        const memory = item.ghinName || remembered[name];
         if (memory && has(memory)) { match = has(memory).name; how = "remembered"; }
-        else if (has(item.player.name)) { match = has(item.player.name).name; how = "full name"; }
+        else if (has(item.name)) { match = has(item.name).name; how = "full name"; }
         else if (!name.includes(" ")) {
           const firsts = ghinFound.filter(function (g) { return lower(g.name.split(" ")[0]) === name; });
           const lasts = ghinFound.filter(function (g) { return lower(g.name.split(" ").slice(-1)[0]) === name; });
@@ -10672,7 +10770,7 @@
       for (const item of ghinPlayers()) {
         const pick = picks[item.key];
         if (!pick.ask) continue;
-        const start = lower(item.player.name).slice(0, 3);
+        const start = lower(item.name).slice(0, 3);
         const free = ghinFound.filter(function (g) { return !taken[g.name]; });
         const guesses = start.length === 3 ? free.filter(function (g) {
           return g.name.toLowerCase().split(" ").some(function (w) { return w.startsWith(start); });
@@ -10743,7 +10841,7 @@
       for (const item of ghinPlayers()) {
         const pick = ghinPicks[item.key];
         const golfer = ghinFound.find(function (g) { return g.name === pick.ghin; });
-        const same = golfer && golfer.index === item.player.handicap;   // nothing to change
+        const same = golfer && golfer.index === item.current;   // nothing to change
         const changes = golfer && pick.on && !same;
         if (changes) count++;
         const row = document.createElement("div");
@@ -10753,14 +10851,14 @@
         tick.className = "linked-tick";
         tick.checked = Boolean(changes);
         tick.disabled = !golfer || same;
-        tick.setAttribute("aria-label", "Update " + item.player.name);
+        tick.setAttribute("aria-label", "Update " + item.name);
         tick.addEventListener("change", function () { pick.on = tick.checked; pick.set = true; drawGhinCheck(); });
         row.appendChild(tick);
 
         const who = document.createElement("div");
         who.className = "ghin-who";
         const name = document.createElement("b");
-        name.textContent = item.player.name;
+        name.textContent = item.name;
         who.appendChild(name);
         const line = document.createElement("span");
         if (!pick.ask) {
@@ -10768,14 +10866,14 @@
           line.textContent = pick.ghin + " · " + (same ? "same as now" : pick.how);
         } else {
           line.className = golfer ? "ask" : "";
-          line.textContent = golfer ? "Who is " + item.player.name + " on GHIN?" : "Not in the paste · stays " + (item.player.handicap || "blank");
+          line.textContent = golfer ? "Who is " + item.name + " on GHIN?" : "Not in the paste · stays " + (item.current || "blank");
         }
         who.appendChild(line);
         // Not sure who they are: pick from the golfers found (the best guess is already picked)
         if (pick.ask) {
           const select = document.createElement("select");
           select.className = "ghin-pick" + (golfer ? "" : " none");
-          select.setAttribute("aria-label", "Who is " + item.player.name + " on GHIN");
+          select.setAttribute("aria-label", "Who is " + item.name + " on GHIN");
           select.innerHTML = '<option value="">Not on GHIN</option>';
           for (const g of ghinFound) {
             if (used[g.name] && g.name !== pick.ghin) continue;   // each golfer goes to one player
@@ -10797,12 +10895,12 @@
 
         const index = document.createElement("div");
         index.className = "ghin-index";
-        if (golfer && golfer.index !== item.player.handicap) {
+        if (golfer && golfer.index !== item.current) {
           const old = document.createElement("s");
-          old.textContent = item.player.handicap;
+          old.textContent = item.current;
           index.appendChild(old);
         }
-        index.append(golfer ? golfer.index : item.player.handicap || "–");
+        index.append(golfer ? golfer.index : item.current || "–");
         row.appendChild(index);
         list.appendChild(row);
       }
@@ -10834,22 +10932,24 @@
           for (const item of ghinPlayers()) {
             const pick = picks[item.key];
             const golfer = ghinFound.find(function (g) { return g.name === pick.ghin; });
-            if (!golfer || !pick.on || golfer.index === item.player.handicap) continue;
-            item.player.handicap = golfer.index;
-            item.player.ghinName = golfer.name;
-            item.player.ghinDate = today;
-            remembered[item.player.name.trim().toLowerCase()] = golfer.name;   // next time, no need to ask
+            if (!golfer || !pick.on || golfer.index === item.current) continue;
+            item.apply(golfer, today);
+            remembered[item.name.trim().toLowerCase()] = golfer.name;   // next time, no need to ask
           }
           localStorage.setItem(GHIN_NAMES_KEY, JSON.stringify(remembered));
         })();
+        const note = ghinAfter ? ghinAfter() : "";
         drawTrip();
-        toast(count + (count === 1 ? " handicap" : " handicaps") + " updated", { label: "Undo", icon: "check", run: function () {
+        const undo = { label: "Undo", icon: "check", run: function () {
           const wasOpen = rosterOpen;
           replaceTrip(JSON.parse(before));
           rosterOpen = wasOpen;   // stay on the Players list
           drawTrip();
           toast("Handicaps put back");
-        } });
+        } };
+        // A note (e.g. strokes couldn't be worked out) needs reading; otherwise a toast with Undo
+        if (note) tell(count + (count === 1 ? " handicap" : " handicaps") + " updated", note);
+        else toast(count + (count === 1 ? " handicap" : " handicaps") + " updated", undo);
         ghinFound = [];
         ghinPicks = null;
       });

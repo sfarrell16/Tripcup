@@ -1958,6 +1958,24 @@
       letter-spacing: 0.8px;
       margin: 20px 4px 6px;
     }
+    /* A group's heading in Best ball setup, with its Send link button on the right */
+    .nines-section.with-button { display: flex; align-items: center; justify-content: space-between; margin-right: 0; }
+    .group-send {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--accent);
+      background: var(--surface);
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: bold;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .group-send .icon { width: 16px; height: 16px; margin-right: 0; }
 
     .nines > .nines-note:first-child { margin-top: 14px; }
 
@@ -3493,6 +3511,7 @@
         <li>Type the names. Trip players are suggested as you type and bring their handicap; anyone else can be typed with their handicap.</li>
         <li><b>Shots:</b> full handicap, 85% of handicap (halves round up), or <b>Type shots</b> to enter each player's shots yourself. Everyone gets their own shots (not off the lowest), because every team plays the whole field. Shots go on the hardest holes first, so fill in the stroke index under Course.</li>
         <li>Add as many groups as you like. Each group taps <b>Group 1</b>, <b>Group 2</b> … under <b>Score a group</b> and scores its own teams on its own phone: tap each player's strokes and <span class="btn-name">Save hole</span>. The scores that count are outlined.</li>
+        <li><b>Send each group its link:</b> in Setup, tap <span class="btn-name">Send link</span> beside a group. Whoever opens it joins the trip and can start scoring that group on its next hole, with no code to type. (The trip goes live first if it isn't already.) It's a shortcut, not a lock: anyone in the trip can still score any group. Best sent at the first tee.</li>
         <li>The <b>Leaderboard</b> shows every team's net score to par and how many holes they've played. Tap a team for its hole-by-hole card. Best ball is a side game: it doesn't change the cup score.</li>
         <li>The top 5 teams also show on the <b>Leaders</b> tab, and birdies and a new leader appear in the Live feed. Tap <span class="btn-name">Share leaderboard</span> to send a picture of the standings to the group chat.</li>
       </ol>
@@ -9374,7 +9393,22 @@
 
       fillPlayerSuggestions();
       for (const g of bestGroups(nines)) {
-        box.appendChild(sectionTitle("Group " + g));
+        const heading = sectionTitle("Group " + g);
+        // Send link: the group's own link, so someone can score it from their phone (gone once the group has finished)
+        const finished = bestTeamIds(nines, g).every(function (id) {
+          return nines.teams[id].scores.filter(Boolean).length === HOLES_PER_MATCH;
+        });
+        if (!finished) {
+          const gameId = ninesHere.game;
+          const send = document.createElement("button");
+          send.className = "group-send";
+          send.innerHTML = icon("share") + "Send link";
+          send.setAttribute("aria-label", "Send Group " + g + "'s link");
+          send.addEventListener("click", function () { sendGroupLink(gameId, g); });
+          heading.classList.add("with-button");
+          heading.appendChild(send);
+        }
+        box.appendChild(heading);
         const card = document.createElement("div");
         card.className = "nines-group";
         const ids = bestTeamIds(nines, g);
@@ -12512,6 +12546,88 @@
       return location.origin + location.pathname + "?trip=" + sharedCode;
     }
 
+    // ---------- A Best ball group's own link ----------
+    // …/Tripcup/?trip=K7Q2MX&game=g4k2x9&group=2 joins the trip and opens Group 2's scoring.
+    // It's a shortcut, not a lock: anyone in the trip can still score any group.
+    function groupLink(gameId, g) {
+      return joinLink() + "&game=" + encodeURIComponent(gameId) + "&group=" + g;
+    }
+
+    function sendGroupLink(gameId, g) {
+      if (demoBlocked()) return;
+      const game = ninesGames[gameId];
+      if (!game) return;
+      if (!sharedCode) {
+        ask({ title: "Share this trip first?", text: "The link lets someone score Group " + g + " from their own phone, " +
+          "so the trip has to be live first. Anyone with the link can see and score the trip.", yes: "Share the trip", icon: "broadcast" },
+          async function () {
+            await createSharedTrip();
+            if (!sharedCode) return;   // no signal: createSharedTrip has said so
+            // A fresh tap is needed before the phone's share menu can open
+            ask({ title: "The trip is live", text: "Its code is " + sharedCode + ". Now send Group " + g + " its link.", yes: "Send link", icon: "share" },
+              function () { sendGroupLink(gameId, g); });
+          });
+        return;
+      }
+      const names = bestTeamIds(game, g).map(function (id) { return bestTeamName(game, id); }).join(" v ");
+      const text = "Best ball at " + (tripNameInput.value.trim() || "TripCup") + ". You're scoring Group " + g +
+        (names ? " (" + names + ")" : "") + ". Tap to score:";
+      const url = groupLink(gameId, g);
+      const showIt = function () {
+        openSheet({ title: "Group " + g + "'s link", text: "Copy it and send it to the group.",
+          input: { value: url, readOnly: true }, yes: "Done", no: false, icon: "share" });
+      };
+      if (navigator.share) {
+        navigator.share({ text: text, url: url }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text + " " + url).then(function () { toast("Group " + g + "'s link copied"); }, showIt);
+      } else {
+        showIt();
+      }
+    }
+
+    // Opened from a group's link: show the game, then offer to score that group from its next hole
+    function openGroupFromLink(gameId, g, tries) {
+      const game = ninesGames[gameId];
+      if (!game || game.type !== "bestball" || !bestGroups(game).includes(g)) {
+        // Live data may still be arriving: look again in a moment
+        if ((tries || 0) < 3) { setTimeout(function () { openGroupFromLink(gameId, g, (tries || 0) + 1); }, 1500); return; }
+        tell("Group not found", "That Best ball group isn't in this trip any more. Open the Games tab to see what's there.");
+        return;
+      }
+      editing = false;
+      localStorage.setItem(VIEW_KEY, "play");
+      screen = "nines";
+      cardHere = null;
+      quickHere = null;
+      ninesHere = { game: gameId, hole: 0, setup: false, group: 0 };   // the leaderboard, behind the sheet
+      saveNinesHere();
+      drawTrip();
+      window.scrollTo(0, 0);
+      const ids = bestTeamIds(game, g);
+      const finished = ids.every(function (id) { return game.teams[id].scores.filter(Boolean).length === HOLES_PER_MATCH; });
+      const where = ids.map(function (id) {
+        const stand = bestStanding(game, id);
+        return bestTeamName(game, id) + (stand.played ? " " + bestScoreText(stand) + " thru " + stand.played : "");
+      }).join(", ");
+      const trip = tripNameInput.value.trim() || "the trip";
+      if (finished) {
+        tell("Group " + g + " has finished", where + ". The leaderboard has everyone's scores.");
+        return;
+      }
+      const next = bestNextHole(game, g);
+      openSheet({ title: "Score Group " + g + "?", icon: "flag",
+        text: "Best ball at " + trip + ": " + where + ". Scores you save show on everyone's leaderboard straight away.",
+        yes: "Start scoring · Hole " + (next + 1), no: "Just watch the leaderboard",
+        onYes: function () {
+          ninesHere.group = g;
+          ninesHere.hole = next;
+          saveNinesHere();
+          drawTrip();
+          window.scrollTo(0, 0);
+        } });
+    }
+
     // Captain: put this phone's trip online under a new code
     async function createSharedTrip() {
       if (demoBlocked()) return;
@@ -12676,11 +12792,17 @@
     }
 
     // Opened from a join link (…/Tripcup/?trip=K7Q2MX)? Join that trip.
+    // A Best ball group's link adds &game=g4k2x9&group=2: once joined, offer to score that group.
     function joinFromLink() {
-      const code = cleanCode(new URLSearchParams(location.search).get("trip") || "");
+      const params = new URLSearchParams(location.search);
+      const code = cleanCode(params.get("trip") || "");
       if (!code) return;
       history.replaceState(null, "", location.pathname);   // tidy the address so a refresh doesn't ask again
-      if (code !== sharedCode) joinSharedTrip(code);
+      const gameId = params.get("game") || "";
+      const group = parseInt(params.get("group"), 10);
+      const afterJoin = /^g[a-z0-9]+$/.test(gameId) && group > 0 ? function () { openGroupFromLink(gameId, group); } : null;
+      if (code !== sharedCode) joinSharedTrip(code, afterJoin);
+      else if (afterJoin) afterJoin();
     }
 
     // ---------- Backup & restore ----------

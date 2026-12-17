@@ -1345,6 +1345,27 @@
       font-family: inherit;
     }
 
+    /* A box that must be filled in before play can start */
+    /* Dashed amber: dashes stand out whatever the team colours (team borders are solid),
+       and amber reads as "to do" rather than "wrong". Empty text boxes say "Needed". */
+    .needs-input {
+      outline: 2.5px dashed #d48a00 !important;
+      outline-offset: 2px;
+      box-shadow: none !important;
+      border-color: transparent !important;
+    }
+    /* Small padding so "Needed" fits even in the narrow handicap boxes */
+    input.handicap.needs-input:placeholder-shown,
+    input.nines-strokes.needs-input:placeholder-shown { padding-left: 2px !important; padding-right: 2px !important; }
+    select.needs-input { color: #a86c00; font-weight: 700; }
+    .needs-input::placeholder { color: #a86c00; font-weight: 700; font-size: 12px; opacity: 1; }
+    .round-header .needs-input { outline-color: #ffc046 !important; }   /* on the green round header */
+    body.sunlight .needs-input { outline: 3px dashed #b36b00 !important; }
+    @media (prefers-color-scheme: dark) {
+      .needs-input { outline-color: #ffc046 !important; }
+      .needs-input::placeholder, select.needs-input { color: #ffc046; }
+    }
+
     .slope-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -3377,6 +3398,7 @@
         <li>Open <b>Scorecard</b> and fill in the Par and "Handicap" (SI) rows (1 = hardest hole). Quick way on iPhone: point the Camera at the scorecard, tap the text button, select one row, Copy, and paste it into the box. Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
         <li>In each match, pick the players. Their <b>shots</b> fill themselves in from the handicaps (green boxes), with a grey line underneath showing the sum. To change one, just type over it: the box gets a dark outline. Empty the box, or tap <span class="btn-name">Use worked out</span>, to go back.</li>
         <li>Tap <span class="btn-name">Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
+        <li>Missed something? A match (or game) won't start until it has what it needs: its players, their handicaps when shots are worked out, and the stroke index when anyone gets shots. Tap <span class="btn-name">Fix it</span> and the boxes still to fill in get a dashed outline (and say <b>Needed</b>).</li>
         <li>Removed something by mistake (a player, match, round, game or saved trip)? Tap <b>Undo</b> in the message at the top straight away.</li>
       </ol>
     </section>
@@ -4138,6 +4160,134 @@
       return true;
     }
 
+    // ---------- Boxes that must be filled in before play starts ----------
+    // When a match or game can't start yet, the boxes still needed are listed here by a key, e.g.
+    // "hcp:p1" (a player's handicap), "pick:0:2:a:1" (round 1, match 3, Team A's second player),
+    // "si:r0:4" (round 1's stroke index box for hole 5), "name:g4k2x9:t3x:0" (a game's name box).
+    // Each box drawn with a key in the list gets a red outline, which goes once something is typed in it.
+    let needed = new Set();
+    let scrollToNeeded = false;   // after the next redraw, scroll to the first outlined box
+
+    function markIfNeeded(element, key) {
+      if (!needed.has(key)) return;
+      // Filled in some other way (e.g. picked from a list). Stroke index boxes are checked in pruneNeeded instead,
+      // because a box can be filled in but wrong (a number used twice)
+      if (element.value && !key.startsWith("si:")) { needed.delete(key); return; }
+      element.classList.add("needs-input");
+      // Say it in the box: "Needed" (not in the tiny stroke index boxes, which just get the outline)
+      const before = element.placeholder;
+      if (element.tagName === "INPUT" && !key.startsWith("si:")) element.placeholder = "Needed";
+      // A player picker says "Pick" (its text stays 17px so the iPhone doesn't zoom in, and "Needed" wouldn't fit on small phones)
+      if (element.tagName === "SELECT" && element.options[0] && !element.value) element.options[0].textContent = "Pick";
+      const clear = function () {
+        needed.delete(key);
+        element.classList.remove("needs-input");
+        if (element.tagName === "INPUT") element.placeholder = before;
+      };
+      element.addEventListener("input", clear, { once: true });
+      element.addEventListener("change", clear, { once: true });
+    }
+
+    // Before each redraw: forget stroke index boxes that are now right (e.g. filled by a paste or a saved course)
+    function pruneNeeded() {
+      for (const key of Array.from(needed)) {
+        if (!key.startsWith("si:")) continue;
+        const ref = key.split(":")[1];
+        const obj = ref.charAt(0) === "r" && rounds[Number(ref.slice(1))] ? rounds[Number(ref.slice(1))] : ninesGames[ref];
+        if (!obj || !strokeIndexKeys(obj).includes(key)) needed.delete(key);
+      }
+    }
+
+    function showNeeded() {
+      if (!scrollToNeeded) return;
+      scrollToNeeded = false;
+      const first = document.querySelector(".needs-input");
+      if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+
+    // A round's or game's name in these keys: "r0" for round 1, or the game's id
+    function courseKey(obj) {
+      const r = rounds.indexOf(obj);
+      if (r >= 0) return "r" + r;
+      return Object.keys(ninesGames).find(function (id) { return ninesGames[id] === obj; }) || "";
+    }
+
+    // The stroke index boxes that are empty or wrong (not 1 to 18, or used twice)
+    function strokeIndexKeys(obj) {
+      const keys = [];
+      const seen = {};
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const n = Number(obj.strokeIndex[h]);
+        if (!Number.isInteger(n) || n < 1 || n > HOLES_PER_MATCH || seen[n]) keys.push("si:" + courseKey(obj) + ":" + h);
+        seen[n] = true;
+      }
+      return keys;
+    }
+
+    // What still has to be filled in before a match's first hole is scored.
+    // Returns null when it's ready, or { keys, text, roster: true if a handicap is missing }.
+    function matchNeeds(round, match) {
+      const r = rounds.indexOf(round), i = round.matches.indexOf(match);
+      const keys = [], parts = [], names = [];
+      let picks = 0;
+      for (const side of ["a", "b"]) {
+        for (let k = 0; k < playersPerSide(round); k++) {
+          const id = match[side][k];
+          // (a trip with no players at all is just a scoreboard: nothing to pick)
+          if (!id) { if (roster.a.length || roster.b.length) { keys.push("pick:" + r + ":" + i + ":" + side + ":" + k); picks++; } continue; }
+          const player = roster[side].find(function (p) { return p.id === id; });
+          // Worked-out shots need everyone's handicap (unless the captain typed that box)
+          if (round.shotsMode === "auto" && !match.typed[side][k] && player && isNaN(handicapNumber(player.handicap))) {
+            keys.push("hcp:" + id);
+            names.push(player.name || "a player");
+          }
+        }
+      }
+      if (picks) parts.push("pick " + (picks === 1 ? "the missing player" : "the missing players"));
+      if (names.length) parts.push("add a handicap for " + names.join(" and "));
+      const anyShots = match.shots.a.concat(match.shots.b).some(function (n) { return n > 0; });
+      if ((anyShots || names.length) && !strokeIndexReady(round)) {
+        keys.push.apply(keys, strokeIndexKeys(round));
+        parts.push("fill in the stroke index (Scorecard)");
+      }
+      if (!keys.length) return null;
+      const text = parts.join(", then ");
+      return { keys: keys, roster: names.length > 0, text: text.charAt(0).toUpperCase() + text.slice(1) + "." };
+    }
+
+    // Before scoring a match's first hole: true if it's ready; otherwise explain and offer to fix it
+    function readyToStart(round, match) {
+      if (match.holes) return true;   // already under way
+      const needs = matchNeeds(round, match);
+      if (!needs) return true;
+      askToFix("Match " + (round.matches.indexOf(match) + 1) + " can't start yet", needs, round);
+      return false;
+    }
+
+    // The sheet: "Fix it" goes to Edit setup with the boxes outlined
+    function askToFix(title, needs, round) {
+      const locked = !editing && setupLocked();
+      ask({ title: title, text: needs.text + " The boxes to fill in have a dashed outline." +
+        (locked ? " Setup is locked, so the captain needs to do this." : ""), yes: "Fix it", icon: "edit" }, function () {
+        needed = new Set(needs.keys);
+        scrollToNeeded = true;
+        if (needs.roster) rosterOpen = true;
+        if (round && needs.keys.some(function (k) { return k.startsWith("si:"); })) openStrokeIndex.add(round);
+        cardHere = null;
+        quickHere = null;
+        if (editing) drawTrip();
+        else document.getElementById("edit-toggle").click();   // asks for the PIN if setup is locked
+      });
+    }
+
+    // A game's setup screen: outline the boxes and say what's missing (already on the right screen)
+    function showGameNeeds(title, text, keys) {
+      needed = new Set(keys);
+      scrollToNeeded = true;
+      drawTrip();
+      tell(title, text + " The boxes to fill in have a dashed outline.");
+    }
+
     // How many shots someone gets on a hole, given their total shots and the hole's stroke index.
     // Example: 3 shots means one shot on the holes ranked 1, 2 and 3.
     //          20 shots means one on every hole, plus a second on holes ranked 1 and 2.
@@ -4597,6 +4747,8 @@
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
     function drawTrip() {
       if (editing && setupLocked()) editing = false;   // the captain locked setup with a PIN
+      pruneNeeded();
+      if (scrollToNeeded) setTimeout(showNeeded, 50);   // once drawn, scroll to the first box still needed
       applyAutoShots();   // shots worked out from handicaps (before the cards use them)
       syncAllCards();   // matches scored on a group card get their holes from the card
       syncLinkedGames();   // ...and so do side games linked to a card
@@ -5065,12 +5217,20 @@
       start.addEventListener("click", function () {
         if (picked.size === 0) { tell("Tick the matches", "Tick the matches your group is playing."); return; }
         const list = Array.from(picked).sort(function (x, y) { return x - y; });
-        const anyShots = list.some(function (i) {
-          const shots = round.matches[i].shots;
-          return shots.a.concat(shots.b).some(function (n) { return n > 0; });
-        });
-        if (anyShots && !strokeIndexReady(round)) {
-          tell("Stroke index needed", "These matches have shots, so the round needs its stroke index first (Edit setup, then Scorecard).");
+        // Every match on the card must be ready (players, handicaps, stroke index)
+        const keys = [], texts = [];
+        let rosterNeeded = false;
+        for (const i of list) {
+          if (round.matches[i].holes) continue;
+          const needs = matchNeeds(round, round.matches[i]);
+          if (!needs) continue;
+          for (const k of needs.keys) if (!keys.includes(k)) keys.push(k);
+          if (!texts.includes(needs.text)) texts.push(needs.text);
+          if (needs.roster) rosterNeeded = true;
+        }
+        if (keys.length) {
+          cardPickerRound = null;
+          askToFix("The card can't start yet", { keys: keys, text: texts.join(" "), roster: rosterNeeded }, round);
           return;
         }
         const id = newCardId();
@@ -5554,6 +5714,7 @@
             openCard(r, onCard);
             return;
           }
+          if (!readyToStart(found.round, found.match)) return;
           quickHere = { round: r, match: found.i };
           drawTrip();
           window.scrollTo(0, 0);
@@ -5660,6 +5821,7 @@
             button.appendChild(small);
           }
           button.addEventListener("click", function () {
+            if (!readyToStart(round, match)) return;
             match.holes = match.holes + letter;
             drawTrip();
           });
@@ -8325,6 +8487,7 @@
         input.maxLength = 2;
         input.value = round.strokeIndex[h] || "";
         input.setAttribute("aria-label", "Stroke index for hole " + (h + 1));
+        markIfNeeded(input, "si:" + courseKey(round) + ":" + h);
         input.addEventListener("input", function () {
           round.strokeIndex[h] = input.value.trim();
           updateSummary();
@@ -9255,6 +9418,8 @@
             number.placeholder = typed ? "0" : "hcp";
             number.value = typed ? player.shots : player.hcp;
             number.setAttribute("aria-label", player.name + (typed ? " shots" : " handicap"));
+            markIfNeeded(name, "name:" + ninesHere.game + ":" + id + ":" + i);
+            markIfNeeded(number, "hcp:" + ninesHere.game + ":" + id + ":" + i);
             const label = document.createElement("span");
             label.className = "nines-strokes-label bb-shots-label";
             const showShots = function () {
@@ -9327,17 +9492,26 @@
       start.className = "nines-big";
       start.innerHTML = icon(anyScores ? "check" : "plus") + (anyScores ? "Back to the leaderboard" : "Start best ball");
       start.addEventListener("click", function () {
-        const missing = bestTeamIds(nines).some(function (id) {
-          return nines.teams[id].players.some(function (p) { return !p.name.trim(); });
-        });
-        if (missing) { tell("Names needed", "Type every player's name first (or remove the empty " + (nines.size === 2 ? "pair" : "team") + ")."); return; }
-        const anyShots = bestTeamIds(nines).some(function (id) {
+        // Every name, every handicap (unless shots are typed) and, with shots, the stroke index
+        const keys = [], parts = [];
+        let names = 0, handicaps = 0;
+        for (const id of bestTeamIds(nines)) {
+          nines.teams[id].players.forEach(function (p, i) {
+            if (!p.name.trim()) { keys.push("name:" + ninesHere.game + ":" + id + ":" + i); names++; }
+            if (nines.allowance !== 0 && !Number.isFinite(handicapNumber(p.hcp))) { keys.push("hcp:" + ninesHere.game + ":" + id + ":" + i); handicaps++; }
+          });
+        }
+        if (names) parts.push("Type every player's name (or remove the empty " + (nines.size === 2 ? "pair" : "team") + ").");
+        if (handicaps) parts.push("Add every player's handicap (0 for scratch).");
+        const anyShots = handicaps > 0 || bestTeamIds(nines).some(function (id) {
           return nines.teams[id].players.some(function (p) { return bestShots(nines, p) > 0; });
         });
         if (anyShots && !strokeIndexReady(nines)) {
-          tell("Stroke index needed", "Fill in the course's stroke index first (open Scorecard), so the shots go on the right holes.");
-          return;
+          keys.push.apply(keys, strokeIndexKeys(nines));
+          openStrokeIndex.add(nines);
+          parts.push("Fill in the course's stroke index (Scorecard), so the shots go on the right holes.");
         }
+        if (keys.length) { showGameNeeds("Best ball can't start yet", parts.join(" "), keys); return; }
         ninesHere.setup = false;
         ninesHere.group = 0;
         drawTrip();
@@ -9783,6 +9957,7 @@
           name.value = nines.players[i].name;
           name.setAttribute("list", "trip-players");   // trip players suggested; anyone else can be typed
           name.setAttribute("aria-label", "Player " + (i + 1) + " name");
+          markIfNeeded(name, "name:" + ninesHere.game + ":" + i);
           name.addEventListener("input", function () { nines.players[i].name = name.value; saveNines(); });
           const strokes = document.createElement("input");
           strokes.type = "text";
@@ -9844,15 +10019,22 @@
       start.className = "nines-big";
       start.innerHTML = icon(anyScores ? "check" : "plus") + (anyScores ? "Back to the game" : "Start " + GAME_TYPES[type].name);
       start.addEventListener("click", function () {
-        const missing = nines.players.filter(function (p) { return !p.name.trim(); }).length;
-        if (missing) { tell("Names needed", "Type all " + playerCount() + " players' names first."); return; }
         if (type === "nines" && playerCount() !== 3) { tell("Nines is for 3 players", "Tick 3 players."); return; }
         if (playerCount() < 2) { tell("Players needed", "Tick at least 2 players."); return; }
+        const keys = [], parts = [];
+        nines.players.forEach(function (p, i) { if (!p.name.trim()) keys.push("name:" + ninesHere.game + ":" + i); });
+        if (keys.length) parts.push("Type all " + playerCount() + " players' names.");
         const anyStrokes = everyone().some(function (i) { return ninesStrokes(i) > 0; });
         if (anyStrokes && !strokeIndexReady(nines)) {
-          tell("Stroke index needed", "Fill in the course's stroke index first (open Scorecard), so the strokes go on the right holes.");
-          return;
+          if (nines.card) {
+            tell("Stroke index needed", "Fill in the round's stroke index first (Edit setup, then Scorecard), so the strokes go on the right holes.");
+            return;
+          }
+          keys.push.apply(keys, strokeIndexKeys(nines));
+          openStrokeIndex.add(nines);
+          parts.push("Fill in the course's stroke index (Scorecard), so the strokes go on the right holes.");
         }
+        if (keys.length) { showGameNeeds(GAME_TYPES[type].name + " can't start yet", parts.join(" "), keys); return; }
         ninesHere.setup = false;
         drawTrip();
         window.scrollTo(0, 0);
@@ -10606,6 +10788,7 @@
         match[side][slot] = picker.value;
         drawTrip();   // redraw so this player is greyed out in the other matches
       });
+      markIfNeeded(picker, "pick:" + rounds.indexOf(round) + ":" + round.matches.indexOf(match) + ":" + side + ":" + slot);
       return picker;
     }
 
@@ -10741,6 +10924,7 @@
         handicapBox.placeholder = "Hcp";
         handicapBox.maxLength = 5;
         handicapBox.setAttribute("aria-label", "Handicap for " + (player.name || "player"));
+        markIfNeeded(handicapBox, "hcp:" + player.id);
         handicapBox.addEventListener("input", function () {
           player.handicap = handicapBox.value.trim();
           delete player.ghinDate;   // typed by hand now, not from GHIN
@@ -11176,6 +11360,8 @@
       button.textContent = label;
       button.className = colourClass;
       button.addEventListener("click", function () {
+        const round = rounds.find(function (r) { return r.matches.includes(match); });
+        if (round && !readyToStart(round, match)) return;
         match.holes = match.holes + letter;
         drawTrip();
       });

@@ -9020,7 +9020,7 @@
             card.appendChild(row);
           });
         });
-        if (nines.size === 2 && ids.length < 3) {
+        if (nines.size === 2 && ids.length < 2) {   // a group is at most 4 players: 2 pairs
           const add = document.createElement("button");
           add.className = "bb-add";
           add.innerHTML = icon("plus") + "Add a pair to group " + g;

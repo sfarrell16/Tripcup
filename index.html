@@ -2238,6 +2238,58 @@
 
     .nines-seg { display: flex; background: var(--chip); border-radius: 10px; padding: 3px; }
 
+    /* ---------- Paste handicaps from GHIN ---------- */
+    .ghin-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 14px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--accent-ink);
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .ghin-tag { margin: -4px 0 8px 10px; font-size: 12px; font-weight: bold; color: var(--muted); }
+    #ghin-check {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      overflow-y: auto;
+      background: var(--page);
+      padding: calc(10px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    body.on-ghin { overflow: hidden; }
+    .ghin-box { max-width: 520px; margin: 0 auto; }
+    .ghin-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 60px; }
+    .ghin-row + .ghin-row { border-top: 1px solid var(--line); }
+    .ghin-row.left { opacity: 0.7; }
+    .ghin-who { flex: 1; min-width: 0; }
+    .ghin-who b { display: block; font-size: 17px; }
+    .ghin-who span { font-size: 13px; color: var(--muted); }
+    .ghin-who span.ok { color: var(--accent-ink); font-weight: bold; }
+    .ghin-who span.ask { color: #9a7a12; font-weight: bold; }
+    .ghin-pick {
+      display: block;
+      width: 100%;
+      min-height: 40px;
+      margin-top: 6px;
+      padding: 0 8px;
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--ink);
+      background: var(--field);
+      border: 1.5px solid #c99a1e;
+      border-radius: 10px;
+    }
+    .ghin-pick.none { border-color: var(--line-strong); }
+    .ghin-index { flex: none; min-width: 52px; text-align: right; font-size: 20px; font-weight: bold; font-variant-numeric: tabular-nums; }
+    .ghin-index s { margin-right: 4px; font-size: 13px; font-weight: normal; color: var(--muted); }
+
     /* ---------- Best ball ---------- */
     .bestball .nines-group > .nines-times { margin: 0; padding: 8px 14px; min-height: 52px; }
     .bestball .nines-group > .nines-times + .nines-times { border-top: 1px solid var(--line); }
@@ -3085,6 +3137,7 @@
     #toast .icon { color: #6fd39a; margin: 0; flex: none; }
     #toast.has-action { pointer-events: auto; padding: 6px 6px 6px 18px; }
     #toast.has-action .icon { color: #f2a59e; }
+    #toast.has-action.good-news .icon { color: #6fd39a; }
     .toast-action {
       background: none;
       border: none;
@@ -3375,6 +3428,14 @@
         <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple skins.</li>
         <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. Whoever is behind can tap <span class="btn-name">Press</span> to start a new bet from the next hole; with automatic presses on, one starts by itself when a side goes 2 down.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
+      </ol>
+      <h3>Handicaps from GHIN</h3>
+      <ol>
+        <li>In the GHIN app, open your <b>Following</b> list and take a screenshot.</li>
+        <li>Open the screenshot in <b>Photos</b>, press and hold a name, tap <b>Select All</b>, then <b>Copy</b>. (iPhone Live Text reads the words in the picture.)</li>
+        <li>In TripCup, open <b>Edit setup</b> → <b>Players</b> → <span class="btn-name">Paste handicaps from GHIN</span> and paste. More golfers than fit on one screen? Scroll in GHIN, screenshot again and tap <span class="btn-name">Paste another screenshot</span>.</li>
+        <li>Check the matches. Names are matched by full name, first name or surname; for a nickname (or two players with the same surname) pick who they are once and this phone remembers it. Untick anything you don't want changed, then tap <span class="btn-name">Update</span>. Undo puts them back.</li>
+        <li>GHIN gives a Handicap Index (like 12.4). TripCup uses it as the handicap, and shots are worked out from it as usual. Updated players show "GHIN" and the date under their name until the handicap is typed over.</li>
       </ol>
       <h3>Games: Best ball</h3>
       <ol>
@@ -3669,7 +3730,11 @@
       return saved
         .filter(function (p) { return p && typeof p.id === "string" && typeof p.name === "string"; })
         .map(function (p) {
-          return { id: p.id, name: p.name, handicap: typeof p.handicap === "string" ? p.handicap : "" };
+          const clean = { id: p.id, name: p.name, handicap: typeof p.handicap === "string" ? p.handicap : "" };
+          // Where a handicap came from, when it was pasted from GHIN
+          if (typeof p.ghinName === "string" && p.ghinName) clean.ghinName = p.ghinName;
+          if (typeof p.ghinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.ghinDate)) clean.ghinDate = p.ghinDate;
+          return clean;
         });
     }
 
@@ -4340,7 +4405,8 @@
         box.setAttribute("role", "status");
         document.body.appendChild(box);
       }
-      box.innerHTML = action ? icon("trash") : icon("check");
+      box.innerHTML = action ? icon(action.icon || "trash") : icon("check");
+      box.classList.toggle("good-news", Boolean(action && action.icon === "check"));   // green tick, not the red bin
       box.appendChild(document.createTextNode(message));
       box.classList.toggle("has-action", Boolean(action));
       if (action) {
@@ -9175,7 +9241,7 @@
       const names = document.createElement("b");
       names.textContent = title;
       const button = document.createElement("button");
-      button.innerHTML = icon(buttonIcon) + buttonText;
+      button.innerHTML = (buttonIcon ? icon(buttonIcon) : "") + buttonText;
       button.addEventListener("click", run);
       bar.appendChild(names);
       bar.appendChild(button);
@@ -10406,6 +10472,13 @@
       body.className = "roster-body";
       body.appendChild(makeRosterTeam("a", nameA()));
       body.appendChild(makeRosterTeam("b", nameB()));
+      if (roster.a.length + roster.b.length > 0) {
+        const ghin = document.createElement("button");
+        ghin.className = "ghin-button";
+        ghin.innerHTML = icon("download") + "Paste handicaps from GHIN";
+        ghin.addEventListener("click", function () { ghinFound = []; ghinPicks = null; openGhinPaste(); });
+        body.appendChild(ghin);
+      }
       rosterBox.appendChild(body);
     }
 
@@ -10452,6 +10525,7 @@
         handicapBox.setAttribute("aria-label", "Handicap for " + (player.name || "player"));
         handicapBox.addEventListener("input", function () {
           player.handicap = handicapBox.value.trim();
+          delete player.ghinDate;   // typed by hand now, not from GHIN
           refreshShotHints();   // updates the "Handicaps: ..." line on each match
           saveTrip();
         });
@@ -10483,6 +10557,12 @@
         row.appendChild(remove);
 
         team.appendChild(row);
+        if (player.ghinDate) {
+          const tag = document.createElement("div");
+          tag.className = "ghin-tag";
+          tag.textContent = "GHIN · " + new Date(player.ghinDate + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
+          team.appendChild(tag);
+        }
       }
 
       const add = document.createElement("button");
@@ -10498,6 +10578,285 @@
       team.appendChild(add);
 
       return team;
+    }
+
+    // ---------- Paste handicaps from GHIN ----------
+    // The GHIN app's text can't be copied, but a screenshot of it can: in Photos, Live Text reads the
+    // words, and Select All + Copy gives lines like "Eric Bever", "North Ridge Country Club", "8.4".
+    // TripCup reads those lines, matches the names to the trip's players (like a VLOOKUP, with a few
+    // fallbacks), shows the matches to check, then updates the handicaps.
+    const GHIN_NAMES_KEY = "tripcup-ghin-names";   // this phone remembers nicknames: { "simmo": "John Simpson" }
+    let ghinFound = [];                            // [{ name: "Eric Bever", index: "8.4" }] from every paste so far
+    let ghinPicks = null;                          // the check screen's choices: { "a:p1": { ghin: "John Simpson", on: true } }
+
+    const GHIN_NUMBER = /^\+?\d{1,2}(\.\d)?$/;     // a Handicap Index: 8.4, 16, or +1.2 (a plus handicap)
+    const GHIN_CLUB = /\b(club|golf|countr\w*|course|links|cc|g&cc|association|assoc|eclub|resort|national|plantation)\b/i;
+    const GHIN_SKIP = ["USGA", "GHIN", "Following", "Home", "Golfers", "Stats", "Account", "Search"];
+
+    // Does this line look like a person's name? 2 to 4 capitalised words, and not a club
+    function ghinLooksLikeName(line) {
+      const words = line.split(/\s+/);
+      if (words.length < 2 || words.length > 4) return false;
+      if (GHIN_CLUB.test(line) || GHIN_SKIP.includes(words[0])) return false;
+      return words.every(function (w) { return /^[A-Z][A-Za-z'’.-]*$/.test(w); });
+    }
+
+    // Read pasted text into [{ name, index }]. The index belongs to the name above it,
+    // so club lines (one, two, or after the number) are simply skipped.
+    function readGhinText(text) {
+      const found = [];
+      let pending = "";
+      for (const raw of String(text || "").split(/\r?\n/)) {
+        const line = raw.trim().replace(/\s+/g, " ");
+        if (!line) continue;
+        const oneLine = line.match(/^(.+?)\s+(\+?\d{1,2}\.\d)$/);   // "Eric Bever 8.4" on one line
+        if (oneLine && ghinLooksLikeName(oneLine[1])) {
+          found.push({ name: oneLine[1], index: oneLine[2] });
+          pending = "";
+        } else if (GHIN_NUMBER.test(line)) {
+          if (pending) found.push({ name: pending, index: line });
+          pending = "";
+        } else if (!pending && ghinLooksLikeName(line)) {
+          pending = line;   // the first name-like line since the last number is the golfer
+        }
+      }
+      return found;
+    }
+
+    function loadGhinNames() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GHIN_NAMES_KEY) || "{}");
+        return saved && typeof saved === "object" ? saved : {};
+      } catch (error) {
+        return {};
+      }
+    }
+
+    // Every player on the trip, both teams, as { key: "a:p1", player }
+    function ghinPlayers() {
+      const list = [];
+      for (const side of ["a", "b"]) {
+        for (const player of roster[side]) if (player.name.trim()) list.push({ key: side + ":" + player.id, player: player });
+      }
+      return list;
+    }
+
+    // Who each trip player is on GHIN, worked out once when the check screen opens.
+    //   { "a:p1": { ghin: "Mike Farrell", how: "first name", ask: false, on: true } }
+    function matchGhin() {
+      const remembered = loadGhinNames();
+      const lower = function (s) { return s.trim().toLowerCase(); };
+      const has = function (name) { return ghinFound.find(function (g) { return lower(g.name) === lower(name); }); };
+      const picks = {};
+      const taken = {};   // GHIN name -> how many trip players matched it (two = not sure, ask)
+      for (const item of ghinPlayers()) {
+        const name = lower(item.player.name);
+        let match = null, how = "";
+        const memory = item.player.ghinName || remembered[name];
+        if (memory && has(memory)) { match = has(memory).name; how = "remembered"; }
+        else if (has(item.player.name)) { match = has(item.player.name).name; how = "full name"; }
+        else if (!name.includes(" ")) {
+          const firsts = ghinFound.filter(function (g) { return lower(g.name.split(" ")[0]) === name; });
+          const lasts = ghinFound.filter(function (g) { return lower(g.name.split(" ").slice(-1)[0]) === name; });
+          if (firsts.length === 1) { match = firsts[0].name; how = "first name"; }
+          else if (!firsts.length && lasts.length === 1) { match = lasts[0].name; how = "surname"; }
+        }
+        picks[item.key] = { ghin: match || "", how: how, ask: !match, on: Boolean(match) };
+        if (match) taken[match] = (taken[match] || 0) + 1;
+      }
+      // Two players matched to the same golfer: ask about both
+      for (const key of Object.keys(picks)) {
+        if (picks[key].ghin && taken[picks[key].ghin] > 1) picks[key] = { ghin: "", how: "", ask: true, on: false };
+      }
+      // A good guess for a nickname: a GHIN name starting with the same 3 letters ("Simmo" -> "Simpson")
+      for (const item of ghinPlayers()) {
+        const pick = picks[item.key];
+        if (!pick.ask) continue;
+        const start = lower(item.player.name).slice(0, 3);
+        const free = ghinFound.filter(function (g) { return !taken[g.name]; });
+        const guesses = start.length === 3 ? free.filter(function (g) {
+          return g.name.toLowerCase().split(" ").some(function (w) { return w.startsWith(start); });
+        }) : [];
+        if (guesses.length === 1) { pick.ghin = guesses[0].name; pick.on = true; }
+      }
+      return picks;
+    }
+
+    // Step 1: the paste sheet (opened again by "Paste another screenshot")
+    function openGhinPaste() {
+      openSheet({
+        title: ghinFound.length ? "Paste another screenshot" : "Paste handicaps from GHIN",
+        icon: "download",
+        text: "In the GHIN app, screenshot your Following list. Open it in Photos, press and hold a name, " +
+          "tap Select All, then Copy. Paste it here.",
+        input: { long: true, placeholder: "Paste here" },
+        yes: "Check matches",
+        onYes: function (text) {
+          const found = readGhinText(text);
+          if (!found.length && !ghinFound.length) {
+            tell("No handicaps found", "Nothing in that looked like a name followed by a handicap. Copy the text from the GHIN screenshot in Photos, then paste it again.");
+            return;
+          }
+          for (const g of found) {
+            ghinFound = ghinFound.filter(function (old) { return old.name.toLowerCase() !== g.name.toLowerCase(); });
+            ghinFound.push(g);
+          }
+          // Match again with everyone found so far, keeping any choice already made by hand
+          const kept = ghinPicks || {};
+          ghinPicks = matchGhin();
+          for (const key of Object.keys(kept)) if (kept[key].set && ghinPicks[key]) ghinPicks[key] = kept[key];
+          drawGhinCheck();
+        }
+      });
+    }
+
+    function closeGhinCheck() {
+      const screen = document.getElementById("ghin-check");
+      if (screen) screen.remove();
+      document.body.classList.remove("on-ghin");
+    }
+
+    // Step 2: check the matches, then update
+    function drawGhinCheck() {
+      if (!ghinPicks) ghinPicks = matchGhin();
+      let screen = document.getElementById("ghin-check");
+      if (!screen) {
+        screen = document.createElement("div");
+        screen.id = "ghin-check";
+        document.body.appendChild(screen);
+        document.body.classList.add("on-ghin");
+      }
+      screen.innerHTML = "";
+      const box = document.createElement("div");
+      box.className = "nines ghin-box";
+      screen.appendChild(box);
+
+      const cancel = function () { ghinFound = []; ghinPicks = null; closeGhinCheck(); };
+      box.appendChild(makeBestBallBar("Check handicaps", "Cancel", "", cancel));
+      box.appendChild(sectionTitle("Found " + ghinFound.length + " on GHIN"));
+
+      const used = {};
+      for (const key of Object.keys(ghinPicks)) if (ghinPicks[key].ghin) used[ghinPicks[key].ghin] = true;
+      const list = document.createElement("div");
+      list.className = "nines-group";
+      let count = 0;
+      for (const item of ghinPlayers()) {
+        const pick = ghinPicks[item.key];
+        const golfer = ghinFound.find(function (g) { return g.name === pick.ghin; });
+        const same = golfer && golfer.index === item.player.handicap;   // nothing to change
+        const changes = golfer && pick.on && !same;
+        if (changes) count++;
+        const row = document.createElement("div");
+        row.className = "ghin-row" + (golfer ? "" : " left");
+        const tick = document.createElement("input");
+        tick.type = "checkbox";
+        tick.className = "linked-tick";
+        tick.checked = Boolean(changes);
+        tick.disabled = !golfer || same;
+        tick.setAttribute("aria-label", "Update " + item.player.name);
+        tick.addEventListener("change", function () { pick.on = tick.checked; pick.set = true; drawGhinCheck(); });
+        row.appendChild(tick);
+
+        const who = document.createElement("div");
+        who.className = "ghin-who";
+        const name = document.createElement("b");
+        name.textContent = item.player.name;
+        who.appendChild(name);
+        const line = document.createElement("span");
+        if (!pick.ask) {
+          line.className = "ok";
+          line.textContent = pick.ghin + " · " + (same ? "same as now" : pick.how);
+        } else {
+          line.className = golfer ? "ask" : "";
+          line.textContent = golfer ? "Who is " + item.player.name + " on GHIN?" : "Not in the paste · stays " + (item.player.handicap || "blank");
+        }
+        who.appendChild(line);
+        // Not sure who they are: pick from the golfers found (the best guess is already picked)
+        if (pick.ask) {
+          const select = document.createElement("select");
+          select.className = "ghin-pick" + (golfer ? "" : " none");
+          select.setAttribute("aria-label", "Who is " + item.player.name + " on GHIN");
+          select.innerHTML = '<option value="">Not on GHIN</option>';
+          for (const g of ghinFound) {
+            if (used[g.name] && g.name !== pick.ghin) continue;   // each golfer goes to one player
+            const option = document.createElement("option");
+            option.value = g.name;
+            option.textContent = g.name + " · " + g.index;
+            option.selected = g.name === pick.ghin;
+            select.appendChild(option);
+          }
+          select.addEventListener("change", function () {
+            pick.ghin = select.value;
+            pick.on = Boolean(select.value);
+            pick.set = true;   // chosen by hand: kept if another screenshot is pasted
+            drawGhinCheck();
+          });
+          who.appendChild(select);
+        }
+        row.appendChild(who);
+
+        const index = document.createElement("div");
+        index.className = "ghin-index";
+        if (golfer && golfer.index !== item.player.handicap) {
+          const old = document.createElement("s");
+          old.textContent = item.player.handicap;
+          index.appendChild(old);
+        }
+        index.append(golfer ? golfer.index : item.player.handicap || "–");
+        row.appendChild(index);
+        list.appendChild(row);
+      }
+      box.appendChild(list);
+
+      const others = ghinFound.filter(function (g) { return !used[g.name]; });
+      if (others.length) {
+        box.appendChild(sectionTitle("Not on this trip"));
+        box.appendChild(ninesNote(others.map(function (g) { return g.name + " " + g.index; }).join(" · ") + ". Left out."));
+      }
+
+      const again = document.createElement("button");
+      again.className = "nines-plain";
+      again.innerHTML = icon("plus") + "Paste another screenshot";
+      again.addEventListener("click", openGhinPaste);
+      box.appendChild(again);
+
+      const update = document.createElement("button");
+      update.className = "nines-big";
+      update.textContent = count ? "Update " + count + (count === 1 ? " handicap" : " handicaps") : "All up to date";
+      update.disabled = !count;
+      update.addEventListener("click", function () {
+        const remembered = loadGhinNames();
+        const today = new Date().toISOString().slice(0, 10);
+        const picks = ghinPicks;
+        closeGhinCheck();
+        const before = JSON.stringify(tripObject());   // for Undo, like deleteWithUndo()
+        (function () {
+          for (const item of ghinPlayers()) {
+            const pick = picks[item.key];
+            const golfer = ghinFound.find(function (g) { return g.name === pick.ghin; });
+            if (!golfer || !pick.on || golfer.index === item.player.handicap) continue;
+            item.player.handicap = golfer.index;
+            item.player.ghinName = golfer.name;
+            item.player.ghinDate = today;
+            remembered[item.player.name.trim().toLowerCase()] = golfer.name;   // next time, no need to ask
+          }
+          localStorage.setItem(GHIN_NAMES_KEY, JSON.stringify(remembered));
+        })();
+        drawTrip();
+        toast(count + (count === 1 ? " handicap" : " handicaps") + " updated", { label: "Undo", icon: "check", run: function () {
+          const wasOpen = rosterOpen;
+          replaceTrip(JSON.parse(before));
+          rosterOpen = wasOpen;   // stay on the Players list
+          drawTrip();
+          toast("Handicaps put back");
+        } });
+        ghinFound = [];
+        ghinPicks = null;
+      });
+      const actions = document.createElement("div");
+      actions.className = "sticky-actions";
+      actions.appendChild(update);
+      box.appendChild(actions);
     }
 
     // Build one hole button: tapping it adds a letter for the next hole.

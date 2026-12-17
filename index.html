@@ -1345,6 +1345,28 @@
       font-family: inherit;
     }
 
+    .slope-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .slope-cell { font-size: 12px; opacity: 0.85; }
+    .slope-cell input {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 40px;
+      margin-top: 2px;
+      font-size: 17px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      border-radius: 8px;
+      border: 0;
+      padding: 0;
+    }
+    .bb-shots-label small { display: block; font-size: 11px; }
+
     .si-help {
       font-size: 12px;
       opacity: 0.8;
@@ -2147,7 +2169,7 @@
     /* The course card reuses the trip's Scorecard boxes, recoloured for a white card */
     .nines .stroke-index { margin-top: 0; padding: 4px 14px 14px; }
     .nines .stroke-index summary { font-weight: bold; padding: 10px 0; }
-    .nines .si-cell input, .nines .paste-row { background: var(--field); color: var(--ink); }
+    .nines .si-cell input, .nines .slope-cell input, .nines .paste-row { background: var(--field); color: var(--ink); }
     .nines .course-row select { background: var(--field); }
     .nines .course-row button { background: var(--chip); color: var(--ink); }
 
@@ -3384,6 +3406,11 @@
       <p><b>Four-ball example:</b> Simmo 12, CP3 8 v Bolding 15, Mike 6. 90% makes them 10.8, 7.2, 13.5 and 5.4, which round to 11, 7, 14 and 5. Mike is lowest and gets 0; Simmo gets 6, CP3 2 and Bolding 9.</p>
       <p><b>Foursomes example:</b> Simmo &amp; CP3 (12 + 8) × 50% = 10. Bolding &amp; Mike (15 + 6) × 50% = 10½, which rounds to 11. So Bolding &amp; Mike get 1.</p>
       <p>The shots then go on the hardest holes first, using the round's stroke index (SI): 3 shots means one shot on the holes with SI 1, 2 and 3. More than 18 shots means a second shot on the hardest holes. A plus handicap is typed with a + (like +2) and counts as below zero.</p>
+      <h3>Course handicaps (Slope and Rating)</h3>
+      <p>The handicap under Players is a GHIN <b>Index</b>. A hard course from the back tees gives more shots than that, an easy one fewer. To allow for it, open the round's <b>Scorecard</b> and fill in <b>Slope</b> and <b>Course Rating</b> for the tees you're playing (they're on the scorecard, or in GHIN). It only switches on with both filled in and all 18 pars.</p>
+      <p>Then each Index becomes a <b>course handicap</b> before the three steps above: Index × Slope ÷ 113 + (Rating − Par), to the nearest whole number.</p>
+      <p><b>Example:</b> Slope 135, Rating 72.8, Par 72. Simmo 12.4 × 135 ÷ 113 + 0.8 = 15.6, so 16. Mike 7.6 becomes 9.9, so 10. In Singles Simmo gets 6 shots (only 4 without Slope and Rating).</p>
+      <p>Games use it too: Best ball, Nines, Skins and Nassau have the same boxes in their Scorecard (a game on a group card takes them from its round). Leave them blank and handicaps are used just as typed. Saved courses keep their Slope and Rating.</p>
     </section>
 
     <section>
@@ -3611,7 +3638,8 @@
       // shotsMode: "auto" = shots worked out from the roster handicaps, "manual" = the captain
       //   types them, "none" = everyone plays off scratch. allowance: the share of handicap used
       //   when worked out, e.g. 90; 0 means the usual one for the format (see USUAL_ALLOWANCE).
-      const round = { name: name, format: format, strokeIndex: [], pars: [], matches: [], contests: [], skins: null, cards: {},
+      // slope, rating: the tees' Slope and Course Rating (blank = handicaps used as typed)
+      const round = { name: name, format: format, strokeIndex: [], pars: [], slope: "", rating: "", matches: [], contests: [], skins: null, cards: {},
         shotsMode: "auto", allowance: 0 };
       for (let i = 0; i < numberOfMatches; i++) {
         round.matches.push(newMatch());
@@ -3800,6 +3828,44 @@
       return Math.floor(x + 0.5 + 1e-9);
     }
 
+    // Slope and Course Rating, for the tees being played (typed in the Scorecard of a round or game).
+    // With both filled in, and all 18 pars, each handicap index becomes a course handicap:
+    //   Index × Slope ÷ 113 + (Rating − Par), to the nearest whole number
+    // e.g. 12.4 × 135 ÷ 113 + (72.8 − 72) = 15.6 → 16. Left blank, handicaps are used as typed.
+    function courseNumbers(obj) {
+      if (!obj || !obj.slope || !obj.rating) return null;
+      const slope = Number(String(obj.slope).trim());
+      const rating = Number(String(obj.rating).trim().replace(",", "."));
+      if (!Number.isInteger(slope) || slope < 55 || slope > 155) return null;
+      if (!Number.isFinite(rating) || rating < 50 || rating > 90) return null;
+      if (!parsReady(obj)) return null;
+      return { slope: slope, rating: rating, par: parTotal(obj) };
+    }
+
+    function courseHandicapExact(index, course) {
+      return index * course.slope / 113 + (course.rating - course.par);
+    }
+
+    // A handicap index as a course handicap (or unchanged when Slope and Rating aren't filled in)
+    function courseHandicap(index, obj) {
+      const course = courseNumbers(obj);
+      if (!course || !Number.isFinite(index)) return index;
+      return roundHalfUp(courseHandicapExact(index, course));
+    }
+
+    // The sum in words, e.g. "Index × 135 ÷ 113 + 0.8"
+    function courseSumText(course) {
+      const diff = Math.round((course.rating - course.par) * 10) / 10;
+      return "Index × " + course.slope + " ÷ 113 " + (diff < 0 ? "− " + (-diff) : "+ " + diff);
+    }
+
+    // Keep only sensible Slope and Rating text from a save
+    function cleanCourseNumbers(saved, obj) {
+      for (const key of ["slope", "rating"]) {
+        if (saved && typeof saved[key] === "string") obj[key] = saved[key].slice(0, 5);
+      }
+    }
+
     // A number for the explanation line: 10.5 -> "10½", 10.8 -> "10.8", 11 -> "11", -2 -> "+2" (a plus handicap)
     function niceNumber(x) {
       if (x < 0) return "+" + niceNumber(-x);
@@ -3818,11 +3884,23 @@
       // Who gets a number: each player, or each pair in Foursomes and Scramble
       const entries = [];   // { side, slot, name, full: "12", playing: 11 }
       const missing = [];
+      const course = courseNumbers(round);   // Slope and Rating filled in: use course handicaps
+      const courseParts = [];
       for (const side of ["a", "b"]) {
         const players = [];
         for (let k = 0; k < playersPerSide(round); k++) {
           const player = roster[side].find(function (p) { return p.id === match[side][k]; });
-          if (player) players.push({ slot: k, name: player.name || "Unnamed", h: handicapNumber(player.handicap) });
+          if (!player) continue;
+          const name = player.name || "Unnamed";
+          let h = handicapNumber(player.handicap);
+          if (course && !isNaN(h)) {
+            const exact = courseHandicapExact(h, course);
+            const whole = roundHalfUp(exact);
+            courseParts.push(name + " " + niceNumber(h) + " → " + niceNumber(Math.round(exact * 10) / 10) +
+              (Math.round(exact * 10) / 10 !== whole ? " → " + niceNumber(whole) : ""));
+            h = whole;
+          }
+          players.push({ slot: k, name: name, h: h });
         }
         for (const player of players) {
           if (isNaN(player.h)) missing.push(player.name);
@@ -3882,6 +3960,11 @@
       else if (pct === 100) intro = "Handicaps: ";
       else intro = pct + "% of handicaps: ";
       let why = intro + parts.join(", ") + ". ";
+      if (course) {
+        // With 100% the course handicaps are already the numbers used, so don't list them twice
+        why = "Course handicaps (" + courseSumText(course) + "): " + courseParts.join(", ") + ". " +
+          (intro === "Handicaps: " ? "" : why);
+      }
       if (getting.length === 0) why += "All the same, so no shots.";
       else why += lowName + (pairs ? " play" : " plays") + " off 0, so the shots are: " + getting.join(", ") + ".";
       return { shots: shots, why: why };
@@ -3955,6 +4038,7 @@
                 return typeof v === "string" ? v : "";
               });
             }
+            cleanCourseNumbers(savedRound, round);
             if (Array.isArray(savedRound.matches)) round.matches = savedRound.matches.map(cleanMatch);
             // Rounds saved before shots were worked out stay on typed shots, so nothing changes mid-trip
             round.shotsMode = SHOTS_MODES.includes(savedRound.shotsMode) ? savedRound.shotsMode : "manual";
@@ -4828,6 +4912,8 @@
         if (!found) { delete game.card; continue; }
         game.strokeIndex = found.round.strokeIndex.slice();
         game.pars = found.round.pars.slice();
+        game.slope = found.round.slope;
+        game.rating = found.round.rating;
         const rows = cardRows(found.round, found.card);
         for (const p of game.players) {
           const row = rows.find(function (r) { return r.key === p.key; });
@@ -4844,12 +4930,33 @@
         .sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
     }
 
-    // Strokes from the roster handicaps: each handicap minus the lowest (blank if any is missing)
-    function strokesFromHandicaps(players) {
+    // After a round's or game's Slope, Rating or course changes: refill the strokes of side games
+    // that come from handicaps (linked to that round's cards, or the game itself), so they use the new numbers
+    function courseNumbersChanged(obj) {
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.type === "bestball") continue;   // best ball works its shots out as it goes
+        if (game === obj) {
+          strokesFromGameHandicaps(id);   // only when every player has a pasted handicap
+        } else if (game.card) {
+          const found = findCard(game.card);
+          if (found && found.round === obj) {
+            game.slope = obj.slope;
+            game.rating = obj.rating;
+            game.pars = obj.pars.slice();
+            strokesFromHandicaps(game.players, obj);
+          }
+        }
+      }
+    }
+
+    // Strokes from the roster handicaps: each handicap minus the lowest (blank if any is missing).
+    // course: the round or game, so Slope and Rating (if filled in) turn them into course handicaps
+    function strokesFromHandicaps(players, course) {
       const handicaps = players.map(function (p) {
         const side = p.key.slice(0, 1), id = p.key.slice(2);
         const player = roster[side] && roster[side].find(function (x) { return x.id === id; });
-        return player ? parseFloat(player.handicap) : NaN;
+        return player ? courseHandicap(handicapNumber(player.handicap), course) : NaN;
       });
       if (handicaps.some(isNaN)) return;
       const lowest = Math.min.apply(null, handicaps);
@@ -4863,7 +4970,7 @@
       const most = type === "nines" ? 3 : 4;
       game.players = rows.slice(0, most).map(function (row) { return { name: row.name, strokes: "", key: row.key }; });
       if (type === "nassau") sortBySide(game.players);
-      strokesFromHandicaps(game.players);
+      strokesFromHandicaps(game.players, round);
       game.card = cardId;
       const id = newNinesId();
       ninesGames[id] = game;
@@ -7902,7 +8009,7 @@
     // ---------- Saved courses ----------
     // Courses are kept in their own spot, like History, so Start over doesn't touch them.
     // Each one is a name, its 18 stroke index numbers and (if typed) its pars, e.g.
-    //   { id: "k3x9a1", name: "Pinehurst No. 2", strokeIndex: ["11", "5", ...], pars: ["4", "4", ...] }
+    //   { id: "k3x9a1", name: "Pinehurst No. 2", strokeIndex: ["11", "5", ...], pars: ["4", "4", ...], slope: "135", rating: "72.8" }
     const COURSES_KEY = "tripcup-courses";
 
     function loadCourses() {
@@ -7921,15 +8028,33 @@
       localStorage.setItem(COURSES_KEY, JSON.stringify(list));
     }
 
-    // Which saved course has exactly this round's stroke index? (like a lookup that
-    // matches all 18 numbers). Returns null if none do.
+    // ---------- Built-in courses ----------
+    // Courses written into the app itself, so they're on every phone (Safari and the Home Screen
+    // app alike) and can't be deleted by accident. One entry per set of tees. Same shape as a
+    // saved course; every value is text, 18 pars and 18 stroke index numbers, holes 1 to 18:
+    //   { id: "b-pinehurst8-blue", name: "Pinehurst No. 8 · Blue",
+    //     pars: ["4", "5", "3", ...], strokeIndex: ["7", "1", "17", ...], slope: "135", rating: "72.8" },
+    const BUILT_IN_COURSES = [
+    ];
+
+    // Every course to pick from: the built-in ones first, then the ones saved on this phone
+    function allCourses() {
+      const builtIn = BUILT_IN_COURSES.map(function (c) { return Object.assign({ builtIn: true }, c); });
+      return builtIn.concat(loadCourses());
+    }
+
+    // Which course has exactly this round's stroke index? (like a lookup that matches all
+    // 18 numbers). Different tees of one course share a stroke index, so one whose Slope and
+    // Rating match too comes first. Returns null if none match.
     function matchingCourse(round, courses) {
-      return courses.find(function (course) {
+      const same = courses.filter(function (course) {
         for (let h = 0; h < HOLES_PER_MATCH; h++) {
           if (String(course.strokeIndex[h] || "") !== String(round.strokeIndex[h] || "")) return false;
         }
         return true;
-      }) || null;
+      });
+      return same.find(function (c) { return (c.slope || "") === (round.slope || "") && (c.rating || "") === (round.rating || ""); }) ||
+        same[0] || null;
     }
 
     // Are all 18 pars filled in (each 3 to 6)?
@@ -7989,7 +8114,7 @@
         else openStrokeIndex.delete(round);
       });
 
-      const courses = loadCourses();
+      const courses = allCourses();
       const summary = document.createElement("summary");
       function updateSummary() {
         // e.g. "Scorecard · Par 72 · Stroke index ✓ · Pinehurst No. 2"
@@ -7997,8 +8122,23 @@
         const parts = ["Scorecard"];
         if (parsReady(round)) parts.push("Par " + parTotal(round));
         parts.push(strokeIndexReady(round) ? "Stroke index ✓" : "Stroke index (not set)");
+        if (courseNumbers(round)) parts.push("Slope " + courseNumbers(round).slope);
         if (course && strokeIndexReady(round)) parts.push(course.name);
         summary.textContent = parts.join(" · ");
+        if (courseNote) courseNote.textContent = courseNoteText();
+      }
+      // Under the Slope and Rating boxes: what they do, or what's still missing
+      let courseNote = null;
+      function courseNoteText() {
+        const course = courseNumbers(round);
+        if (course) return "Handicaps are turned into course handicaps for these tees: " + courseSumText(course) +
+          " (Rating " + course.rating + " − Par " + course.par + "), to the nearest whole number.";
+        if (round.slope || round.rating) {
+          if (!round.slope || !round.rating) return "Fill in both to use them.";
+          if (!parsReady(round)) return "Fill in all 18 pars too, to use them.";
+          return "Slope is a whole number from 55 to 155; Course Rating is like 72.8.";
+        }
+        return "Optional, from the scorecard or GHIN for the tees you play. With both filled in, handicaps become course handicaps.";
       }
       updateSummary();
       box.appendChild(summary);
@@ -8010,13 +8150,25 @@
       picker.setAttribute("aria-label", "Saved course");
       const none = document.createElement("option");
       none.value = "";
-      none.textContent = courses.length ? "Pick a saved course…" : "No saved courses yet";
+      none.textContent = courses.length ? "Pick a course…" : "No saved courses yet";
       picker.appendChild(none);
-      for (const course of courses) {
-        const option = document.createElement("option");
-        option.value = course.id;
-        option.textContent = course.name;
-        picker.appendChild(option);
+      // Built-in courses and this phone's saved ones in two groups (just one list if only one kind)
+      const builtInList = courses.filter(function (c) { return c.builtIn; });
+      const phoneList = courses.filter(function (c) { return !c.builtIn; });
+      for (const group of [["Your courses", builtInList], ["Saved on this phone", phoneList]]) {
+        if (!group[1].length) continue;
+        let holder = picker;
+        if (builtInList.length && phoneList.length) {
+          holder = document.createElement("optgroup");
+          holder.label = group[0];
+          picker.appendChild(holder);
+        }
+        for (const course of group[1]) {
+          const option = document.createElement("option");
+          option.value = course.id;
+          option.textContent = course.name;
+          holder.appendChild(option);
+        }
       }
       const current = matchingCourse(round, courses);
       picker.value = current ? current.id : "";
@@ -8026,6 +8178,8 @@
         if (!course) return;
         round.strokeIndex = course.strokeIndex.slice();
         if (Array.isArray(course.pars) && course.pars.length) round.pars = course.pars.slice();
+        if (course.slope && course.rating) { round.slope = course.slope; round.rating = course.rating; }
+        courseNumbersChanged(round);
         openStrokeIndex.add(round);   // keep the boxes open after the redraw
         drawTrip();
       });
@@ -8035,10 +8189,10 @@
       const removeCourse = document.createElement("button");
       removeCourse.innerHTML = icon("trash");
       removeCourse.setAttribute("aria-label", "Delete saved course");
-      removeCourse.disabled = !current;
+      removeCourse.disabled = !current || current.builtIn;   // built-in courses can't be deleted
       removeCourse.addEventListener("click", function () {
-        const course = matchingCourse(round, loadCourses());
-        if (!course) return;
+        const course = matchingCourse(round, allCourses());
+        if (!course || course.builtIn) return;
         // Saved courses live apart from the trip, so they keep their own copy for Undo
         const before = loadCourses();
         saveCourses(before.filter(function (c) { return c.id !== course.id; }));
@@ -8118,6 +8272,41 @@
       }
       box.appendChild(parGrid);
 
+      // Slope and Course Rating for the tees being played (optional)
+      const courseTitle = document.createElement("div");
+      courseTitle.className = "si-title";
+      courseTitle.textContent = "Slope and Course Rating";
+      box.appendChild(courseTitle);
+      const slopeRow = document.createElement("div");
+      slopeRow.className = "slope-row";
+      for (const field of [["slope", "Slope", "e.g. 135", "numeric", 3], ["rating", "Course Rating", "e.g. 72.8", "decimal", 5]]) {
+        const cell = document.createElement("label");
+        cell.className = "slope-cell";
+        cell.textContent = field[1];
+        const input = document.createElement("input");
+        input.type = "text";
+        input.inputMode = field[3];
+        input.maxLength = field[4];
+        input.placeholder = field[2];
+        input.value = round[field[0]] || "";
+        // The shots change as you type: refill game strokes and update the shot boxes in place
+        // (no full redraw, so tapping from one box to the other keeps working)
+        input.addEventListener("input", function () {
+          round[field[0]] = input.value.trim();
+          updateSummary();
+          courseNumbersChanged(round);
+          refreshShotHints();
+          save();
+        });
+        cell.appendChild(input);
+        slopeRow.appendChild(cell);
+      }
+      box.appendChild(slopeRow);
+      courseNote = document.createElement("p");
+      courseNote.className = "si-help";
+      courseNote.textContent = courseNoteText();
+      box.appendChild(courseNote);
+
       const siTitle = document.createElement("div");
       siTitle.className = "si-title";
       siTitle.textContent = "Stroke index (Handicap row)";
@@ -8180,10 +8369,13 @@
             ask({ title: "Replace \"" + same.name + "\"?", text: "There's already a course with that name. Replace its numbers with these?", yes: "Replace", icon: "bookmark" }, function () {
               same.strokeIndex = round.strokeIndex.slice();
               same.pars = round.pars.slice();
+              same.slope = round.slope || "";
+              same.rating = round.rating || "";
               save();
             });
           } else {
-            list.push({ id: "k" + Math.random().toString(36).slice(2, 8), name: name, strokeIndex: round.strokeIndex.slice(), pars: round.pars.slice() });
+            list.push({ id: "k" + Math.random().toString(36).slice(2, 8), name: name, strokeIndex: round.strokeIndex.slice(), pars: round.pars.slice(),
+              slope: round.slope || "", rating: round.rating || "" });
             save();
           }
         });
@@ -8269,7 +8461,7 @@
         type: type,
         created: Date.now(),
         players: newPlayers(GAME_TYPES[type].players),
-        strokeIndex: [], pars: [], scores: [], multipliers: [], sweep: true,
+        strokeIndex: [], pars: [], slope: "", rating: "", scores: [], multipliers: [], sweep: true,
         carry: true, backDouble: false, autoPress: true, presses: [], times: []
       };
     }
@@ -8292,6 +8484,7 @@
         }
       }
       if (typeof saved.card === "string" && /^c[a-z0-9]+$/.test(saved.card)) game.card = saved.card;
+      cleanCourseNumbers(saved, game);
       for (const key of ["strokeIndex", "pars"]) {
         if (Array.isArray(saved[key])) {
           game[key] = saved[key].slice(0, HOLES_PER_MATCH).map(function (v) { return typeof v === "string" ? v : ""; });
@@ -8694,6 +8887,8 @@
           if (last) {
             game.strokeIndex = last.strokeIndex.slice();
             game.pars = last.pars.slice();
+            game.slope = last.slope || "";
+            game.rating = last.rating || "";
           }
           const id = newNinesId();
           ninesGames[id] = game;
@@ -8734,7 +8929,7 @@
     function newBestBall() {
       const game = {
         type: "bestball", created: Date.now(), size: 2, count: 1, allowance: 100,
-        strokeIndex: [], pars: [], players: [], scores: [], times: [], teams: {}
+        strokeIndex: [], pars: [], slope: "", rating: "", players: [], scores: [], times: [], teams: {}
       };
       game.teams[newTeamId()] = newBestTeam(2, 1);
       game.teams[newTeamId()] = newBestTeam(2, 1, 1);
@@ -8763,6 +8958,7 @@
           game[key] = saved[key].slice(0, HOLES_PER_MATCH).map(function (v) { return typeof v === "string" ? v : ""; });
         }
       }
+      cleanCourseNumbers(saved, game);
       const teams = saved.teams && typeof saved.teams === "object" ? saved.teams : {};
       for (const id of Object.keys(teams)) {
         const t = teams[id];
@@ -8807,13 +9003,14 @@
       return team.players.length === 2 ? names.join(" & ") : names.join(", ");
     }
 
-    // A player's shots for the round: full or 85% of handicap (halves round up), or typed
+    // A player's shots for the round: full or 85% of handicap (halves round up), or typed.
+    // With Slope and Rating filled in, the handicap is the course handicap.
     function bestShots(game, player) {
       if (game.allowance === 0) {
         const n = parseInt(player.shots, 10);
         return n > 0 ? n : 0;
       }
-      const hcp = handicapNumber(player.hcp);
+      const hcp = courseHandicap(handicapNumber(player.hcp), game);
       if (!Number.isFinite(hcp)) return 0;
       return Math.max(0, roundHalfUp(hcp * game.allowance / 100));   // a plus handicap plays off 0
     }
@@ -9062,8 +9259,15 @@
             label.className = "nines-strokes-label bb-shots-label";
             const showShots = function () {
               label.textContent = typed ? "shots" : Number.isFinite(handicapNumber(player.hcp)) ? bestShots(nines, player) + " shots" : "hcp";
+              // With Slope and Rating: the course handicap the shots came from, e.g. "16 × 85%"
+              if (!typed && courseNumbers(nines) && Number.isFinite(handicapNumber(player.hcp))) {
+                const from = document.createElement("small");
+                from.textContent = niceNumber(courseHandicap(handicapNumber(player.hcp), nines)) + " × " + nines.allowance + "%";
+                label.appendChild(from);
+              }
             };
             showShots();
+            liveLines.push({ element: label, update: showShots });   // Slope or Rating changed
             name.addEventListener("input", function () { player.name = name.value; saveNines(); });
             // Picking someone from the trip's players fills in their handicap
             name.addEventListener("change", function () {
@@ -9485,7 +9689,7 @@
           const order = rows.map(function (r) { return r.key; });
           nines.players.sort(function (x, y) { return order.indexOf(x.key) - order.indexOf(y.key); });
           if (nines.type === "nassau") sortBySide(nines.players);
-          strokesFromHandicaps(nines.players);
+          strokesFromHandicaps(nines.players, nines);
           nines.presses = [];
           drawTrip();
         });
@@ -9589,6 +9793,10 @@
           strokes.className = "nines-strokes";
           strokes.setAttribute("aria-label", "Player " + (i + 1) + " strokes");
           strokes.addEventListener("input", function () { nines.players[i].strokes = strokes.value.trim(); saveNines(); });
+          // Slope or Rating typed below: the strokes are worked out again from pasted handicaps
+          liveLines.push({ element: strokes, update: function () {
+            if (document.activeElement !== strokes) strokes.value = nines.players[i].strokes;
+          } });
           const strokesLabel = document.createElement("span");
           strokesLabel.className = "nines-strokes-label";
           strokesLabel.textContent = "strokes";
@@ -9624,7 +9832,7 @@
 
       box.appendChild(sectionTitle("Course"));
       if (nines.card) {
-        box.appendChild(ninesNote("Linked to a group card: the stroke index, pars and scores come from the card's round."));
+        box.appendChild(ninesNote("Linked to a group card: the stroke index, pars, Slope, Rating and scores come from the card's round."));
       } else {
         const card = makeStrokeIndex(nines);
         card.classList.add("nines-group");
@@ -10719,6 +10927,9 @@
         return "Strokes not worked out yet: " + missing.map(function (p) { return p.name || "a player"; }).join(", ") +
           (missing.length === 1 ? " wasn't" : " weren't") + " in the paste. Type their strokes in Setup, or paste again.";
       }
+      if (courseNumbers(game)) {
+        game.players.forEach(function (p, i) { whole[i] = courseHandicap(handicapNumber(p.hcp), game); });
+      }
       const lowest = Math.min.apply(null, whole);
       game.players.forEach(function (p, i) { p.strokes = String(whole[i] - lowest); });
       return "";
@@ -11779,6 +11990,8 @@
       const round = newRound("Round " + (rounds.length + 1), last.format, last.matches.length);
       round.strokeIndex = last.strokeIndex.slice();   // usually the same course; easy to change
       round.pars = last.pars.slice();
+      round.slope = last.slope || "";
+      round.rating = last.rating || "";
       // Same side games on the same holes, with no winners yet
       round.contests = last.contests.map(function (c) {
         const copy = newContest(c.type);
@@ -12391,7 +12604,9 @@
             id: course.id || "k" + Math.random().toString(36).slice(2, 8),
             name: course.name,
             strokeIndex: course.strokeIndex.slice(0, HOLES_PER_MATCH),
-            pars: Array.isArray(course.pars) ? course.pars.slice(0, HOLES_PER_MATCH) : []
+            pars: Array.isArray(course.pars) ? course.pars.slice(0, HOLES_PER_MATCH) : [],
+            slope: typeof course.slope === "string" ? course.slope : "",
+            rating: typeof course.rating === "string" ? course.rating : ""
           });
         }
         courses.sort(function (x, y) { return x.name.localeCompare(y.name); });

@@ -70,8 +70,9 @@ It's a side project and a possible small business later.
   accidents and pranks, not a determined hacker). Scoring stays open to anyone with the code.
 - A match can't score its first hole (tap buttons, Quick score, starting a group card) until `matchNeeds()` is happy:
   players picked (if the trip has players), handicaps when shots are worked out, stroke index when anyone gets shots.
-  `askToFix()` offers Fix it: Edit setup with the boxes outlined in red (`needed` keys like "hcp:p1", "si:r0:4",
-  `markIfNeeded()`, class `needs-input`). Games' Start buttons do the same on their setup (`showGameNeeds()`).
+  `askToFix()` offers Fix it: Edit setup with the boxes outlined (`needed` keys like "hcp:p1", "si:r0:4",
+  `markIfNeeded()`, class `needs-input`: dashed amber, not red, so it never looks like Team B or Delete; empty text
+  boxes say "Needed" (12px, fits a 320-wide phone), pickers say "Pick"). Games' Start buttons do the same on their setup (`showGameNeeds()`).
 - Each phone remembers who is holding it ("I'm ___" on the Matches tab, `tripcup-me`);
   that player's current match is pinned at the top, with a big Quick score button under it: a full
   screen (`makeQuickScreen()`, `quickHere`, `body.on-quick` hides the scoreboard) with the hole number, coloured

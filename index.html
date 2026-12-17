@@ -1346,10 +1346,24 @@
     }
 
     /* A box that must be filled in before play can start */
-    /* a bright red that shows on white cards and on the green round header alike */
+    /* Dashed amber: dashes stand out whatever the team colours (team borders are solid),
+       and amber reads as "to do" rather than "wrong". Empty text boxes say "Needed". */
     .needs-input {
-      box-shadow: 0 0 0 3px #ff5449 !important;
-      border-color: #ff5449 !important;
+      outline: 2.5px dashed #d48a00 !important;
+      outline-offset: 2px;
+      box-shadow: none !important;
+      border-color: transparent !important;
+    }
+    /* Small padding so "Needed" fits even in the narrow handicap boxes */
+    input.handicap.needs-input:placeholder-shown,
+    input.nines-strokes.needs-input:placeholder-shown { padding-left: 2px !important; padding-right: 2px !important; }
+    select.needs-input { color: #a86c00; font-weight: 700; }
+    .needs-input::placeholder { color: #a86c00; font-weight: 700; font-size: 12px; opacity: 1; }
+    .round-header .needs-input { outline-color: #ffc046 !important; }   /* on the green round header */
+    body.sunlight .needs-input { outline: 3px dashed #b36b00 !important; }
+    @media (prefers-color-scheme: dark) {
+      .needs-input { outline-color: #ffc046 !important; }
+      .needs-input::placeholder, select.needs-input { color: #ffc046; }
     }
 
     .slope-row {
@@ -3384,7 +3398,7 @@
         <li>Open <b>Scorecard</b> and fill in the Par and "Handicap" (SI) rows (1 = hardest hole). Quick way on iPhone: point the Camera at the scorecard, tap the text button, select one row, Copy, and paste it into the box. Tap <b>Save as a course</b> so next time you can just pick the course from the list.</li>
         <li>In each match, pick the players. Their <b>shots</b> fill themselves in from the handicaps (green boxes), with a grey line underneath showing the sum. To change one, just type over it: the box gets a dark outline. Empty the box, or tap <span class="btn-name">Use worked out</span>, to go back.</li>
         <li>Tap <span class="btn-name">Done — back to scoring</span>. You can come back and change things any time, even mid-round.</li>
-        <li>Missed something? A match (or game) won't start until it has what it needs: its players, their handicaps when shots are worked out, and the stroke index when anyone gets shots. Tap <span class="btn-name">Fix it</span> and the boxes still to fill in are outlined in red.</li>
+        <li>Missed something? A match (or game) won't start until it has what it needs: its players, their handicaps when shots are worked out, and the stroke index when anyone gets shots. Tap <span class="btn-name">Fix it</span> and the boxes still to fill in get a dashed outline (and say <b>Needed</b>).</li>
         <li>Removed something by mistake (a player, match, round, game or saved trip)? Tap <b>Undo</b> in the message at the top straight away.</li>
       </ol>
     </section>
@@ -4160,7 +4174,16 @@
       // because a box can be filled in but wrong (a number used twice)
       if (element.value && !key.startsWith("si:")) { needed.delete(key); return; }
       element.classList.add("needs-input");
-      const clear = function () { needed.delete(key); element.classList.remove("needs-input"); };
+      // Say it in the box: "Needed" (not in the tiny stroke index boxes, which just get the outline)
+      const before = element.placeholder;
+      if (element.tagName === "INPUT" && !key.startsWith("si:")) element.placeholder = "Needed";
+      // A player picker says "Pick" (its text stays 17px so the iPhone doesn't zoom in, and "Needed" wouldn't fit on small phones)
+      if (element.tagName === "SELECT" && element.options[0] && !element.value) element.options[0].textContent = "Pick";
+      const clear = function () {
+        needed.delete(key);
+        element.classList.remove("needs-input");
+        if (element.tagName === "INPUT") element.placeholder = before;
+      };
       element.addEventListener("input", clear, { once: true });
       element.addEventListener("change", clear, { once: true });
     }
@@ -4241,10 +4264,10 @@
       return false;
     }
 
-    // The sheet: "Fix it" goes to Edit setup with the boxes outlined in red
+    // The sheet: "Fix it" goes to Edit setup with the boxes outlined
     function askToFix(title, needs, round) {
       const locked = !editing && setupLocked();
-      ask({ title: title, text: needs.text + " The boxes to fill in are outlined in red." +
+      ask({ title: title, text: needs.text + " The boxes to fill in have a dashed outline." +
         (locked ? " Setup is locked, so the captain needs to do this." : ""), yes: "Fix it", icon: "edit" }, function () {
         needed = new Set(needs.keys);
         scrollToNeeded = true;
@@ -4262,7 +4285,7 @@
       needed = new Set(keys);
       scrollToNeeded = true;
       drawTrip();
-      tell(title, text + " The boxes to fill in are outlined in red.");
+      tell(title, text + " The boxes to fill in have a dashed outline.");
     }
 
     // How many shots someone gets on a hole, given their total shots and the hole's stroke index.

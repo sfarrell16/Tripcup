@@ -8028,15 +8028,33 @@
       localStorage.setItem(COURSES_KEY, JSON.stringify(list));
     }
 
-    // Which saved course has exactly this round's stroke index? (like a lookup that
-    // matches all 18 numbers). Returns null if none do.
+    // ---------- Built-in courses ----------
+    // Courses written into the app itself, so they're on every phone (Safari and the Home Screen
+    // app alike) and can't be deleted by accident. One entry per set of tees. Same shape as a
+    // saved course; every value is text, 18 pars and 18 stroke index numbers, holes 1 to 18:
+    //   { id: "b-pinehurst8-blue", name: "Pinehurst No. 8 · Blue",
+    //     pars: ["4", "5", "3", ...], strokeIndex: ["7", "1", "17", ...], slope: "135", rating: "72.8" },
+    const BUILT_IN_COURSES = [
+    ];
+
+    // Every course to pick from: the built-in ones first, then the ones saved on this phone
+    function allCourses() {
+      const builtIn = BUILT_IN_COURSES.map(function (c) { return Object.assign({ builtIn: true }, c); });
+      return builtIn.concat(loadCourses());
+    }
+
+    // Which course has exactly this round's stroke index? (like a lookup that matches all
+    // 18 numbers). Different tees of one course share a stroke index, so one whose Slope and
+    // Rating match too comes first. Returns null if none match.
     function matchingCourse(round, courses) {
-      return courses.find(function (course) {
+      const same = courses.filter(function (course) {
         for (let h = 0; h < HOLES_PER_MATCH; h++) {
           if (String(course.strokeIndex[h] || "") !== String(round.strokeIndex[h] || "")) return false;
         }
         return true;
-      }) || null;
+      });
+      return same.find(function (c) { return (c.slope || "") === (round.slope || "") && (c.rating || "") === (round.rating || ""); }) ||
+        same[0] || null;
     }
 
     // Are all 18 pars filled in (each 3 to 6)?
@@ -8096,7 +8114,7 @@
         else openStrokeIndex.delete(round);
       });
 
-      const courses = loadCourses();
+      const courses = allCourses();
       const summary = document.createElement("summary");
       function updateSummary() {
         // e.g. "Scorecard · Par 72 · Stroke index ✓ · Pinehurst No. 2"
@@ -8132,13 +8150,25 @@
       picker.setAttribute("aria-label", "Saved course");
       const none = document.createElement("option");
       none.value = "";
-      none.textContent = courses.length ? "Pick a saved course…" : "No saved courses yet";
+      none.textContent = courses.length ? "Pick a course…" : "No saved courses yet";
       picker.appendChild(none);
-      for (const course of courses) {
-        const option = document.createElement("option");
-        option.value = course.id;
-        option.textContent = course.name;
-        picker.appendChild(option);
+      // Built-in courses and this phone's saved ones in two groups (just one list if only one kind)
+      const builtInList = courses.filter(function (c) { return c.builtIn; });
+      const phoneList = courses.filter(function (c) { return !c.builtIn; });
+      for (const group of [["Your courses", builtInList], ["Saved on this phone", phoneList]]) {
+        if (!group[1].length) continue;
+        let holder = picker;
+        if (builtInList.length && phoneList.length) {
+          holder = document.createElement("optgroup");
+          holder.label = group[0];
+          picker.appendChild(holder);
+        }
+        for (const course of group[1]) {
+          const option = document.createElement("option");
+          option.value = course.id;
+          option.textContent = course.name;
+          holder.appendChild(option);
+        }
       }
       const current = matchingCourse(round, courses);
       picker.value = current ? current.id : "";
@@ -8159,10 +8189,10 @@
       const removeCourse = document.createElement("button");
       removeCourse.innerHTML = icon("trash");
       removeCourse.setAttribute("aria-label", "Delete saved course");
-      removeCourse.disabled = !current;
+      removeCourse.disabled = !current || current.builtIn;   // built-in courses can't be deleted
       removeCourse.addEventListener("click", function () {
-        const course = matchingCourse(round, loadCourses());
-        if (!course) return;
+        const course = matchingCourse(round, allCourses());
+        if (!course || course.builtIn) return;
         // Saved courses live apart from the trip, so they keep their own copy for Undo
         const before = loadCourses();
         saveCourses(before.filter(function (c) { return c.id !== course.id; }));
@@ -12574,7 +12604,9 @@
             id: course.id || "k" + Math.random().toString(36).slice(2, 8),
             name: course.name,
             strokeIndex: course.strokeIndex.slice(0, HOLES_PER_MATCH),
-            pars: Array.isArray(course.pars) ? course.pars.slice(0, HOLES_PER_MATCH) : []
+            pars: Array.isArray(course.pars) ? course.pars.slice(0, HOLES_PER_MATCH) : [],
+            slope: typeof course.slope === "string" ? course.slope : "",
+            rating: typeof course.rating === "string" ? course.rating : ""
           });
         }
         courses.sort(function (x, y) { return x.name.localeCompare(y.name); });

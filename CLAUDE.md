@@ -127,6 +127,10 @@ Build in this order. Check items off as they're done.
       full name, unique first name, unique surname, else ask with a 3-letter guess), shows a check screen
       (`drawGhinCheck()`, `#ghin-check`) and updates with Undo. Players keep `ghinName`/`ghinDate` (tag "GHIN · date",
       cleared when the handicap is typed); this phone remembers nicknames in `tripcup-ghin-names`. No OCR library.
+      The same button is on every game's Setup (`makeGameGhinButton()`): the check screen works on a list of targets
+      (`ghinTargets`: `rosterTargets()` or `gameTargets(id)`, each with `apply()`). Best ball sets each player's `hcp`
+      (and `shots` when typing shots); Nines/Skins/Nassau keep a pasted `hcp` per player and set strokes to the rounded
+      handicap minus the lowest once everyone has one (`strokesFromGameHandicaps()`; otherwise a note says who's missing).
 - [x] Side games: closest to the pin, long drive and custom contests per round (winners only, tally on the Leaderboard, no money). Skins per round: pick each hole's skin winner or a tie; ties carry over; totals on the Leaderboard (no score entry needed)
 - [x] Group scorecard: "Score as a group" on a round picks the matches playing together; gross scores are typed once per hole (`round.cards/<id>.scores`, keyed by player "a:p1", or "m0a" per side in Foursomes/Scramble) and each match's `holes` string is worked out from them before every redraw. Tap buttons stay for matches not on a card. Side games can be linked to a card (+ Skins / + Nassau / + Nines on the card): the game keeps `card` and each player's `key`, and `syncLinkedGames()` copies the card's scores, stroke index and pars into it before every redraw; strokes start from roster handicaps (minus the lowest). Not offered on Foursomes/Scramble cards (one score per side). If the card is stopped, its games keep their scores
 - [ ] Course data / scorecards (started: each round has pars and stroke index, filled by typing or by pasting a row copied from a scorecard photo with iPhone Live Text; saved courses keep both on the phone; yardages not yet)

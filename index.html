@@ -2662,6 +2662,32 @@
     .nines-card td.stripe-1 { box-shadow: inset 4px 0 #1f4e9c; }
     .nines-card td.stripe-2 { box-shadow: inset 4px 0 #c0631a; }
     .nines-card .side-1 { color: #1f4e9c; }
+
+    /* Nassau scoreboard at the top of the game screen: Front 9 / Back 9 / 18 per match */
+    .nassau-board { display: grid; gap: 8px; margin-top: 12px; }
+    .nassau-match {
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+      padding: 10px 10px 12px;
+    }
+    .nassau-names { display: flex; align-items: baseline; justify-content: center; gap: 8px; font-size: 15px; }
+    .nassau-names b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nassau-names span { color: var(--muted); font-size: 13px; }
+    .nassau-names .side-1 { color: #1f4e9c; }
+    .nassau-names .side-2 { color: #c0631a; }
+    .nassau-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; text-align: center; }
+    .nassau-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .nassau-cell > span:first-child { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .nassau-cell { min-width: 0; }
+    .nassau-cell .score-tag { box-sizing: border-box; min-width: 0; width: 100%; padding: 4px; font-size: 20px; }
+    .nassau-cell .nassau-leader { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 800; }
+    .nassau-leader.side-1 { color: #1f4e9c; }
+    .nassau-leader.side-2 { color: #c0631a; }
+    .nassau-cell .score-tag.tag-1 { background: #1f4e9c; }
+    .nassau-cell .score-tag.tag-2 { background: #c0631a; }
+    .nassau-cell small { font-size: 12px; color: var(--muted); }
+    .nassau-press-note { margin: 10px 2px 0; font-size: 13px; color: var(--muted); text-align: center; }
     .nines-card .side-2 { color: #c0631a; }
     /* Rows under the scores: where each match or bet stands after every hole */
     .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: var(--muted); }
@@ -3250,6 +3276,8 @@
       .nines-card td.won-skin { background: #3a311a; }
       .nines-card .side-1 { color: #7fa7f0; }
       .nines-card .side-2 { color: #f0a56c; }
+      .nassau-names .side-1, .nassau-leader.side-1 { color: #7fa7f0; }
+      .nassau-names .side-2, .nassau-leader.side-2 { color: #f0a56c; }
       .nines-card td.stripe-1 { box-shadow: inset 4px 0 #5b86d6; }
       .nines-card td.stripe-2 { box-shadow: inset 4px 0 #e08a4c; }
       .nines-card tr.status-row td.skin-won { color: #e3c46a; }
@@ -10148,6 +10176,7 @@
       bar.appendChild(names);
       bar.appendChild(setup);
       box.appendChild(bar);
+      if (type === "nassau") box.appendChild(makeNassauBoard());
 
       // Hole header with arrows to move between holes
       const head = document.createElement("div");
@@ -10378,6 +10407,75 @@
         const text = result === 0 ? "Halved" : sideName(who) + (who.length === 1 ? " wins" : " win") + " the hole";
         return (nassauMatches().length > 1 ? sideName(match[0]) + " v " + sideName(match[1]) + ": " : "") + text;
       }).join(" · ");
+    }
+
+    // Nassau scoreboard at the top of the screen: who's winning the Front 9, Back 9 and
+    // 18 holes in each match, at a glance (like the match play tags: "2 UP", "A/S").
+    // Side 1 is blue and side 2 orange, the same as the scorecard below.
+    function makeNassauBoard() {
+      const board = document.createElement("div");
+      board.className = "nassau-board";
+      const bets = nassauBets();
+      nassauMatches().forEach(function (match, m) {
+        const card = document.createElement("div");
+        card.className = "nassau-match";
+        const names = document.createElement("div");
+        names.className = "nassau-names";
+        names.innerHTML = '<b class="side-1"></b><span>v</span><b class="side-2"></b>';
+        names.querySelector(".side-1").textContent = sideName(match[0]);
+        names.querySelector(".side-2").textContent = sideName(match[1]);
+        card.appendChild(names);
+
+        const cells = document.createElement("div");
+        cells.className = "nassau-cells";
+        const mine = bets.filter(function (bet) { return bet.m === m; });
+        for (const bet of mine.slice(0, 3)) {   // the 3 main bets: Front 9, Back 9, 18 holes
+          const st = bet.status;
+          const cell = document.createElement("div");
+          cell.className = "nassau-cell";
+          const label = document.createElement("span");
+          label.textContent = bet.label === "18 holes" ? "18" : bet.label;
+          const tag = document.createElement("span");
+          tag.className = "score-tag" + (st.up > 0 ? " tag-1" : st.up < 0 ? " tag-2" : "");
+          if (st.played === 0) tag.textContent = "–";
+          else if (st.done && st.up === 0) tag.textContent = "Halved";
+          else tag.textContent = st.up === 0 ? "A/S" : Math.abs(st.up) + " UP";
+          const when = document.createElement("small");
+          when.textContent = st.played === 0 ? "Not started" : st.done ? "Final" : "Thru " + st.played;
+          cell.appendChild(label);
+          cell.appendChild(tag);
+          if (st.up !== 0) {   // say who's up, not just the colour (easier in bright sun)
+            const leader = document.createElement("b");
+            leader.className = "nassau-leader side-" + (st.up > 0 ? 1 : 2);
+            leader.textContent = sideName(st.up > 0 ? match[0] : match[1]);
+            cell.appendChild(leader);
+          }
+          cell.appendChild(when);
+          cells.appendChild(cell);
+        }
+        card.appendChild(cells);
+
+        // Presses (manual or automatic): how many are running, and who leads them
+        const presses = mine.slice(3);
+        if (presses.length) {
+          const leads = [0, 0];
+          for (const bet of presses) {
+            if (bet.status.up > 0) leads[0]++;
+            if (bet.status.up < 0) leads[1]++;
+          }
+          const note = document.createElement("p");
+          note.className = "nassau-press-note";
+          let text = presses.length + (presses.length === 1 ? " press" : " presses");
+          const parts = [];
+          if (leads[0]) parts.push(sideName(match[0]) + " ahead in " + leads[0]);
+          if (leads[1]) parts.push(sideName(match[1]) + " ahead in " + leads[1]);
+          if (parts.length) text += " · " + parts.join(", ");
+          note.textContent = text;
+          card.appendChild(note);
+        }
+        board.appendChild(card);
+      });
+      return board;
     }
 
     // Nassau: every bet in every match, with Press buttons

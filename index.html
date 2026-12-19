@@ -5630,6 +5630,23 @@
       table.appendChild(tr);
     }
 
+    // Add a "Tot" column (the whole 18) at the end of a back-9 scorecard, after "In".
+    // values: one total per score row, top to bottom; status rows (match / bet / skin rows) get an empty cell.
+    // Like adding a column to a spreadsheet that sums Out + In.
+    function addTotalColumn(table, values) {
+      let next = 0;
+      Array.from(table.rows).forEach(function (tr, r) {
+        if (r === 0) { tr.insertAdjacentHTML("beforeend", "<th>Tot</th>"); return; }
+        const td = document.createElement("td");
+        if (!tr.classList.contains("status-row")) {
+          td.className = "total";
+          const value = values[next++];
+          td.textContent = value || "";
+        }
+        tr.appendChild(td);
+      });
+    }
+
     function makeCardTable(round, card, rows, first, title, totalLabel) {
       const wrap = document.createElement("div");
       wrap.appendChild(sectionTitle(title + " · scores"));
@@ -5679,6 +5696,13 @@
       for (const m of cardMatches(round, card)) {
         const results = round.matches[m].holes.split("").map(function (letter) { return toNumber[letter]; });
         addStatusRow(table, "Match " + (m + 1), results, 0, first, ["lead-a", "lead-b"]);
+      }
+      if (first === 9) {
+        addTotalColumn(table, rows.map(function (row) {
+          let sum = 0;
+          for (const scores of card.scores) if (scores && Number.isInteger(scores[row.key])) sum += scores[row.key];
+          return sum;
+        }));
       }
       group.appendChild(table);
       wrap.appendChild(group);
@@ -9729,6 +9753,16 @@
         total.innerHTML = "<b>" + (sum || "") + "</b>";
         scoreRow.appendChild(total);
         table.appendChild(scoreRow);
+        if (from === 9) {
+          // The whole 18: par and the team's net score
+          let parTotal = 0, netTotal = 0;
+          for (let h = 0; h < HOLES_PER_MATCH; h++) {
+            const par = parseInt(nines.pars[h], 10);
+            parTotal += par ? par * nines.count : 0;
+            if (team.scores[h]) netTotal += bestHole(nines, team, team.scores[h], h).score;
+          }
+          addTotalColumn(table, [parTotal, netTotal]);
+        }
         wrap.appendChild(table);
       }
       return wrap;
@@ -10754,6 +10788,19 @@
           addStatusRow(table, label, results, first, first, ["lead-1", "lead-2"]);
           if (oneMatch && first === 9) addStatusRow(table, "18 holes", results, 0, first, ["lead-1", "lead-2"]);
         });
+      }
+      if (first === 9) {
+        // The whole round: Nines points, skins won, or strokes (Nassau)
+        const skinTotals = skins ? skinsResults().totals : null;
+        addTotalColumn(table, everyone().map(function (i) {
+          if (type === "skins") return skinTotals[i];
+          let sum = 0;
+          for (let h = 0; h < HOLES_PER_MATCH; h++) {
+            if (type === "nines") { const points = ninesHolePoints(h); if (points) sum += points[i]; }
+            else if (nines.scores[h]) sum += nines.scores[h][i];
+          }
+          return sum;
+        }));
       }
       group.appendChild(table);
       wrap.appendChild(group);

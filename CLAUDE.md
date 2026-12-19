@@ -45,7 +45,8 @@ It's a side project and a possible small business later.
   destructive actions are red text links (`.danger-link`). Line icons via `icon()` / `iconBadge()`
   (no emoji in the UI). Scorecards circle birdies and box bogeys (`markScore`), shade the scores of whoever won each
   hole (team colours on group cards, blue/orange sides in Nassau, gold for a skin) and add rows under
-  the scores showing where each match or bet stands after every hole (`addStatusRow`, `addSkinsRow`). Leaders tab opens with a Live feed
+  the scores showing where each match or bet stands after every hole (`addStatusRow`, `addSkinsRow`). Back-9 cards end with In and Tot
+  (the whole 18: strokes, Nines points, skins won, or par and net on Best ball; `addTotalColumn()`). Leaders tab opens with a Live feed
   (`feedMoments()`: holes won, birdies on group cards, matches finished, lead changes, skins of 2+), worked out
   from the scores plus the time each hole was scored (`times` on matches, cards and games; 0 = not known,
   filled in by `stampHoleTimes()` before every redraw). Totals count up with a "+1" when they rise while

@@ -2663,6 +2663,44 @@
     .nines-card td.stripe-2 { box-shadow: inset 4px 0 #c0631a; }
     .nines-card .side-1 { color: #1f4e9c; }
     .nines-card .side-2 { color: #c0631a; }
+
+    /* Nassau scoreboard at the top of the game (like the cup score card on the main page) */
+    .nassau-lead {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .nassau-lead .side-1 { color: #1f4e9c; }
+    .nassau-lead .side-2 { color: #c0631a; }
+    .nl-top { display: flex; align-items: flex-end; gap: 8px; }
+    .nl-side { flex: 1; min-width: 0; }
+    .nl-side.side-2 { text-align: right; }
+    .nl-side span { display: block; font-size: 17px; font-weight: bold; overflow-wrap: anywhere; }
+    .nl-side b { display: block; min-height: 48px; margin-top: 2px; font-size: 48px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .nl-mid {
+      flex: none;
+      padding-bottom: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9a7615;
+    }
+    .nl-mid b { display: block; font-size: 22px; letter-spacing: 0; color: var(--ink); }
+    .nl-bets {
+      display: flex;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+    }
+    .nl-bets div { flex: 1; }
+    .nl-bets span { display: block; font-size: 12px; color: var(--muted); }
+    .nl-bets b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    body.sunlight .nassau-lead { border: 2px solid #000; box-shadow: none; }
     /* Rows under the scores: where each match or bet stands after every hole */
     .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: var(--muted); }
     .nines-card tr.status-row td.nines-card-name { padding-left: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -3250,6 +3288,9 @@
       .nines-card td.won-skin { background: #3a311a; }
       .nines-card .side-1 { color: #7fa7f0; }
       .nines-card .side-2 { color: #f0a56c; }
+      .nassau-lead .side-1 { color: #7fa7f0; }
+      .nassau-lead .side-2 { color: #f0a56c; }
+      .nl-mid { color: #e3c46a; }
       .nines-card td.stripe-1 { box-shadow: inset 4px 0 #5b86d6; }
       .nines-card td.stripe-2 { box-shadow: inset 4px 0 #e08a4c; }
       .nines-card tr.status-row td.skin-won { color: #e3c46a; }
@@ -10155,6 +10196,7 @@
       bar.appendChild(names);
       bar.appendChild(setup);
       box.appendChild(bar);
+      if (type === "nassau") box.appendChild(makeNassauLead());
 
       // Hole header with arrows to move between holes
       const head = document.createElement("div");
@@ -10388,6 +10430,67 @@
     }
 
     // Nassau: every bet in every match, with Press buttons
+    // The Nassau scoreboard at the top, like the cup score on the main page: each side's
+    // names in its colour, the 18-hole match ("2 UP") under whoever leads, "Thru 7" in the
+    // middle, then a line with the Front 9, Back 9 and 18 holes bets. One card per match
+    // (3 players play 3 matches).
+    function makeNassauLead() {
+      const wrap = document.createElement("div");
+      const bets = nassauBets();
+      nassauMatches().forEach(function (match, m) {
+        const mine = bets.filter(function (bet) { return bet.m === m && !bet.label.includes("ress"); });
+        const whole = mine[2].status;   // the 18-hole bet
+        const leader = whole.up > 0 ? 1 : whole.up < 0 ? 2 : 0;
+        const card = document.createElement("div");
+        card.className = "nassau-lead";
+
+        const top = document.createElement("div");
+        top.className = "nl-top";
+        const side = function (n) {
+          const cell = document.createElement("div");
+          cell.className = "nl-side side-" + n;
+          const name = document.createElement("span");
+          name.textContent = sideName(match[n - 1]);
+          const big = document.createElement("b");
+          big.textContent = leader === n ? Math.abs(whole.up) + " UP" : "";
+          cell.appendChild(name);
+          cell.appendChild(big);
+          return cell;
+        };
+        const mid = document.createElement("div");
+        mid.className = "nl-mid";
+        mid.textContent = whole.played === 0 ? "Not started" : whole.done ? "Final" : "Thru " + whole.played;
+        if (whole.played > 0 && leader === 0) mid.insertAdjacentHTML("beforeend", "<b>AS</b>");
+        top.appendChild(side(1));
+        top.appendChild(mid);
+        top.appendChild(side(2));
+        card.appendChild(top);
+
+        // Front 9 · Back 9 · 18 holes, each "2 up" in the leading side's colour
+        const row = document.createElement("div");
+        row.className = "nl-bets";
+        for (const bet of mine) {
+          const st = bet.status;
+          const cell = document.createElement("div");
+          const label = document.createElement("span");
+          label.textContent = bet.label;
+          const value = document.createElement("b");
+          if (st.played === 0) value.textContent = "–";
+          else if (st.up === 0) value.textContent = st.done ? "Halved" : "AS";
+          else {
+            value.textContent = st.done ? "Won" : Math.abs(st.up) + " up";
+            value.className = "side-" + (st.up > 0 ? 1 : 2);
+          }
+          cell.appendChild(label);
+          cell.appendChild(value);
+          row.appendChild(cell);
+        }
+        card.appendChild(row);
+        wrap.appendChild(card);
+      });
+      return wrap;
+    }
+
     function makeNassauBets() {
       const wrap = document.createElement("div");
       const bets = nassauBets();

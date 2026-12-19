@@ -2700,6 +2700,7 @@
     .nl-bets div { flex: 1; }
     .nl-bets span { display: block; font-size: 12px; color: var(--muted); }
     .nl-bets b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .nl-presses { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
     body.sunlight .nassau-lead { border: 2px solid #000; box-shadow: none; }
     /* Rows under the scores: where each match or bet stands after every hole */
     .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: var(--muted); }
@@ -10486,6 +10487,24 @@
           row.appendChild(cell);
         }
         card.appendChild(row);
+
+        // Presses (manual or automatic): how many there are, and who's ahead in them
+        const presses = bets.filter(function (bet) { return bet.m === m && bet.label.includes("ress"); });
+        if (presses.length) {
+          const ahead = [0, 0];
+          for (const bet of presses) {
+            if (bet.status.up > 0) ahead[0]++;
+            if (bet.status.up < 0) ahead[1]++;
+          }
+          const parts = [];
+          if (ahead[0]) parts.push(sideName(match[0]) + " ahead in " + ahead[0]);
+          if (ahead[1]) parts.push(sideName(match[1]) + " ahead in " + ahead[1]);
+          const note = document.createElement("p");
+          note.className = "nl-presses";
+          note.textContent = presses.length + (presses.length === 1 ? " press" : " presses") +
+            (parts.length ? " · " + parts.join(", ") : "");
+          card.appendChild(note);
+        }
         wrap.appendChild(card);
       });
       return wrap;

@@ -2652,8 +2652,8 @@
 
     /* Who won each hole: the winners' scores are shaded in their colour, so streaks stand out.
        Team colours on cup cards; side 1 / side 2 (blue / orange) in Nassau; gold for a skin. */
-    .nines-card td.won-a { background: var(--team-a-light); }
-    .nines-card td.won-b { background: var(--team-b-light); }
+    .nines-card td.won-a { background: var(--team-a-tint, var(--team-a-light)); }
+    .nines-card td.won-b { background: var(--team-b-tint, var(--team-b-light)); }
     .nines-card td.won-1 { background: #dfe8f7; }
     .nines-card td.won-2 { background: #fbe6d3; }
     .nines-card td.won-skin { background: #f6ebc8; font-weight: 800; }
@@ -3284,9 +3284,14 @@
       .icon-badge.blue { color: #7fa7f0; }
       .icon-badge.gold { color: #e3c46a; }
       .icon-badge.red { color: #ff6961; }
-      .nines-card td.won-1 { background: #1d2a44; }
-      .nines-card td.won-2 { background: #3d2616; }
-      .nines-card td.won-skin { background: #3a311a; }
+      /* Won holes: mid shades (not near-black) with white numbers, so scores stay easy to read */
+      .nines-card td.won-1 { background: #2f5597; }
+      .nines-card td.won-2 { background: #9a521f; }
+      .nines-card td.won-skin { background: #7a6220; }
+      .nines-card td.won-a, .nines-card td.won-b, .nines-card td.won-1,
+      .nines-card td.won-2, .nines-card td.won-skin { color: #ffffff; }
+      .nines-card td.won-a .mark, .nines-card td.won-b .mark, .nines-card td.won-1 .mark,
+      .nines-card td.won-2 .mark, .nines-card td.won-skin .mark { color: #ffffff; border-color: #ffffff; outline-color: #ffffff; }
       .nines-card .side-1 { color: #7fa7f0; }
       .nines-card .side-2 { color: #f0a56c; }
       .nassau-lead .side-1 { color: #7fa7f0; }
@@ -4463,6 +4468,8 @@
         element.style.setProperty("--team-a-light", "#ffffff");
         element.style.setProperty("--team-b", mixColours(b.main, "#000000", 0.25));
         element.style.setProperty("--team-b-light", "#ffffff");
+        element.style.setProperty("--team-a-tint", "#ffffff");
+        element.style.setProperty("--team-b-tint", "#ffffff");
         return;
       }
       // In dark mode the team colours are lifted a little (so they read on a dark page)
@@ -4472,6 +4479,10 @@
       element.style.setProperty("--team-a-light", dark ? "#1c1c1e" : a.light);
       element.style.setProperty("--team-b", dark ? mixColours(b.main, "#ffffff", 0.15) : b.main);
       element.style.setProperty("--team-b-light", dark ? "#1c1c1e" : b.light);
+      // Tint behind a won hole on a scorecard: the pale colour, or in dark mode a slightly
+      // lightened team colour that stands out from the card with white numbers on it
+      element.style.setProperty("--team-a-tint", dark ? mixColours(a.main, "#ffffff", 0.2) : a.light);
+      element.style.setProperty("--team-b-tint", dark ? mixColours(b.main, "#ffffff", 0.2) : b.light);
     }
 
     // Sunlight mode: on or off, kept on this phone only

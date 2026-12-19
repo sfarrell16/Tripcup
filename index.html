@@ -4653,7 +4653,7 @@
         sheet.appendChild(button);
       }
       const yes = document.createElement("button");
-      if (options.choices) yes.hidden = true;
+      if (options.choices) yes.style.display = "none";   // (not .hidden: the .sheet-yes style would show it anyway)
       yes.className = "sheet-yes" + (options.danger ? " danger" : "");
       yes.textContent = options.yes || "OK";
       yes.addEventListener("click", function () {
@@ -8943,6 +8943,14 @@
       return { up: up, played: played, left: length - played, done: played === length };
     }
 
+    // A 9-hole press: it ends at the end of the nine it starts in (hole 9 or 18), or sooner if
+    // the bet it presses ends sooner. Holes are counted from 0 here, so 8 = hole 9 and 17 = hole 18.
+    // Automatic presses are always 9-hole presses; the Press button on the 18-hole bet during
+    // the front 9 asks: 9-hole press (to hole 9) or 18-hole press (to hole 18).
+    function nineEnd(bet, from) {
+      return Math.min(bet.to, from <= 8 ? 8 : 17);
+    }
+
     // Every bet in every match: the 3 main bets, then presses (automatic ones worked out
     // from the scores: when a bet first goes 2 down, a new bet starts on the next hole)
     function nassauBets() {
@@ -8967,7 +8975,7 @@
               if (result === null) continue;
               up += result;
               if (Math.abs(up) === 2) {
-                bets.push({ m: m, label: "Auto press", from: h + 1, to: bet.to, auto: true });
+                bets.push({ m: m, label: "Auto press", from: h + 1, to: nineEnd(bet, h + 1), auto: true });
                 break;
               }
             }
@@ -10111,7 +10119,7 @@
         box.appendChild(ninesNote("Back nine: on holes 10 to 18 you can make any hole worth double or triple skins while you play."));
       }
       if (type === "nassau") {
-        box.appendChild(ruleSwitch("Automatic presses", "When a side goes 2 down in a bet, a new bet starts on the next hole", "autoPress"));
+        box.appendChild(ruleSwitch("Automatic presses", "When a side goes 2 down in a bet, a new bet starts on the next hole and runs to the end of that nine", "autoPress"));
         box.appendChild(ninesNote("Three bets of 1 unit each: front 9, back 9 and all 18. Whoever is behind can also tap Press on a bet while playing."));
       }
 
@@ -10546,17 +10554,38 @@
 
           // Press: a new bet from the next hole to the end of this one (while someone is behind)
           const nextHole = firstOpenHole(bet.from, bet.to);
-          const exists = function (from) {
-            return bets.some(function (b) { return b.m === m && b.from === from && b.to === bet.to && (b.press || b.auto); });
+          // The press can end at the end of this nine, or (on the 18-hole bet during the front 9)
+          // run to hole 18: offer whichever of those isn't already running
+          const ends = [];
+          if (nextHole >= 0) {
+            ends.push(nineEnd(bet, nextHole));
+            if (bet.to > ends[0]) ends.push(bet.to);
+          }
+          const open = ends.filter(function (end) {
+            return !bets.some(function (b) { return b.m === m && b.from === nextHole && b.to === end && (b.press || b.auto); });
+          });
+          const addPress = function (end) {
+            nines.presses.push({ m: m, from: nextHole, to: end });
+            drawTrip();
           };
-          if (!bet.status.done && bet.status.up !== 0 && nextHole >= 0 && !exists(nextHole)) {
+          if (!bet.status.done && bet.status.up !== 0 && open.length) {
             const press = document.createElement("button");
             press.className = "nines-press";
             press.textContent = "Press";
             press.setAttribute("aria-label", "Press " + bet.label + " from hole " + (nextHole + 1));
             press.addEventListener("click", function () {
-              nines.presses.push({ m: m, from: nextHole, to: bet.to });
-              drawTrip();
+              if (open.length === 1) { addPress(open[0]); return; }
+              choose({
+                title: "Press from hole " + (nextHole + 1),
+                text: "How long should the press run?",
+                choices: open.map(function (end) {
+                  return {
+                    label: (end === 17 && nextHole <= 8 ? "18-hole press" : "9-hole press") +
+                      " · holes " + (nextHole + 1) + "–" + (end + 1),
+                    run: function () { addPress(end); }
+                  };
+                })
+              });
             });
             row.appendChild(press);
           }

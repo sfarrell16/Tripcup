@@ -3054,6 +3054,8 @@
     .game-history-feed summary { cursor: pointer; color: var(--accent); font-weight: 700; }
     .game-history-moment { padding: 4px 0; border-top: 1px solid var(--line); }
     .game-history-moment span { color: var(--muted); }
+    .history-react { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; font-weight: 700; }
+    .history-react .icon { width: 14px; height: 14px; }
     .finish-early .nines-note { text-align: center; }
     .finished-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: 1px; }
 
@@ -3139,6 +3141,11 @@
     .feed-words { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; }
     .feed-item.big .feed-words > div:first-child { font-size: 17px; font-weight: 700; }
     .feed-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .feed-react { display: flex; gap: 6px; margin-top: 6px; }
+    .react-btn { display: inline-flex; align-items: center; gap: 3px; min-width: 36px; min-height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 15px; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; opacity: 0.55; }
+    .react-btn .icon { width: 16px; height: 16px; }
+    .react-btn.has { opacity: 1; color: var(--ink); }
+    .react-btn.mine { opacity: 1; border-color: var(--accent); color: var(--accent); background: var(--chip); }
     .team-text-a { color: var(--team-a); }
     .team-text-b { color: var(--team-b); }
     .feed-new {
@@ -3597,6 +3604,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
+        <li><b>Reactions:</b> under each Live feed moment, tap the flame (hot shot), star (nice) or laughing face (ouch). Everyone sees the counts; tap yours again to take it off. One per phone per moment.</li>
         <li>In a round with money games (Nassau or Skins with <b>Play for money</b> on), <b>Leaders</b> shows one <b>Settle up</b> for all of them, added up by name: "if it ended now" during the round, and the final one for the last round once it's finished. <span class="btn-name">Share round recap</span> under it sends a picture of every game's result and who pays whom.</li>
         <li>In a round, <span class="btn-name">Finish round</span> under the games finishes them all at once, once every game has played 18 (<span class="btn-name">End round early</span> before that).</li>
         <li><b>Just a regular round, not a trip?</b> Tap <span class="btn-name">Just play a round</span> on the first screen, or turn on <b>Just a round (games only)</b> at the bottom of Edit setup (on a trip with no matches scored yet). There's no Matches tab, team score or cup: just the Games, the Live feed on Leaders, and History. Tap Share at the top to invite the others; they see it the same way. Once a game is finished, it and its Live feed leave the round and go into History (tap <b>Live feed</b> on its History card), so the next round starts clean.</li>
@@ -3852,7 +3860,8 @@
         nines: ninesGames,
         finalResults: finalResults,
         roundOnly: roundOnly,
-        roundCourse: roundCourse
+        roundCourse: roundCourse,
+        reactions: reactions
       };
     }
 
@@ -4154,6 +4163,7 @@
     function loadTrip() {
       roundOnly = false;
       roundCourse = newRoundCourse();
+      reactions = {};
       rounds = startingRounds();
       roster = { a: [], b: [] };
       captainPin = "";
@@ -4173,6 +4183,7 @@
         loadNinesGames(trip.nines);
         roundOnly = trip.roundOnly === true;
         roundCourse = cleanRoundCourse(trip.roundCourse);
+        reactions = cleanReactions(trip.reactions);
         addFinishedGames();
         finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
         addSharedResults();
@@ -4640,7 +4651,8 @@
       target: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11.5v1",
       swords: "M4 4l10 10M4 4h4M4 4v4M20 4L10 14M20 4h-4M20 4v4M7 17l-3 3M17 17l3 3M8 14l2 2M16 14l-2 2",
       flame: "M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z",
-      star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+      star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+      laugh: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9.5v.01M15 9.5v.01M8 13.5h8c-.5 2.2-2 3.5-4 3.5s-3.5-1.3-4-3.5z"
     };
 
     function icon(name) {
@@ -4874,7 +4886,70 @@
     // Just a round: the course, picked once for the round (pars, stroke index, Slope, Rating).
     // Every game that hasn't scored a hole yet takes it.
     let roundCourse = newRoundCourse();
+    // Reactions on Live feed moments: { <moment key>: { <phone id>: "flame" | "star" | "laugh" } },
+    // one per phone per moment (so two phones tapping at once never undo each other). Shared with the trip.
+    let reactions = {};
+    const REACTIONS = [["flame", "Hot shot"], ["star", "Nice"], ["laugh", "Ouch"]];
     let roundCourseSeen = "";   // the course as last copied into the games (so it's only copied when it changes)
+
+    function cleanReactions(saved) {
+      const clean = {};
+      if (!saved || typeof saved !== "object") return clean;
+      for (const key of Object.keys(saved)) {
+        if (!/^m[a-z0-9]+$/.test(key) || !saved[key] || typeof saved[key] !== "object") continue;
+        for (const phone of Object.keys(saved[key])) {
+          const kind = saved[key][phone];
+          if (/^p[a-z0-9]+$/.test(phone) && REACTIONS.some(function (r) { return r[0] === kind; })) {
+            (clean[key] = clean[key] || {})[phone] = kind;
+          }
+        }
+      }
+      return clean;
+    }
+
+    // This phone's id for reactions (random, made once, kept on the phone)
+    function phoneId() {
+      let id = localStorage.getItem("tripcup-phone");
+      if (!id || !/^p[a-z0-9]+$/.test(id)) {
+        id = "p" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("tripcup-phone", id);
+      }
+      return id;
+    }
+
+    // A short key for one feed moment, from when it happened and what it says (the same on every phone)
+    function momentKey(moment) {
+      const text = moment.time + "|" + (moment.meta || "") + "|" +
+        moment.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join("");
+      let hash = 5381;
+      for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+      return "m" + hash.toString(36);
+    }
+
+    // The flame / star / laugh buttons under a feed moment, each with its count
+    function makeReactions(moment) {
+      const key = momentKey(moment);
+      const mine = (reactions[key] || {})[phoneId()];
+      const row = document.createElement("div");
+      row.className = "feed-react";
+      for (const kind of REACTIONS) {
+        const count = Object.values(reactions[key] || {}).filter(function (k) { return k === kind[0]; }).length;
+        const button = document.createElement("button");
+        button.className = "react-btn" + (count ? " has" : "") + (mine === kind[0] ? " mine" : "");
+        button.innerHTML = icon(kind[0]) + (count ? "<span>" + count + "</span>" : "");
+        button.setAttribute("aria-label", kind[1] + (count ? " (" + count + ")" : ""));
+        button.setAttribute("aria-pressed", mine === kind[0] ? "true" : "false");
+        button.addEventListener("click", function () {
+          const list = reactions[key] = reactions[key] || {};
+          if (mine === kind[0]) delete list[phoneId()];   // tap your own again to take it off
+          else list[phoneId()] = kind[0];
+          if (!Object.keys(list).length) delete reactions[key];
+          drawTrip();
+        });
+        row.appendChild(button);
+      }
+      return row;
+    }
 
     function newRoundCourse() {
       return { pars: [], strokeIndex: [], slope: "", rating: "" };
@@ -7283,6 +7358,7 @@
         meta.className = "feed-meta";
         meta.textContent = [feedWhen(moment.time), moment.meta].filter(Boolean).join(" · ");
         words.appendChild(meta);
+        words.appendChild(makeReactions(moment));
         row.appendChild(words);
         list.appendChild(row);
       }
@@ -8005,7 +8081,9 @@
     // One game's Live feed moments as text, newest first, for its History card: [{ text, time }]
     function gameFeed(id) {
       return feedMoments().filter(function (m) { return m.game === id; }).map(function (m) {
-        return { text: m.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join(""), time: m.time || 0 };
+        const counts = {};   // its reactions, e.g. { flame: 2 }
+        for (const kind of Object.values(reactions[momentKey(m)] || {})) counts[kind] = (counts[kind] || 0) + 1;
+        return { text: m.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join(""), time: m.time || 0, reactions: counts };
       });
     }
 
@@ -8226,6 +8304,14 @@
         for (const moment of saved.feed) {
           const line = addEl(feed, "div", "game-history-moment", moment.text);
           if (moment.time) addEl(line, "span", "", " · " + feedWhen(moment.time));
+          for (const kind of REACTIONS) {
+            const n = moment.reactions && Number(moment.reactions[kind[0]]);
+            if (n > 0) {
+              const tag = addEl(line, "span", "history-react");
+              tag.innerHTML = icon(kind[0]) + n;
+              tag.setAttribute("aria-label", kind[1] + " " + n);
+            }
+          }
         }
       }
       const remove = addEl(card, "button", "danger-link game-history-delete", "Delete");

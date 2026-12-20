@@ -94,6 +94,9 @@ It's a side project and a possible small business later.
   last batch finished together; `roundMoney()` adds each player's `moneyFor()` by name; `settlePayments()` is shared with a game's
   own Settle up; `makePaymentRows()`), then Share round recap: a picture of each game's result and the payments
   (`drawRoundRecap()`, `roundRecapMessage()`, `shareRoundRecap()`).
+- Live feed reactions (every trip, not just rounds): flame / star / laugh line icons under each moment (`makeReactions()`), counts
+  only. Stored in the trip as `reactions/<momentKey>/<phone id>` = kind (`momentKey()` hashes time, meta and text; `phoneId()` is
+  random per phone in `tripcup-phone`), one per phone per moment so taps never clash; `gameFeed()` keeps the counts in History.
 - Demo trip: "Not sure yet? See how it works" on the welcome screen, a button in Help, or the link `?demo`
   loads a made-up trip halfway through (`demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
   every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and sets `tripcup-demo`; a slim strip at the

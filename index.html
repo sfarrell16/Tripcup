@@ -2426,6 +2426,7 @@
       align-items: center;
       gap: 12px;
       width: 100%;
+      box-sizing: border-box;
       min-height: 60px;
       padding: 8px 14px;
       border: 0;
@@ -3051,7 +3052,10 @@
     .side-game-detail { font-size: 12px; color: var(--muted); }
     .side-game-tag { flex: none; }
     .finish-early { text-align: center; margin-top: 14px; }
-    .game-history-feed { margin-top: 6px; font-size: 13px; }
+    .game-history-feed { margin: -4px 14px 12px 62px; font-size: 13px; }
+    button.results-game { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .game-history-open .game-history-words { flex: 1; min-width: 0; }
+    .game-detail-head { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 6px; }
     .game-history-feed summary { cursor: pointer; color: var(--accent); font-weight: 700; }
     .game-history-moment { padding: 4px 0; border-top: 1px solid var(--line); }
     .game-history-moment span { color: var(--muted); }
@@ -8197,7 +8201,7 @@
       const same = function (g) { return g.gameId === id && g.created === game.created; };
       if (onlyIfThere) {
         const there = loadGameHistory().find(same);
-        if (!there || (there.status === snap.status && there.result === snap.result && (there.players || []).join() === snap.players.join())) return false;
+        if (!there || (there.game && there.status === snap.status && there.result === snap.result && (there.players || []).join() === snap.players.join())) return false;
         snap.savedOn = there.savedOn;   // keeps its place and date in History
       }
       snap.id = "g" + Date.now();
@@ -8207,6 +8211,7 @@
       snap.trip = tripNameInput.value.trim();
       snap.savedOn = snap.savedOn || new Date().toISOString().slice(0, 10);
       snap.feed = gameFeed(id);
+      snap.game = JSON.parse(JSON.stringify(game));   // the whole game, so History can show its scorecard
       const list = loadGameHistory().filter(function (g) { return !same(g); });
       list.push(snap);
       saveGameHistory(list);
@@ -8247,6 +8252,7 @@
     function openGameHistory() {
       screen = "history";
       historyView = "games";
+      gameDetail = "";
       resultsTrip = "";
       editing = false;
       drawTrip();
@@ -8390,7 +8396,8 @@
     function makeGameHistoryCard(saved) {
       const card = document.createElement("div");
       card.className = "history-trip";
-      const row = addEl(card, "div", "results-game");
+      const full = savedGameCopy(saved);
+      const row = addEl(card, full ? "button" : "div", "results-game");
       const look = GAME_ICONS[saved.type] || GAME_ICONS.star;
       row.appendChild(iconBadge(look[0], look[1]));
       const words = addEl(row, "div", "game-history-words");
@@ -8398,9 +8405,19 @@
       addEl(words, "div", "", prettyDate(saved.savedOn) + (saved.trip ? " · " + saved.trip : ""));
       if (saved.players && saved.players.length) addEl(words, "div", "", saved.players.join(", "));
       addEl(words, "div", "game-history-result", saved.result);
+      if (full) {
+        row.classList.add("game-history-open");
+        row.insertAdjacentHTML("beforeend", '<span class="nines-chevron">›</span>');
+        row.setAttribute("aria-label", saved.name + ": see the scorecard");
+        row.addEventListener("click", function () {
+          gameDetail = saved.id;
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
+      }
       // The game's Live feed, kept when it was finished
       if (Array.isArray(saved.feed) && saved.feed.length) {
-        const feed = addEl(words, "details", "game-history-feed");
+        const feed = addEl(card, "details", "game-history-feed");
         addEl(feed, "summary", "", "Live feed (" + saved.feed.length + ")");
         for (const moment of saved.feed) {
           const line = addEl(feed, "div", "game-history-moment", moment.text);
@@ -8428,6 +8445,77 @@
         } });
       });
       return card;
+    }
+
+    let gameDetail = "";   // History > Games: the id of the saved game whose scorecard is open ("" = the list)
+
+    // The whole game behind a History copy: kept with it when it was saved, or (older saves)
+    // the game itself if it's still in this trip. null if neither.
+    function savedGameCopy(saved) {
+      if (saved.game && saved.game.type) return saved.game;
+      const live = ninesGames[saved.gameId];
+      return live && live.created === saved.created ? live : null;
+    }
+
+    // A saved game's page in History: the result, then the same scoreboard and scorecards as
+    // the Games tab, read-only (copies of them with nothing to tap)
+    function makeGameDetail(saved) {
+      const page = document.createElement("div");
+      page.className = "nines game-detail";
+      const back = addEl(page, "button", "results-back", "‹ Games");
+      back.addEventListener("click", function () {
+        gameDetail = "";
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
+      const head = addEl(page, "div", "results-game game-detail-head");
+      const look = GAME_ICONS[saved.type] || GAME_ICONS.star;
+      head.appendChild(iconBadge(look[0], look[1]));
+      const words = addEl(head, "div", "game-history-words");
+      addEl(words, "b", "", saved.name + " · " + saved.status);
+      addEl(words, "div", "", prettyDate(saved.savedOn) + (saved.trip ? " · " + saved.trip : ""));
+      if (saved.players && saved.players.length) addEl(words, "div", "", saved.players.join(", "));
+      addEl(words, "div", "game-history-result", saved.result);
+
+      const game = savedGameCopy(saved);
+      const keepHere = ninesHere;
+      ninesHere = { game: "", hole: -1, setup: false };   // no hole picked on the cards
+      try {
+        const parts = withGame(game, function () {
+          const list = [];
+          if (nines.type === "bestball") {
+            list.push(sectionTitle("Leaderboard"));
+            for (const stand of bestBoard(nines)) {
+              const team = nines.teams[stand.id];
+              const row = document.createElement("div");
+              row.className = "bb-leader" + (stand.place === "1" || stand.place === "T1" ? " top" : "");
+              addEl(row, "span", "bb-place", stand.place);
+              const who = addEl(row, "span", "bb-words");
+              addEl(who, "b", "", bestTeamName(nines, stand.id));
+              addEl(who, "span", "", "Group " + team.group + (stand.played && stand.parsKnown ? " · " + stand.total + " net" : ""));
+              addEl(row, "span", "bb-score" + (stand.played && stand.parsKnown && stand.toPar < 0 ? " under" : ""), bestScoreText(stand));
+              const box = document.createElement("div");
+              box.className = "nines-group";
+              box.appendChild(row);
+              box.appendChild(makeBestTeamCard(stand.id));
+              list.push(box);
+            }
+            return list;
+          }
+          if (nines.type === "nassau") list.push(makeNassauLead());
+          list.push(makeNinesStandings());
+          list.push(makeNinesCard(0, "Front 9", "Out"));
+          list.push(makeNinesCard(9, "Back 9", "In"));
+          return list;
+        });
+        // Copies: the same look, with none of the taps (no hole to jump to, no presses)
+        for (const part of parts) page.appendChild(part.cloneNode(true));
+      } catch (error) {
+        page.appendChild(ninesNote("The scorecard for this game couldn't be shown."));
+      } finally {
+        ninesHere = keepHere;
+      }
+      return page;
     }
 
     // Turn "2026-12-10" into "10 Dec 2026"
@@ -8476,6 +8564,13 @@
 
       // Games: single games saved on their own (Games tab, Finish game), newest first
       if (historyView === "games") {
+        const open = savedGames.find(function (g) { return g.id === gameDetail && savedGameCopy(g); });
+        if (open) {
+          roundsBox.lastChild.remove();   // no Trips / Games switch on a game's own page
+          roundsBox.appendChild(makeGameDetail(open));
+          return;
+        }
+        gameDetail = "";
         if (savedGames.length === 0) {
           roundsBox.appendChild(makeEmpty("nine", "No games saved yet",
             "Open a game on the Games tab and tap Finish game when the round is over."));
@@ -8899,6 +8994,7 @@
         button.setAttribute("aria-selected", historyView === view ? "true" : "false");
         button.addEventListener("click", function () {
           historyView = view;
+          gameDetail = "";
           allTimePlayer = "";
           headToHead = null;
           drawTrip();

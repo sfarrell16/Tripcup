@@ -2464,6 +2464,22 @@
 
     .nines-seg button.on { background: #c99a1e; color: white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
 
+    /* Wolf: this hole's Wolf and their pick */
+    .wolf-pick { margin-top: 12px; padding: 12px; }
+    .wolf-who { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .wolf-who span { font-size: 13px; font-weight: bold; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .wolf-who b { font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wolf-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .wolf-choices button {
+      min-height: 56px; min-width: 0; padding: 6px 4px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--chip); color: var(--ink); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .wolf-choices button b { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wolf-choices button span { font-size: 11px; color: var(--muted); }
+    .wolf-choices button.on { background: #c99a1e; border-color: #c99a1e; color: white; }
+    .wolf-choices button.on span { color: rgba(255, 255, 255, 0.9); }
+    .wolf-pick .nines-note { margin: 10px 0 0; }
+
     .nines-score-row { margin-top: 0; }
     .nines-group:has(.nines-score-row) { margin-top: 12px; }
     .nines-who { flex: 1; min-width: 0; }
@@ -2744,6 +2760,7 @@
     .nines-card tr.status-row td.nines-card-name { padding-left: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
     .nines-card tr:not(.status-row) + tr.status-row td { border-top: 2px solid var(--line-strong); }
     .nines-card tr.status-row .pairing { text-transform: none; letter-spacing: 0; }
+    .nines-card tr.wolf-row td { letter-spacing: -0.03em; line-height: 1.35; }
     .nines-card tr.status-row .pairing span { display: block; overflow: hidden; text-overflow: ellipsis; }
     .nines-card tr.status-row td.lead-a { background: var(--team-a); color: white; }
     .nines-card tr.status-row td.lead-b { background: var(--team-b); color: white; }
@@ -3602,7 +3619,7 @@
     </section>
 
     <section>
-      <h3>Games: Nines, Skins and Nassau</h3>
+      <h3>Games: Nines, Skins, Nassau and Wolf</h3>
       <ol>
         <li>Open the <b>Games</b> tab and pick <b>Nines</b>, <b>Skins</b> or <b>Nassau</b>. Each is a one-round game, kept separate from the team matches and the cup score.</li>
         <li>Type the 3 names and each player's <b>strokes</b>: their handicap minus the lowest handicap in the group (the lowest player gets 0).</li>
@@ -3614,6 +3631,7 @@
         <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. The scoreboard at the top shows the 18-hole match big, with the front 9, back 9 and every press underneath.</li>
         <li><b>Presses:</b> whoever is behind can tap <span class="btn-name">Press</span> on a bet to start a new one from the next hole. On the 18-hole bet during the front 9 you choose a <b>9-hole press</b> (to hole 9) or an <b>18-hole press</b> (to hole 18). With automatic presses on, one starts by itself when a side goes 2 down, and always ends at the end of that nine. Each press gets its own row on the scoreboard and stays there, marked final, when it's over.</li>
         <li><b>Play for money</b> (Nassau and Skins, off unless you turn it on in Setup): type what 1 unit or 1 skin is worth, like $5. In Skins every other player pays the winner of each skin. Each player's total shows in dollars too, and when the round is over a <b>Settle up</b> card says who pays whom.</li>
+        <li><b>Wolf</b> (4 players): players take turns as the Wolf (player 1 on hole 1, player 2 on hole 2 …); on 17 and 18 whoever is in last place is the Wolf. After the tee shots the Wolf taps a <b>partner</b> (2 v 2) or <b>Lone wolf</b> (1 v 3); <b>Blind wolf</b> means going alone before anyone hits. Best net ball on each side wins the hole. Points for each winner: Wolf and partner 2, beating them 3; Lone wolf 4, beating a Lone wolf 1; Blind wolf 6, beating a Blind wolf 2. A tied hole scores nothing. Tap the pick again to change it.</li>
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
@@ -4666,6 +4684,7 @@
       swords: "M4 4l10 10M4 4h4M4 4v4M20 4L10 14M20 4h-4M20 4v4M7 17l-3 3M17 17l3 3M8 14l2 2M16 14l-2 2",
       flame: "M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z",
       star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+      wolf: "M5 3l3.5 5h7L19 3v9a7 7 0 0 1-14 0zM9.5 12.5v.01M14.5 12.5v.01M10.5 16.5l1.5 1.5 1.5-1.5",
       laugh: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9.5v.01M15 9.5v.01M8 13.5h8c-.5 2.2-2 3.5-4 3.5s-3.5-1.3-4-3.5z"
     };
 
@@ -4685,7 +4704,7 @@
     const GAME_ICONS = {
       nines: ["nine", "green"], skins: ["coins", "gold"], nassau: ["swords", "red"],
       contest: ["target", "green"], mvp: ["medal", "gold"], biggest: ["flame", "red"], star: ["star", "blue"],
-      birdie: ["target", "blue"], bestball: ["flag", "blue"]
+      birdie: ["target", "blue"], bestball: ["flag", "blue"], wolf: ["wolf", "green"]
     };
 
     // Put an icon in front of anything in the page marked data-icon="..."
@@ -5613,7 +5632,7 @@
       add.innerHTML = "<span>" + icon("plus") + "Add a side game</span>" + '<span class="nines-chevron">›</span>';
       add.disabled = players < 2;
       add.addEventListener("click", function () {
-        const kinds = ["nassau", "skins", "nines"].filter(function (type) { return players >= (type === "nines" ? 3 : 2); });
+        const kinds = ["nassau", "skins", "nines", "wolf"].filter(function (type) { return players >= (type === "nines" ? 3 : type === "wolf" ? 4 : 2); });
         choose({ title: "Add a side game", text: "It uses this group's players and scores, so nothing is typed twice.",
           choices: kinds.map(function (type) {
             return { label: GAME_TYPES[type].name, run: function () { startBestBallGame(type, bbId, group); } };
@@ -5709,6 +5728,10 @@
         if (game.type === "nines") {
           const points = ninesHolePoints(h, gv);
           return everyone().map(function (i) { return ninesName(i) + " " + points[i]; }).join(" · ");
+        }
+        if (game.type === "wolf") {
+          const here = wolfResults().holes[h];
+          return wolfHoleText(wolfHole(h, here.wolf, here.pick, gv)) || "Wolf " + ninesName(here.wolf) + " hasn't picked";
         }
         if (game.type === "skins") {
           const winner = skinWinner(ninesNet(gv, h));
@@ -6042,7 +6065,7 @@
       add.innerHTML = "<span>" + icon("plus") + "Add a side game</span>" + '<span class="nines-chevron">›</span>';
       add.disabled = players < 2;
       add.addEventListener("click", function () {
-        const kinds = ["skins", "nassau", "nines"].filter(function (type) { return players >= (type === "nines" ? 3 : 2); });
+        const kinds = ["skins", "nassau", "nines", "wolf"].filter(function (type) { return players >= (type === "nines" ? 3 : type === "wolf" ? 4 : 2); });
         choose({ title: "Add a side game", text: "It uses this card's players and scores, so nothing is typed twice.",
           choices: kinds.map(function (type) {
             return { label: GAME_TYPES[type].name, run: function () { startLinkedGame(type, cardId, round, card); } };
@@ -7207,6 +7230,24 @@
             if (!hole || hole.winner < 0 || hole.value < 2) return;
             add({ time: game.times[h] || 0, icon: "coins", tone: "gold", meta: "Skins · Games",
               parts: [ninesName(hole.winner) + " takes ", { text: hole.value + " skins" }, " on " + (h + 1)] });
+          });
+        });
+      }
+
+      // Wolf (Games tab): a Lone or Blind wolf, won or lost
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        gameNow = id;
+        if (game.type !== "wolf") continue;
+        withGame(game, function () {
+          wolfResults().holes.forEach(function (hole, h) {
+            const result = hole.result;
+            if (!result || result.kind === "partner" || result.winner === "tie") return;
+            const how = result.kind === "lone" ? "Lone wolf" : "Blind wolf";
+            const parts = result.winner === "wolf"
+              ? [ninesName(hole.wolf) + " wins as ", { text: how }, " on " + (h + 1) + " · " + result.each + " points"]
+              : [nameList(result.others) + " beat " + ninesName(hole.wolf) + "'s ", { text: how }, " on " + (h + 1)];
+            add({ time: game.times[h] || 0, icon: "wolf", tone: "green", meta: "Wolf · Games", parts: parts });
           });
         });
       }
@@ -9886,6 +9927,7 @@
       nines: { name: "Nines", players: 3 },
       skins: { name: "Skins", players: 4 },
       nassau: { name: "Nassau", players: 2 },
+      wolf: { name: "Wolf", players: 4 },
       bestball: { name: "Best ball", players: 0 }
     };
 
@@ -9904,7 +9946,8 @@
         players: newPlayers(GAME_TYPES[type].players),
         strokeIndex: [], pars: [], slope: "", rating: "", scores: [], multipliers: [], sweep: true,
         carry: true, backDouble: false, autoPress: true, presses: [], times: [],
-        money: false, unit: ""   // Nassau: play for money, and what 1 unit is worth (e.g. "5")
+        money: false, unit: "",   // Nassau: play for money, and what 1 unit is worth (e.g. "5")
+        wolf: []   // Wolf: the Wolf's pick on each hole: "p2" (player 3 as partner), "lone", "blind" or "" (not picked yet)
       };
     }
 
@@ -9917,8 +9960,8 @@
       if (game.type === "bestball") return cleanBestBall(saved, game);
       if (typeof saved.created === "number") game.created = saved.created;
       if (Array.isArray(saved.players)) {
-        // Nines is always 3 players; Skins and Nassau are 2 to 4
-        if (game.type !== "nines") game.players = newPlayers(Math.min(4, Math.max(2, saved.players.length)));
+        // Nines is always 3 players and Wolf 4; Skins and Nassau are 2 to 4
+        if (game.type !== "nines" && game.type !== "wolf") game.players = newPlayers(Math.min(4, Math.max(2, saved.players.length)));
         for (let i = 0; i < game.players.length; i++) {
           const p = saved.players[i] || {};
           if (typeof p.name === "string") game.players[i].name = p.name;
@@ -9940,6 +9983,11 @@
       if (Array.isArray(saved.scores)) {
         game.scores = saved.scores.slice(0, HOLES_PER_MATCH).map(function (s) {
           return Array.isArray(s) && s.length === game.players.length && s.every(Number.isInteger) ? s : null;
+        });
+      }
+      if (Array.isArray(saved.wolf)) {
+        game.wolf = saved.wolf.slice(0, HOLES_PER_MATCH).map(function (pick) {
+          return typeof pick === "string" && /^(p[0-3]|lone|blind)$/.test(pick) ? pick : "";
         });
       }
       if (Array.isArray(saved.multipliers)) {
@@ -10098,6 +10146,69 @@
       return { totals: totals, holes: holes, carryIn: carryIn, carry: carry, played: played };
     }
 
+    // ----- Wolf -----
+    // 4 players take turns being the Wolf: player 1 on hole 1, player 2 on hole 2, and so on.
+    // On 17 and 18 whoever is last (fewest points so far) is the Wolf.
+    // After the tee shots the Wolf picks a partner (2 v 2) or goes alone (Lone wolf, 1 v 3);
+    // a Blind wolf goes alone before anyone hits. Best net ball on each side wins the hole.
+    // Points, for each player on the winning side: [the Wolf's side wins, the other side wins]
+    const WOLF_POINTS = { partner: [2, 3], lone: [4, 1], blind: [6, 2] };
+
+    // One hole: who was on each side and the points each player won (null if the Wolf hasn't picked)
+    function wolfHole(h, wolf, pick, gross) {
+      if (!pick || !gross) return null;
+      const kind = pick === "lone" || pick === "blind" ? pick : "partner";
+      const partner = kind === "partner" ? Number(pick.slice(1)) : -1;
+      if (kind === "partner" && (partner === wolf || partner >= playerCount())) return null;   // the Wolf changed (17-18): pick again
+      const side = kind === "partner" ? [wolf, partner] : [wolf];
+      const others = everyone().filter(function (i) { return !side.includes(i); });
+      const net = ninesNet(gross, h);
+      const best = function (list) { return Math.min.apply(null, list.map(function (i) { return net[i]; })); };
+      const a = best(side), b = best(others);
+      const points = everyone().map(function () { return 0; });
+      const winners = a < b ? side : b < a ? others : [];
+      const each = a < b ? WOLF_POINTS[kind][0] : WOLF_POINTS[kind][1];
+      for (const i of winners) points[i] = each;
+      return { kind: kind, side: side, others: others, winner: a < b ? "wolf" : b < a ? "others" : "tie", each: each, points: points };
+    }
+
+    // Every hole in order, like a running total down a column: who was the Wolf, the pick and the points
+    function wolfResults() {
+      const n = playerCount();
+      const totals = everyone().map(function () { return 0; });
+      const holes = [];
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        let wolf = h % n;
+        if (h >= 16) {
+          // Last place takes the Wolf (a tie: whoever's turn comes first)
+          const low = Math.min.apply(null, totals);
+          for (let k = 0; k < n; k++) if (totals[(h + k) % n] === low) { wolf = (h + k) % n; break; }
+        }
+        const pick = nines.wolf[h] || "";
+        const result = wolfHole(h, wolf, pick, nines.scores[h]);
+        if (result) result.points.forEach(function (p, i) { totals[i] += p; });
+        holes.push({ wolf: wolf, pick: pick, result: result });
+      }
+      return { totals: totals, holes: holes };
+    }
+
+    // Names in a list: "Murph", "Murph & Simmo", "Murph, Dutch & CP3"
+    function nameList(list) {
+      const names = list.map(ninesName);
+      return names.length < 3 ? names.join(" & ") : names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
+    }
+
+    // What a hole did, in words: "Murph & Simmo win · 2 points each"
+    function wolfHoleText(result) {
+      if (!result) return "";
+      if (result.winner === "tie") return "Halved · no points";
+      const who = result.winner === "wolf" ? result.side : result.others;
+      const what = result.winner === "wolf"
+        ? (result.kind === "partner" ? " win" : result.kind === "lone" ? " wins as Lone wolf" : " wins as Blind wolf")
+        : (result.kind === "partner" ? " win" : " beat the Wolf");
+      return nameList(who) + what + " · " + result.each + (who.length > 1 ? " points each" : " points");
+    }
+
     // ----- Nassau -----
     // Who plays whom: a list of matches, each two sides (lists of players)
     function nassauMatches() {
@@ -10217,6 +10328,7 @@
     function gameTotals() {
       if (nines.type === "skins") return skinsResults().totals;
       if (nines.type === "nassau") return nassauUnits(nassauBets());
+      if (nines.type === "wolf") return wolfResults().totals;
       const totals = everyone().map(function () { return 0; });
       for (let h = 0; h < HOLES_PER_MATCH; h++) {
         const points = ninesHolePoints(h);
@@ -10307,6 +10419,7 @@
         ["nines", "Nines", "5-3-1 points · 3 players"],
         ["skins", "Skins", "Win a hole outright · 2 to 4 players"],
         ["nassau", "Nassau", "Front, back & 18, with presses · 2 to 4 players"],
+        ["wolf", "Wolf", "Pick a partner or go alone · 4 players"],
         ["bestball", "Best ball", "Pairs or fours, net · any number of groups"]
       ];
       const starts = document.createElement("div");
@@ -11296,7 +11409,7 @@
       box.appendChild(sectionTitle(GAME_TYPES[type].name + " · players and strokes"));
 
       // Skins and Nassau: 2, 3 or 4 players (only before any scores are in)
-      if (type !== "nines" && !isLinked(nines)) {
+      if (type !== "nines" && type !== "wolf" && !isLinked(nines)) {
         const countRow = document.createElement("div");
         countRow.className = "nines-times";
         countRow.innerHTML = "<span>Players</span>";
@@ -11381,6 +11494,14 @@
         box.appendChild(ruleSwitch("Carryovers", "A tied hole's skin carries to the next hole. Skins still carrying after 18 aren't won.", "carry"));
         box.appendChild(ninesNote("Back nine: on holes 10 to 18 you can make any hole worth double or triple skins while you play."));
       }
+      if (type === "wolf") {
+        box.appendChild(ninesNote("Wolf order: player 1 is the Wolf on hole 1, player 2 on hole 2, and so on. " +
+          "On 17 and 18 whoever is in last place is the Wolf."));
+        box.appendChild(ninesNote("After the tee shots the Wolf picks a partner (2 v 2) or goes alone as Lone wolf (1 v 3). " +
+          "Blind wolf: alone before anyone hits. Best net ball on each side wins the hole."));
+        box.appendChild(ninesNote("Points for each winner: Wolf and partner 2, beating them 3. Lone wolf 4, beating a Lone wolf 1. " +
+          "Blind wolf 6, beating a Blind wolf 2. A tied hole scores nothing."));
+      }
       if (type === "nassau") {
         box.appendChild(ruleSwitch("Automatic presses", "When a side goes 2 down in a bet, a new bet starts on the next hole and runs to the end of that nine", "autoPress"));
         box.appendChild(ninesNote("Three bets of 1 unit each: front 9, back 9 and all 18. Whoever is behind can also tap Press on a bet while playing."));
@@ -11435,6 +11556,7 @@
       start.innerHTML = icon(anyScores ? "check" : "plus") + (anyScores ? "Back to the game" : "Start " + GAME_TYPES[type].name);
       start.addEventListener("click", function () {
         if (type === "nines" && playerCount() !== 3) { tell("Nines is for 3 players", "Tick 3 players."); return; }
+        if (type === "wolf" && playerCount() !== 4) { tell("Wolf is for 4 players", "Tick 4 players."); return; }
         if (playerCount() < 2) { tell("Players needed", "Tick at least 2 players."); return; }
         const keys = [], parts = [];
         nines.players.forEach(function (p, i) { if (!p.name.trim()) keys.push("name:" + ninesHere.game + ":" + i); });
@@ -11506,6 +11628,14 @@
           return { text: p, small: p === 1 ? "PT" : "PTS", cls: p === top ? "best" : p === bottom ? "worst" : "" };
         });
       }
+      if (nines.type === "wolf") {
+        const here = wolfResults().holes[h];
+        const result = wolfHole(h, here.wolf, here.pick, values);
+        if (!result) return null;   // no pick yet: nothing to show
+        return result.points.map(function (p) {
+          return { text: p, small: p === 1 ? "PT" : "PTS", cls: p > 0 ? "best" : "worst" };
+        });
+      }
       if (nines.type === "skins") {
         const value = skinBase(h) + skinsResults().carryIn[h];
         const winner = skinWinner(net);
@@ -11565,6 +11695,7 @@
       const goToHole = function (hole) { ninesHere.hole = hole; drawTrip(); };
       box.appendChild(makeHoleDots(h, function (k) { return Boolean(nines.scores[k]); }, goToHole));
       addSwipe(head, h, goToHole);
+      if (type === "wolf") box.appendChild(makeWolfPick(h));
 
       // Back nine (Nines and Skins): double or triple this hole, chosen while playing
       if ((type === "nines" || type === "skins") && h >= 9) {
@@ -11655,6 +11786,17 @@
           box.appendChild(holeLine);
         }
 
+        if (type === "wolf") {
+          const here = wolfResults().holes[h];
+          const result = wolfHole(h, here.wolf, here.pick, values);
+          if (result) {
+            const holeLine = document.createElement("div");
+            holeLine.className = "nines-hole-result";
+            addEl(holeLine, "b", "", wolfHoleText(result));
+            box.appendChild(holeLine);
+          }
+        }
+
         const anyShots = everyone().some(function (i) { return ninesShots(i, h) > 0; });
         const note = ninesNote((saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.") +
           (nines.bb ? " Scores saved here go into Best ball group " + nines.bb.group + " too." : ""));
@@ -11701,6 +11843,10 @@
             window.scrollTo(0, 0);
             return;
           }
+          if (!saved && type === "wolf" && !wolfResults().holes[h].pick) {
+            tell("Who's with the Wolf?", "Tap the Wolf's partner, Lone wolf or Blind wolf first, then Save.");
+            return;
+          }
           if (!saved) {
             for (let k = 0; k < HOLES_PER_MATCH; k++) if (nines.scores[k] === undefined) nines.scores[k] = null;
             nines.scores[h] = values.slice();
@@ -11730,6 +11876,37 @@
       box.appendChild(makeSaveGameButton());
       box.appendChild(makeNinesAllGames());
       return box;
+    }
+
+    // Wolf: this hole's Wolf, and their pick (a partner, Lone wolf or Blind wolf). Saved as soon as it's tapped.
+    function makeWolfPick(h) {
+      const here = wolfResults().holes[h];
+      const wolf = here.wolf;
+      const valid = here.pick === "lone" || here.pick === "blind" || (here.pick && Number(here.pick.slice(1)) !== wolf);
+      const wrap = document.createElement("div");
+      wrap.className = "nines-group wolf-pick";
+      const top = addEl(wrap, "div", "wolf-who");
+      addEl(top, "span", "", "Wolf" + (h >= 16 ? " · last place" : ""));
+      addEl(top, "b", "", ninesName(wolf));
+      const choices = [];
+      for (const i of everyone()) if (i !== wolf) choices.push(["p" + i, ninesName(i), "Partner"]);
+      choices.push(["lone", "Lone wolf", "1 v 3"]);
+      choices.push(["blind", "Blind wolf", "Before tee shots"]);
+      const grid = addEl(wrap, "div", "wolf-choices");
+      for (const choice of choices) {
+        const b = addEl(grid, "button", valid && here.pick === choice[0] ? "on" : "");
+        addEl(b, "b", "", choice[1]);
+        addEl(b, "span", "", choice[2]);
+        b.setAttribute("aria-pressed", valid && here.pick === choice[0] ? "true" : "false");
+        b.addEventListener("click", function () {
+          for (let k = 0; k < HOLES_PER_MATCH; k++) if (typeof nines.wolf[k] !== "string") nines.wolf[k] = "";
+          nines.wolf[h] = nines.wolf[h] === choice[0] ? "" : choice[0];   // tap again to undo
+          drawTrip();
+        });
+      }
+      if (here.pick && !valid) wrap.appendChild(ninesNote("Pick again: the Wolf on this hole has changed."));
+      else if (!valid) wrap.appendChild(ninesNote(nines.scores[h] ? "Pick for this hole so it counts." : "After the tee shots, " + ninesName(wolf) + " picks."));
+      return wrap;
     }
 
     // A linked game's hole: the scores from the card (no score buttons), and a button to go score there
@@ -12241,6 +12418,7 @@
       const table = document.createElement("table");
       table.className = "nines-card";
       const skins = type === "skins" ? skinsResults() : null;
+      const wolves = type === "wolf" ? wolfResults() : null;
       const headRow = document.createElement("tr");
       headRow.innerHTML = "<th></th>";
       for (let h = first; h < first + 9; h++) {
@@ -12277,6 +12455,14 @@
               sum += points[i];
               if (points[i] === Math.max.apply(null, points) && points[i] !== Math.min.apply(null, points)) td.className = "top";
             }
+          } else if (type === "wolf") {
+            // Everyone's score, with the hole's winners shaded; the total is points won
+            if (nines.scores[h]) markScore(td, nines.scores[h][i], nines.pars[h]);
+            const result = wolves.holes[h].result;
+            if (result && result.points[i] > 0) {
+              td.classList.add("won-skin");
+              sum += result.points[i];
+            }
           } else if (type === "skins") {
             // Everyone's score, with the skin winner's shaded gold; the total is skins won
             const hole = skins.holes[h];
@@ -12299,6 +12485,7 @@
         table.appendChild(tr);
       }
       if (type === "skins") addSkinsRow(table, skins, first);
+      if (type === "wolf") addWolfRow(table, wolves, first);
       if (type === "nassau") {
         // Where each bet stands after every hole: this nine's bet, plus the 18-hole bet on the back
         matches.forEach(function (match) {
@@ -12322,6 +12509,7 @@
         const skinTotals = skins ? skinsResults().totals : null;
         addTotalColumn(table, everyone().map(function (i) {
           if (type === "skins") return skinTotals[i];
+          if (type === "wolf") return wolves.totals[i];
           let sum = 0;
           for (let h = 0; h < HOLES_PER_MATCH; h++) {
             if (type === "nines") { const points = ninesHolePoints(h); if (points) sum += points[i]; }
@@ -12350,6 +12538,30 @@
           if (hole.value > 1) td.innerHTML += "<br>×" + hole.value;
         } else if (hole) {
           td.textContent = "–";
+        }
+        tr.appendChild(td);
+      }
+      tr.appendChild(document.createElement("td"));
+      table.appendChild(tr);
+    }
+
+    // Wolf: a row under the scores saying who was the Wolf on each hole, and alone, blind or with whom
+    function addWolfRow(table, wolves, first) {
+      const tr = document.createElement("tr");
+      tr.className = "status-row wolf-row";
+      tr.innerHTML = "<td class=\"nines-card-name\">Wolf</td>";
+      for (let h = first; h < first + 9; h++) {
+        const td = document.createElement("td");
+        const hole = wolves.holes[h];
+        if (nines.scores[h] || hole.pick) {
+          td.textContent = ninesName(hole.wolf).slice(0, 3);
+          const result = hole.result || wolfHole(h, hole.wolf, hole.pick, [0, 0, 0, 0]);
+          if (result) {
+            td.appendChild(document.createElement("br"));
+            // Under the Wolf: their partner, or 1v3 alone (Bld = Blind wolf)
+            td.appendChild(document.createTextNode(result.kind === "partner" ? ninesName(result.side[1]).slice(0, 3) : result.kind === "lone" ? "1v3" : "Bld"));
+          }
+          if (hole.result && hole.result.winner === "wolf") td.className = "skin-won";
         }
         tr.appendChild(td);
       }

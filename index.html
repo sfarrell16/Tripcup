@@ -3036,6 +3036,8 @@
     .side-game-words .game-kind { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
     .side-game-detail { font-size: 12px; color: var(--muted); }
     .side-game-tag { flex: none; }
+    .finish-early { text-align: center; margin-top: 14px; }
+    .finish-early .nines-note { text-align: center; }
     .finished-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: 1px; }
 
     /* Trip awards: one card at the top of the Leaderboard, made to be screenshotted */
@@ -3577,7 +3579,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
-        <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
+        <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It appears once all 18 holes are scored (on Best ball, once every group has played 18); before that, <span class="btn-name">End game early</span> does the same for a round cut short. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results, and a score fixed afterwards updates everyone's History copy. Finishing a side game linked to Best ball doesn't finish Best ball, and the other way round. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
       </ol>
       <h3>Handicaps from GHIN</h3>
       <ol>
@@ -3835,6 +3837,7 @@
       const trip = tripObject();
       localStorage.setItem(SAVE_KEY, JSON.stringify(trip));
       syncLocalChanges(trip);   // if the trip is shared, send what changed
+      addFinishedGames();       // a score fixed after Finish game updates the copy in History
     }
 
     // Turn whatever was saved for one match into a clean match (ignoring anything odd).
@@ -7835,18 +7838,41 @@
       localStorage.setItem(GAME_HISTORY_KEY, JSON.stringify(list));
     }
 
+    // Who hasn't played all 18 yet: [] when the game is over.
+    // Best ball: each group still going, like "Group 2 (thru 14)". Other games: ["thru 6"].
+    function stillPlaying(game) {
+      if (game.type !== "bestball") {
+        const played = withGame(game, holesPlayed);
+        return played >= HOLES_PER_MATCH ? [] : ["thru " + played];
+      }
+      const left = [];
+      for (const group of bestGroups(game)) {
+        const thru = bestTeamIds(game, group).map(function (id) { return bestStanding(game, id).played; });
+        const least = Math.min.apply(null, thru);
+        if (least < HOLES_PER_MATCH) left.push("Group " + group + " (thru " + least + ")");
+      }
+      return left;
+    }
+
     // Put a game into this phone's History (or update it if it's already there). Returns true if saved.
-    function saveGameToHistory(id) {
+    // onlyIfThere: just refresh a copy already in History (never bring back one that was deleted)
+    function saveGameToHistory(id, onlyIfThere) {
       const game = ninesGames[id];
       const snap = game && snapshotGame(id);
       if (!snap) return false;
+      const same = function (g) { return g.gameId === id && g.created === game.created; };
+      if (onlyIfThere) {
+        const there = loadGameHistory().find(same);
+        if (!there || (there.status === snap.status && there.result === snap.result && (there.players || []).join() === snap.players.join())) return false;
+        snap.savedOn = there.savedOn;   // keeps its place and date in History
+      }
       snap.id = "g" + Date.now();
       snap.gameId = id;
       snap.created = game.created;   // with gameId: the same game, even if ids repeat on another trip
       snap.type = game.type;
       snap.trip = tripNameInput.value.trim();
-      snap.savedOn = new Date().toISOString().slice(0, 10);
-      const list = loadGameHistory().filter(function (g) { return !(g.gameId === id && g.created === game.created); });
+      snap.savedOn = snap.savedOn || new Date().toISOString().slice(0, 10);
+      const list = loadGameHistory().filter(function (g) { return !same(g); });
       list.push(snap);
       saveGameHistory(list);
       return true;
@@ -7870,7 +7896,9 @@
       for (const id of Object.keys(ninesGames)) {
         const game = ninesGames[id];
         const key = id + ":" + game.created;
-        if (!game.finished || got[key] === game.finished) continue;
+        if (!game.finished) continue;
+        // Already in this phone's History: a score corrected after finishing updates the copy
+        if (got[key] === game.finished) { saveGameToHistory(id, true); continue; }
         if (saveGameToHistory(id)) added.push(game);
         got[key] = game.finished;
       }
@@ -7909,9 +7937,7 @@
         });
         return button;
       }
-      button.className = "nines-plain finish-game";
-      button.innerHTML = icon("check") + "Finish game";
-      button.addEventListener("click", function () {
+      const finish = function () {
         const before = localStorage.getItem(GAME_HISTORY_KEY);
         game.finished = Date.now();
         saveGameToHistory(id);
@@ -7929,7 +7955,29 @@
           saveNines();
           drawTrip();
         } });
+      };
+      const left = stillPlaying(game);
+      if (!left.length) {
+        button.className = "nines-plain finish-game";
+        button.innerHTML = icon("check") + "Finish game";
+        button.addEventListener("click", finish);
+        return button;
+      }
+      // Not over yet: say who's still playing, and offer a small red "End game early" (for a rained-out round)
+      const wrap = document.createElement("div");
+      wrap.className = "finish-early";
+      wrap.appendChild(ninesNote("Finish game appears when " + (game.type === "bestball" ? "every group has" : "all 18 holes are") +
+        (game.type === "bestball" ? " played 18. Still playing: " + left.join(", ") + "." : " scored.")));
+      button.className = "danger-link";
+      button.textContent = "End game early";
+      button.addEventListener("click", function () {
+        choose({ title: "End game early?",
+          text: (game.type === "bestball" ? left.join(", ") + (left.length === 1 ? " is" : " are") + " still playing. " : "") +
+            "It comes off the Games list for everyone and goes into everyone's History as it stands now.",
+          choices: [{ label: "End game now", run: finish }] });
       });
+      wrap.appendChild(button);
+      return wrap;
       return button;
     }
 

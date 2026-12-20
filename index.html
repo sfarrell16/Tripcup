@@ -5276,6 +5276,47 @@
       window.scrollTo(0, 0);
     }
 
+    // Games whose "Link to Best ball group?" offer was turned down (this visit only, so it isn't asked twice)
+    const linkDeclined = new Set();
+
+    // A Best ball group that has every one of this game's players, matched by name (case doesn't matter),
+    // or null. Gives { game: best ball id, group, keys: each player's "<team id>:<n>" }
+    function findBestBallGroupFor(game) {
+      const wanted = game.players.map(function (p) { return p.name.trim().toLowerCase(); });
+      for (const bbId of Object.keys(ninesGames)) {
+        const bb = ninesGames[bbId];
+        if (bb.type !== "bestball") continue;
+        for (const group of bestGroups(bb)) {
+          const pool = [];
+          for (const id of bestTeamIds(bb, group)) {
+            bb.teams[id].players.forEach(function (player, i) {
+              if (player.name.trim()) pool.push({ key: id + ":" + i, name: player.name.trim().toLowerCase() });
+            });
+          }
+          const keys = [];
+          for (const name of wanted) {
+            const found = pool.find(function (row) { return row.name === name && !keys.includes(row.key); });
+            if (!found) break;
+            keys.push(found.key);
+          }
+          if (keys.length === wanted.length) return { game: bbId, group: group, keys: keys };
+        }
+      }
+      return null;
+    }
+
+    // Link a game started on its own to a Best ball group. Players keep their order (so a Nassau's
+    // sides stay as typed) and any strokes typed; blank strokes are filled from Best ball's handicaps
+    function linkToBestBall(game, match) {
+      game.bb = { game: match.game, group: match.group };
+      game.players.forEach(function (p, i) { p.key = match.keys[i]; });
+      syncBestBallLink(game);   // course numbers and scores from Best ball
+      if (game.players.every(function (p) { return !String(p.strokes || "").trim(); })) {
+        strokesFromBestBall(game.players, game, ninesGames[match.game]);
+      }
+      game.presses = [];
+    }
+
     // Is this game scored somewhere else (a group card or a Best ball group)?
     function isLinked(game) {
       return Boolean(game.card || game.bb);
@@ -10508,6 +10549,23 @@
         const keys = [], parts = [];
         nines.players.forEach(function (p, i) { if (!p.name.trim()) keys.push("name:" + ninesHere.game + ":" + i); });
         if (keys.length) parts.push("Type all " + playerCount() + " players' names.");
+        // These players are also in a Best ball group? Offer to link, so scores are typed once
+        if (!keys.length && !isLinked(nines) && !nines.scores.some(Boolean) && !linkDeclined.has(ninesHere.game)) {
+          const match = findBestBallGroupFor(nines);
+          if (match) {
+            const gameId = ninesHere.game;
+            choose({
+              title: "Link to Best ball group " + match.group + "?",
+              text: everyone().map(ninesName).join(", ") + (playerCount() === 2 ? " are both" : " are all") +
+                " in Best ball group " + match.group + ". Linked, a score saved on either game shows in the other, so it's only typed once.",
+              choices: [
+                { label: "Link to Best ball group " + match.group, run: function () { linkToBestBall(nines, match); start.click(); } },
+                { label: "Keep it separate", run: function () { linkDeclined.add(gameId); start.click(); } }
+              ]
+            });
+            return;
+          }
+        }
         const anyStrokes = everyone().some(function (i) { return ninesStrokes(i) > 0; });
         if (anyStrokes && !strokeIndexReady(nines)) {
           if (nines.card) {

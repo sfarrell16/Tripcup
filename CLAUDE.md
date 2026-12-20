@@ -97,6 +97,8 @@ It's a side project and a possible small business later.
 - Live feed reactions (every trip, not just rounds): flame / star / laugh line icons under each moment (`makeReactions()`), counts
   only. Stored in the trip as `reactions/<momentKey>/<phone id>` = kind (`momentKey()` hashes time, meta and text; `phoneId()` is
   random per phone in `tripcup-phone`), one per phone per moment so taps never clash; `gameFeed()` keeps the counts in History.
+- Start over (bottom of Edit setup) clears the trip (round mode, course and reactions too) and shows the welcome screen again
+  (`#welcome`: Start a new trip / Join with a code / Just play a round). History is kept.
 - Demo trip: "Not sure yet? See how it works" on the welcome screen, a button in Help, or the link `?demo`
   loads a made-up trip halfway through (`demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
   every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and sets `tripcup-demo`; a slim strip at the

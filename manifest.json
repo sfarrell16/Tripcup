@@ -1,7 +1,7 @@
 {
   "name": "TripCup",
   "short_name": "TripCup",
-  "description": "Ryder Cup-style team scores for golf trips",
+  "description": "Live golf scoring for your group: trip cups, side games and weekly rounds",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

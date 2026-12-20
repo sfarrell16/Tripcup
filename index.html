@@ -3594,6 +3594,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
+        <li>In a round, <span class="btn-name">Finish round</span> under the games finishes them all at once, once every game has played 18 (<span class="btn-name">End round early</span> before that).</li>
         <li><b>Just a regular round, not a trip?</b> Tap <span class="btn-name">Just play a round</span> on the first screen, or turn on <b>Just a round (games only)</b> at the bottom of Edit setup (on a trip with no matches scored yet). There's no Matches tab, team score or cup: just the Games, the Live feed on Leaders, and History. Tap Share at the top to invite the others; they see it the same way. Once a game is finished, it and its Live feed leave the round and go into History (tap <b>Live feed</b> on its History card), so the next round starts clean.</li>
         <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It appears once all 18 holes are scored (on Best ball, once every group has played 18); before that, <span class="btn-name">End game early</span> does the same for a round cut short. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results, and a score fixed afterwards updates everyone's History copy. Finishing a side game linked to Best ball doesn't finish Best ball, and the other way round. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
       </ol>
@@ -7994,6 +7995,64 @@
       });
     }
 
+    // Mark games finished (one time for all of them: games finished together are one round)
+    // and put them in this phone's History
+    function markFinished(ids, time) {
+      const got = loadGamesGot();
+      for (const id of ids) {
+        const game = ninesGames[id];
+        game.finished = time;
+        saveGameToHistory(id);
+        got[id + ":" + game.created] = time;
+      }
+      localStorage.setItem(GAMES_GOT_KEY, JSON.stringify(got));
+    }
+
+    // Just a round: Finish round under the games, once every game with scores has played 18
+    // (before that, who's still playing and a small red "End round early")
+    function makeFinishRound(live) {
+      const ids = live.filter(function (id) { return snapshotGame(id); });
+      if (!ids.length) return null;
+      const finish = function () {
+        const before = localStorage.getItem(GAME_HISTORY_KEY);
+        markFinished(ids, Date.now());
+        saveNines();
+        drawTrip();
+        window.scrollTo(0, 0);
+        toast("Round finished · " + ids.length + (ids.length === 1 ? " game" : " games") + " saved to History",
+          { label: "Undo", icon: "check", run: function () {
+            for (const id of ids) if (ninesGames[id]) ninesGames[id].finished = 0;
+            if (before === null) localStorage.removeItem(GAME_HISTORY_KEY);
+            else localStorage.setItem(GAME_HISTORY_KEY, before);
+            saveNines();
+            drawTrip();
+          } });
+      };
+      const left = [];
+      for (const id of ids) {
+        const out = stillPlaying(ninesGames[id]);
+        if (out.length) left.push(GAME_TYPES[ninesGames[id].type].name + " (" + out.join(", ") + ")");
+      }
+      const wrap = document.createElement("div");
+      if (!left.length) {
+        const button = addEl(wrap, "button", "nines-big finish-round");
+        button.innerHTML = icon("flag") + "Finish round";
+        button.addEventListener("click", finish);
+        wrap.appendChild(ninesNote("Finishes " + (ids.length === 1 ? "the game" : ids.length === 2 ? "both games" : "all " + ids.length + " games") +
+          " for everyone and puts " + (ids.length === 1 ? "it" : "them") + " in everyone's History."));
+        return wrap;
+      }
+      wrap.className = "finish-early";
+      wrap.appendChild(ninesNote("Finish round appears when every game has played 18. Still playing: " + left.join(", ") + "."));
+      const early = addEl(wrap, "button", "danger-link", "End round early");
+      early.addEventListener("click", function () {
+        choose({ title: "End round early?", text: left.join(", ") + (left.length === 1 ? " isn't" : " aren't") + " finished. " +
+            "Every game comes off the Games list for everyone and goes into everyone's History as it stands now.",
+          choices: [{ label: "End round now", run: finish }] });
+      });
+      return wrap;
+    }
+
     // Who hasn't played all 18 yet: [] when the game is over.
     // Best ball: each group still going, like "Group 2 (thru 14)". Other games: ["thru 6"].
     function stillPlaying(game) {
@@ -8096,11 +8155,7 @@
       }
       const finish = function () {
         const before = localStorage.getItem(GAME_HISTORY_KEY);
-        game.finished = Date.now();
-        saveGameToHistory(id);
-        const got = loadGamesGot();
-        got[id + ":" + game.created] = game.finished;
-        localStorage.setItem(GAMES_GOT_KEY, JSON.stringify(got));
+        markFinished([id], Date.now());
         ninesHere = { game: "", hole: 0, setup: false };
         saveNines();
         drawTrip();
@@ -9939,6 +9994,10 @@
         group.className = "nines-group";
         for (const id of live) group.appendChild(makeGameRow(id));
         box.appendChild(group);
+        if (roundOnly) {
+          const finishRound = makeFinishRound(live);
+          if (finishRound) box.appendChild(finishRound);
+        }
       }
       box.appendChild(sectionTitle("Start a game"));
       const kinds = [

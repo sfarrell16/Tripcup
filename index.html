@@ -2036,6 +2036,9 @@
     .settle-row .nines-stand-name { font-weight: 400; }
     .settle-row .settle-name { font-weight: 800; }
     .settle-amount { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .settle-amount.money-up { color: var(--accent); }
+    .settle-amount.money-down { color: var(--danger-ink); }
+    .round-settle { margin-top: 4px; }
 
     .nines-game-row {
       display: flex;
@@ -3594,6 +3597,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
+        <li>In a round with money games (Nassau or Skins with <b>Play for money</b> on), <b>Leaders</b> shows one <b>Settle up</b> for all of them, added up by name: "if it ended now" during the round, and the final one for the last round once it's finished.</li>
         <li>In a round, <span class="btn-name">Finish round</span> under the games finishes them all at once, once every game has played 18 (<span class="btn-name">End round early</span> before that).</li>
         <li><b>Just a regular round, not a trip?</b> Tap <span class="btn-name">Just play a round</span> on the first screen, or turn on <b>Just a round (games only)</b> at the bottom of Edit setup (on a trip with no matches scored yet). There's no Matches tab, team score or cup: just the Games, the Live feed on Leaders, and History. Tap Share at the top to invite the others; they see it the same way. Once a game is finished, it and its Live feed leave the round and go into History (tap <b>Live feed</b> on its History card), so the next round starts clean.</li>
         <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It appears once all 18 holes are scored (on Best ball, once every group has played 18); before that, <span class="btn-name">End game early</span> does the same for a round cut short. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results, and a score fixed afterwards updates everyone's History copy. Finishing a side game linked to Best ball doesn't finish Best ball, and the other way round. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
@@ -7296,10 +7300,12 @@
     function drawLeaderboard() {
       const feed = makeFeed();   // right under the scoreboard
       if (feed) roundsBox.appendChild(feed);
-      if (roundOnly) {   // just a round: the feed and the games still going
+      if (roundOnly) {   // just a round: the feed, the money and the games still going
+        const settle = makeRoundSettle(roundGames());
+        if (settle) roundsBox.appendChild(settle);
         drawBestBallResults();
         drawSideGameResults();
-        if (!feed && !roundsBox.querySelector(".side-results")) {
+        if (!feed && !settle && !roundsBox.querySelector(".side-results")) {
           const anyDone = Object.keys(ninesGames).some(function (id) { return ninesGames[id].finished; });
           roundsBox.appendChild(makeEmpty("trophy", anyDone ? "No games going" : "No scores yet",
             anyDone ? "Finished games and their live feed are in History. Start the next one on the Games tab."
@@ -11814,8 +11820,14 @@
     // Who pays whom: like settling a kitty, the biggest loser pays the biggest winner first,
     // until everyone is square. totals: units per player
     function settleUp(totals) {
-      const owe = everyone().map(function (i) { return { i: i, left: -moneyFor(i, totals) }; }).filter(function (p) { return p.left > 0.001; });
-      const get = everyone().map(function (i) { return { i: i, left: moneyFor(i, totals) }; }).filter(function (p) { return p.left > 0.001; });
+      return settlePayments(everyone().map(function (i) { return { who: ninesName(i), amount: moneyFor(i, totals) }; }));
+    }
+
+    // people: [{ who, amount }] (+ won, − lost). Gives [{ from, to, amount }]: the biggest loser pays
+    // the biggest winner first, so there are as few payments as possible
+    function settlePayments(people) {
+      const owe = people.map(function (p) { return { who: p.who, left: -p.amount }; }).filter(function (p) { return p.left > 0.001; });
+      const get = people.map(function (p) { return { who: p.who, left: p.amount }; }).filter(function (p) { return p.left > 0.001; });
       owe.sort(function (x, y) { return y.left - x.left; });
       get.sort(function (x, y) { return y.left - x.left; });
       const payments = [];
@@ -11824,7 +11836,7 @@
           if (payer.left < 0.001) break;
           if (taker.left < 0.001) continue;
           const amount = Math.min(payer.left, taker.left);
-          payments.push({ from: payer.i, to: taker.i, amount: amount });
+          payments.push({ from: payer.who, to: taker.who, amount: amount });
           payer.left -= amount;
           taker.left -= amount;
         }
@@ -11832,28 +11844,92 @@
       return payments;
     }
 
-    function makeSettleUp(totals) {
-      const wrap = document.createElement("div");
-      wrap.appendChild(sectionTitle("Settle up"));
+    // The payments as rows in a card ("Murph pays Simmo   $5")
+    function makePaymentRows(payments) {
       const group = document.createElement("div");
       group.className = "nines-group";
-      const payments = settleUp(totals);
-      if (!payments.length) {
-        addEl(group, "div", "nines-stand-row", "All square: nobody owes anything.");
-      }
+      if (!payments.length) addEl(group, "div", "nines-stand-row", "All square: nobody owes anything.");
       for (const pay of payments) {
         const row = document.createElement("div");
         row.className = "nines-stand-row settle-row";
         const words = document.createElement("span");
         words.className = "nines-stand-name";
-        addEl(words, "span", "settle-name", ninesName(pay.from));
+        addEl(words, "span", "settle-name", pay.from);
         words.append(" pays ");
-        addEl(words, "span", "settle-name", ninesName(pay.to));
+        addEl(words, "span", "settle-name", pay.to);
         row.appendChild(words);
         addEl(row, "b", "settle-amount", moneyText(pay.amount));
         group.appendChild(row);
       }
-      wrap.appendChild(group);
+      return group;
+    }
+
+    function makeSettleUp(totals) {
+      const wrap = document.createElement("div");
+      wrap.appendChild(sectionTitle("Settle up"));
+      wrap.appendChild(makePaymentRows(settleUp(totals)));
+      return wrap;
+    }
+
+    // ---------- Settle up across a round ----------
+    // Every money game in the list (Nassau and Skins played for money), added up by player name
+    // (like a SUMIF by name across the games). Gives { people: [{ who, amount }], games: ["Nassau $5 a unit", ...] }
+    function roundMoney(ids) {
+      const byName = {};
+      const people = [];
+      const games = [];
+      for (const id of ids) {
+        const game = ninesGames[id];
+        if (!game || (game.type !== "nassau" && game.type !== "skins")) continue;
+        withGame(game, function () {
+          const value = unitValue();
+          if (!value || holesPlayed() === 0) return;
+          games.push(GAME_TYPES[game.type].name + " " + moneyText(value) + " a " + (game.type === "skins" ? "skin" : "unit"));
+          const totals = gameTotals();
+          for (const i of everyone()) {
+            const name = ninesName(i);
+            const key = name.trim().toLowerCase();
+            if (!byName[key]) { byName[key] = { who: name, amount: 0 }; people.push(byName[key]); }
+            byName[key].amount += moneyFor(i, totals);
+          }
+        });
+      }
+      people.sort(function (x, y) { return y.amount - x.amount; });
+      return { people: people, games: games };
+    }
+
+    // The games of the round on Leaders: the ones still going, or else the last round finished
+    // (the games that share its finished time). Gives { ids, final }
+    function roundGames() {
+      const scored = Object.keys(ninesGames).filter(function (id) { return snapshotGame(id); });
+      const live = scored.filter(function (id) { return !ninesGames[id].finished; });
+      if (live.length) {
+        return { ids: live, final: live.every(function (id) { return !stillPlaying(ninesGames[id]).length; }), last: false };
+      }
+      const last = Math.max.apply(null, [0].concat(scored.map(function (id) { return ninesGames[id].finished; })));
+      return { ids: scored.filter(function (id) { return last && ninesGames[id].finished === last; }), final: true, last: true };
+    }
+
+    // Leaders (just a round): one Settle up for all the round's money games, live ("if it ended now") or final
+    function makeRoundSettle(round) {
+      const money = roundMoney(round.ids);
+      if (!money.games.length) return null;
+      const wrap = document.createElement("div");
+      wrap.className = "nines round-settle";
+      wrap.appendChild(sectionTitle((round.last ? "Last round · " : "") + "Settle up" + (round.final ? "" : " · if it ended now")));
+      const totals = document.createElement("div");
+      totals.className = "nines-group";
+      for (const person of money.people) {
+        const row = addEl(totals, "div", "nines-stand-row");
+        addEl(row, "span", "nines-stand-name", person.who);
+        const amount = addEl(row, "b", "settle-amount", moneyText(person.amount, true));
+        if (person.amount > 0.001) amount.classList.add("money-up");
+        if (person.amount < -0.001) amount.classList.add("money-down");
+      }
+      wrap.appendChild(totals);
+      wrap.appendChild(ninesNote(money.games.join(" · ") + ". Added up by name across the games."));
+      wrap.appendChild(sectionTitle("Who pays whom"));
+      wrap.appendChild(makePaymentRows(settlePayments(money.people)));
       return wrap;
     }
 

@@ -5468,8 +5468,14 @@
       go.className = "nines-big";
       const last = h === HOLES_PER_MATCH - 1;
       go.textContent = saved ? (last ? "Done" : "Next hole ›") : (last ? "Save hole" : "Save & next hole ›");
-      go.disabled = saved && last;
       go.addEventListener("click", function () {
+        if (saved && last) {
+          // Done: the round is over, so close the card and go back to the Matches list
+          cardHere = null;
+          drawTrip();
+          window.scrollTo(0, 0);
+          return;
+        }
         if (!saved) {
           for (let k = 0; k < HOLES_PER_MATCH; k++) if (card.scores[k] === undefined) card.scores[k] = null;
           card.scores[h] = Object.assign({}, values);
@@ -10494,8 +10500,14 @@
         go.className = "nines-big";
         const last = h === HOLES_PER_MATCH - 1;
         go.textContent = saved ? (last ? "Done" : "Next hole ›") : (last ? "Save hole" : "Save & next hole ›");
-        go.disabled = saved && last;
         go.addEventListener("click", function () {
+          if (saved && last) {
+            // Done: the game is over, so go back to the list of games (it shows "Final" and the result)
+            ninesHere = { game: "", hole: 0, setup: false };
+            drawTrip();
+            window.scrollTo(0, 0);
+            return;
+          }
           if (!saved) {
             for (let k = 0; k < HOLES_PER_MATCH; k++) if (nines.scores[k] === undefined) nines.scores[k] = null;
             nines.scores[h] = values.slice();

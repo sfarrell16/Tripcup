@@ -5135,6 +5135,7 @@
     function syncLinkedGames() {
       for (const id of Object.keys(ninesGames)) {
         const game = ninesGames[id];
+        if (game.bb) { syncBestBallLink(game); continue; }
         if (!game.card) continue;
         const found = findCard(game.card);
         if (!found) { delete game.card; continue; }
@@ -5153,6 +5154,127 @@
       }
     }
 
+    // ----- Side games linked to a Best ball group -----
+    // A Skins, Nassau or Nines game can use the players and scores of one Best ball group, so a
+    // foursome scores once (on Best ball) and the side game follows. The game keeps
+    // bb: { game: "<best ball id>", group: 2 } and each player's key: "<team id>:<player number>".
+    // If the Best ball game or that team is deleted, the side game keeps its scores and stands alone.
+    function syncBestBallLink(game) {
+      const bb = ninesGames[game.bb.game];
+      if (!bb || bb.type !== "bestball") { delete game.bb; return; }
+      game.strokeIndex = bb.strokeIndex.slice();
+      game.pars = bb.pars.slice();
+      game.slope = bb.slope;
+      game.rating = bb.rating;
+      const where = game.players.map(function (p) {
+        const parts = (p.key || "").split(":");
+        const team = bb.teams[parts[0]];
+        const i = parseInt(parts[1], 10);
+        if (team && team.players[i]) p.name = bestPlayerName(team, i);   // a name fixed on Best ball shows here too
+        return { team: team, i: i };
+      });
+      game.scores = [];
+      for (let h = 0; h < HOLES_PER_MATCH; h++) {
+        const values = where.map(function (w) { return w.team && w.team.scores[h] ? w.team.scores[h][w.i] : undefined; });
+        game.scores.push(values.every(Number.isInteger) ? values : null);
+      }
+      while (game.scores.length && !game.scores[game.scores.length - 1]) game.scores.pop();   // no trailing blanks
+    }
+
+    // A Best ball group's players, as rows like a group card's: { key, name }
+    function bestGroupRows(bb, group) {
+      const rows = [];
+      for (const id of bestTeamIds(bb, group)) {
+        const team = bb.teams[id];
+        team.players.forEach(function (player, i) { rows.push({ key: id + ":" + i, name: bestPlayerName(team, i) }); });
+      }
+      return rows;
+    }
+
+    // Strokes from the handicaps typed on Best ball: each one minus the lowest (left as they are if any is missing).
+    // course: the side game (it carries Best ball's Slope and Rating)
+    function strokesFromBestBall(players, course, bb) {
+      const handicaps = players.map(function (p) {
+        const parts = (p.key || "").split(":");
+        const team = bb.teams[parts[0]];
+        const player = team && team.players[parseInt(parts[1], 10)];
+        return player ? courseHandicap(handicapNumber(player.hcp), course) : NaN;
+      });
+      if (handicaps.some(isNaN)) return;
+      const lowest = Math.min.apply(null, handicaps);
+      players.forEach(function (p, i) { p.strokes = String(Math.round(handicaps[i] - lowest)); });
+    }
+
+    // The side games linked to one Best ball group, oldest first
+    function gamesOnBestGroup(bbId, group) {
+      return Object.keys(ninesGames).filter(function (id) {
+        const link = ninesGames[id].bb;
+        return link && link.game === bbId && link.group === group;
+      }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+    }
+
+    // Start a side game on a Best ball group's players and scores, then open its setup
+    function startBestBallGame(type, bbId, group) {
+      const bb = ninesGames[bbId];
+      const rows = bestGroupRows(bb, group);
+      const game = newNinesGame(type);
+      game.players = rows.slice(0, type === "nines" ? 3 : 4).map(function (row) { return { name: row.name, strokes: "", key: row.key }; });
+      game.bb = { game: bbId, group: group };
+      syncBestBallLink(game);   // the course numbers, before strokes use Slope and Rating
+      strokesFromBestBall(game.players, game, bb);
+      const id = newNinesId();
+      ninesGames[id] = game;
+      ninesHere = { game: id, hole: ninesHere.hole || 0, setup: true };
+      drawTrip();
+      window.scrollTo(0, 0);
+    }
+
+    // Is this game scored somewhere else (a group card or a Best ball group)?
+    function isLinked(game) {
+      return Boolean(game.card || game.bb);
+    }
+
+    // "Side games in this group" on a Best ball group's screen: the linked games, and a button to add one
+    function makeBestGroupGames(bbId, group) {
+      const wrap = document.createElement("div");
+      wrap.appendChild(sectionTitle("Side games in this group"));
+      const box = document.createElement("div");
+      box.className = "nines-group";
+      wrap.appendChild(box);
+      for (const id of gamesOnBestGroup(bbId, group)) {
+        const game = ninesGames[id];
+        const row = document.createElement("button");
+        row.className = "nines-game-row";
+        row.innerHTML = '<span><span class="game-kind"></span><b></b><span></span></span><span class="nines-chevron">›</span>';
+        row.querySelector(".game-kind").textContent = GAME_TYPES[game.type].name;
+        row.prepend(iconBadge(GAME_ICONS[game.type][0], GAME_ICONS[game.type][1]));
+        row.querySelector("b").textContent = withGame(game, function () { return everyone().map(ninesName).join(" · "); });
+        row.querySelector("b + span").textContent = ninesSummary(game);
+        row.addEventListener("click", function () {
+          ninesHere = { game: id, hole: ninesHere.hole, setup: false };
+          drawTrip();
+          window.scrollTo(0, 0);
+        });
+        box.appendChild(row);
+      }
+      const players = bestGroupRows(ninesGames[bbId], group).length;
+      const add = document.createElement("button");
+      add.className = "nines-game-row card-add-game";
+      add.innerHTML = "<span>" + icon("plus") + "Add a side game</span>" + '<span class="nines-chevron">›</span>';
+      add.disabled = players < 2;
+      add.addEventListener("click", function () {
+        const kinds = ["nassau", "skins", "nines"].filter(function (type) { return players >= (type === "nines" ? 3 : 2); });
+        choose({ title: "Add a side game", text: "It uses this group's players and scores, so nothing is typed twice.",
+          choices: kinds.map(function (type) {
+            return { label: GAME_TYPES[type].name, run: function () { startBestBallGame(type, bbId, group); } };
+          }) });
+      });
+      box.appendChild(add);
+      wrap.appendChild(ninesNote("A side game started here (a Nassau within your foursome, say) uses this group's players and the scores " +
+        "you save on Best ball, so nothing is typed twice. Strokes come from the handicaps typed on Best ball; you can change them."));
+      return wrap;
+    }
+
     function gamesOnCard(cardId) {
       return Object.keys(ninesGames).filter(function (id) { return ninesGames[id].card === cardId; })
         .sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
@@ -5166,6 +5288,9 @@
         if (game.type === "bestball") continue;   // best ball works its shots out as it goes
         if (game === obj) {
           strokesFromGameHandicaps(id);   // only when every player has a pasted handicap
+        } else if (game.bb && ninesGames[game.bb.game] === obj) {
+          syncBestBallLink(game);
+          strokesFromBestBall(game.players, game, obj);
         } else if (game.card) {
           const found = findCard(game.card);
           if (found && found.round === obj) {
@@ -5215,9 +5340,21 @@
 
     // What this hole's scores do in a linked game, in a few words (for the card's "This hole")
     function linkedHoleText(game, values) {
+      return gameHoleText(game, cardHere.hole, gameValuesFromCard(game, values));
+    }
+
+    // The same for a game linked to a Best ball group. values: each team's scores on screen, by team id
+    function bestLinkedHoleText(game, h, values) {
+      const gv = game.players.map(function (p) {
+        const parts = (p.key || "").split(":");
+        return values[parts[0]] ? values[parts[0]][parseInt(parts[1], 10)] : undefined;
+      });
+      return gameHoleText(game, h, gv.every(Number.isInteger) ? gv : null);
+    }
+
+    // What one hole's scores (gv: one per player, in the game's order) do in a game, in a few words
+    function gameHoleText(game, h, gv) {
       return withGame(game, function () {
-        const h = cardHere.hole;
-        const gv = gameValuesFromCard(game, values);
         if (!gv) return "";
         if (game.type === "nines") {
           const points = ninesHolePoints(h, gv);
@@ -8881,6 +9018,9 @@
         }
       }
       if (typeof saved.card === "string" && /^c[a-z0-9]+$/.test(saved.card)) game.card = saved.card;
+      if (saved.bb && typeof saved.bb.game === "string" && Number.isInteger(saved.bb.group) && saved.bb.group > 0) {
+        game.bb = { game: saved.bb.game, group: saved.bb.group };   // linked to a Best ball group
+      }
       cleanCourseNumbers(saved, game);
       for (const key of ["strokeIndex", "pars"]) {
         if (Array.isArray(saved[key])) {
@@ -9244,7 +9384,7 @@
             : withGame(game, function () { return everyone().map(ninesName).join(" · "); });
           const kind = document.createElement("span");
           kind.className = "game-kind";
-          kind.textContent = GAME_TYPES[game.type].name + (game.card ? " · group card" : "");
+          kind.textContent = GAME_TYPES[game.type].name + (game.card ? " · group card" : game.bb ? " · best ball group " + game.bb.group : "");
           const sub = document.createElement("span");
           sub.textContent = ninesSummary(game);
           text.appendChild(kind);
@@ -10077,6 +10217,28 @@
       actions.appendChild(go);
       box.appendChild(actions);
 
+      // Side games in this group (e.g. a Nassau in the foursome): what this hole does in each, and a button to add one
+      const bbId = ninesHere.game;
+      const linked = gamesOnBestGroup(bbId, g);
+      if (linked.length) {
+        const lines = document.createElement("div");
+        lines.className = "nines-group";
+        lines.style.marginTop = "10px";
+        for (const id of linked) {
+          const game = ninesGames[id];
+          const text = bestLinkedHoleText(game, h, bestDraft.values);
+          if (!text) continue;
+          const line = document.createElement("div");
+          line.className = "nines-bet-row";
+          line.innerHTML = '<div class="nines-who"><b></b><span></span></div>';
+          line.querySelector("b").textContent = GAME_TYPES[game.type].name + " · this hole";
+          line.querySelector("span").textContent = text;
+          lines.appendChild(line);
+        }
+        if (lines.children.length) box.insertBefore(lines, actions);
+      }
+      box.appendChild(makeBestGroupGames(bbId, g));
+
       box.appendChild(sectionTitle("Leaderboard"));
       box.appendChild(makeBestBallLeaders());
       if (parsReady(nines)) box.appendChild(makeMarkKey());
@@ -10103,9 +10265,10 @@
       const group = document.createElement("div");
       group.className = "nines-group";
       group.style.marginTop = "10px";
-      const found = findCard(nines.card);
-      if (!found) return group;
-      const rows = cardRows(found.round, found.card);
+      const bb = nines.bb && ninesGames[nines.bb.game];
+      const found = nines.card ? findCard(nines.card) : null;
+      if (!found && !bb) return group;
+      const rows = bb ? bestGroupRows(bb, nines.bb.group) : cardRows(found.round, found.card);
       const most = nines.type === "nines" ? 3 : 4;
       for (const row of rows) {
         const chosen = nines.players.find(function (p) { return p.key === row.key; });
@@ -10130,8 +10293,12 @@
           // Keep the card's order (Team A first for Nassau), and refill strokes from handicaps
           const order = rows.map(function (r) { return r.key; });
           nines.players.sort(function (x, y) { return order.indexOf(x.key) - order.indexOf(y.key); });
-          if (nines.type === "nassau") sortBySide(nines.players);
-          strokesFromHandicaps(nines.players, nines);
+          if (bb) {
+            strokesFromBestBall(nines.players, nines, bb);   // Best ball keeps its pairs together already
+          } else {
+            if (nines.type === "nassau") sortBySide(nines.players);
+            strokesFromHandicaps(nines.players, nines);
+          }
           nines.presses = [];
           drawTrip();
         });
@@ -10183,7 +10350,7 @@
       box.appendChild(sectionTitle(GAME_TYPES[type].name + " · players and strokes"));
 
       // Skins and Nassau: 2, 3 or 4 players (only before any scores are in)
-      if (type !== "nines" && !nines.card) {
+      if (type !== "nines" && !isLinked(nines)) {
         const countRow = document.createElement("div");
         countRow.className = "nines-times";
         countRow.innerHTML = "<span>Players</span>";
@@ -10208,8 +10375,8 @@
         box.appendChild(countRow);
       }
 
-      if (nines.card) {
-        box.appendChild(makeLinkedPlayers());   // ticked from the group card's players
+      if (isLinked(nines)) {
+        box.appendChild(makeLinkedPlayers());   // ticked from the group card's (or Best ball group's) players
       } else {
         fillPlayerSuggestions();
         const group = document.createElement("div");
@@ -10276,6 +10443,8 @@
       box.appendChild(sectionTitle("Course"));
       if (nines.card) {
         box.appendChild(ninesNote("Linked to a group card: the stroke index, pars, Slope, Rating and scores come from the card's round."));
+      } else if (nines.bb) {
+        box.appendChild(ninesNote("Linked to Best ball group " + nines.bb.group + ": the stroke index, pars, Slope, Rating and scores come from the Best ball game."));
       } else {
         const card = makeStrokeIndex(nines);
         card.classList.add("nines-group");
@@ -10296,6 +10465,10 @@
         if (anyStrokes && !strokeIndexReady(nines)) {
           if (nines.card) {
             tell("Stroke index needed", "Fill in the round's stroke index first (Edit setup, then Scorecard), so the strokes go on the right holes.");
+            return;
+          }
+          if (nines.bb) {
+            tell("Stroke index needed", "Fill in the Best ball game's stroke index first (its Setup, then Course), so the strokes go on the right holes.");
             return;
           }
           keys.push.apply(keys, strokeIndexKeys(nines));
@@ -10425,7 +10598,7 @@
       }
 
       // A game linked to a group card is scored on the card: show its scores here, read-only
-      if (nines.card) {
+      if (isLinked(nines)) {
         box.appendChild(makeLinkedHole(h));
       } else {
         // The players: strokes taken (one-tap score buttons) and what the hole is worth to them
@@ -10579,11 +10752,20 @@
         holeLine.textContent = linkedHoleTextFor(h, values);
         wrap.appendChild(holeLine);
       }
-      wrap.appendChild(ninesNote(values ? "These scores come from the group card." : "Hole " + (h + 1) + " hasn't been scored on the group card yet."));
+      const from = nines.bb ? "Best ball group " + nines.bb.group : "the group card";
+      wrap.appendChild(ninesNote(values ? "These scores come from " + from + "." : "Hole " + (h + 1) + " hasn't been scored on " + from + " yet."));
       const go = document.createElement("button");
       go.className = "nines-big";
-      go.textContent = "Score on the group card ›";
+      go.textContent = nines.bb ? "Score on Best ball ›" : "Score on the group card ›";
       go.addEventListener("click", function () {
+        if (nines.bb) {
+          // Over to the Best ball group, on the same hole
+          ninesHere = { game: nines.bb.game, hole: h, setup: false, group: nines.bb.group };
+          bestDraft = null;
+          drawTrip();
+          window.scrollTo(0, 0);
+          return;
+        }
         const found = findCard(nines.card);
         if (!found) return;
         cardHere = { round: found.r, card: nines.card, hole: h };

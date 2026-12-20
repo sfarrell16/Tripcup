@@ -7451,7 +7451,7 @@
         drawTrip();
         toast(already ? "Updated in History" : "Saved to History", { label: "View", icon: "check", run: function () {
           screen = "history";
-          historyView = "trips";
+          historyView = "games";
           resultsTrip = "";
           editing = false;
           drawTrip();
@@ -7516,9 +7516,7 @@
         }
         return;
       }
-      if (history.length) roundsBox.appendChild(makeHistorySwitch());
       const savedGames = loadGameHistory();
-
       if (history.length === 0 && savedGames.length === 0) {
         roundsBox.appendChild(makeEmpty("clock", "No trips yet",
           "When a trip is over, it lands here with every result.", "Show me how", function () {
@@ -7526,19 +7524,28 @@
           }));
         return;
       }
+      roundsBox.appendChild(makeHistorySwitch());
 
-      // Newest first
-      if (history.length && savedGames.length) roundsBox.appendChild(sectionTitle("Trips"));
-      for (const trip of history.slice().reverse()) {
-        roundsBox.appendChild(makeHistoryCard(trip));
-      }
-
-      // Single games saved on their own (Games tab, Save to my history)
-      if (savedGames.length) {
-        roundsBox.appendChild(sectionTitle("Games"));
+      // Games: single games saved on their own (Games tab, Save to my history), newest first
+      if (historyView === "games") {
+        if (savedGames.length === 0) {
+          roundsBox.appendChild(makeEmpty("nine", "No games saved yet",
+            "Open a game on the Games tab and tap Save to my history."));
+        }
         for (const saved of savedGames.slice().reverse()) {
           roundsBox.appendChild(makeGameHistoryCard(saved));
         }
+        return;
+      }
+
+      // Trips (and All-time when there are no trips yet), newest first
+      if (history.length === 0) {
+        roundsBox.appendChild(makeEmpty("clock", "No trips yet",
+          "When a trip is over, tap the pencil at the top right, then Finish trip & save to history."));
+        return;
+      }
+      for (const trip of history.slice().reverse()) {
+        roundsBox.appendChild(makeHistoryCard(trip));
       }
     }
 
@@ -7604,7 +7611,7 @@
     // ---------- All-time records ----------
     // Every trip saved in History, added up: career records, cups, partners and head to head.
     // Players are matched by name, so "Simmo" on every trip counts as one person.
-    let historyView = "trips";   // History tab: "trips" (the list) or "alltime"
+    let historyView = "trips";   // History tab: "trips" (the list), "alltime" or "games" (single saved games)
     let allTimePlayer = "";      // a player's page open on All-time ("" = none)
     let headToHead = null;       // [name, name] while the head-to-head page is open
 
@@ -7933,12 +7940,12 @@
       window.scrollTo(0, 0);
     }
 
-    // The Trips / All-time switch at the top of the History tab
+    // The Trips / All-time / Games switch at the top of the History tab
     function makeHistorySwitch() {
       const bar = document.createElement("div");
       bar.className = "history-switch";
       bar.setAttribute("role", "tablist");
-      for (const [view, label] of [["trips", "Trips"], ["alltime", "All-time"]]) {
+      for (const [view, label] of [["trips", "Trips"], ["alltime", "All-time"], ["games", "Games"]]) {
         const button = addEl(bar, "button", historyView === view ? "on" : "", label);
         button.setAttribute("role", "tab");
         button.setAttribute("aria-selected", historyView === view ? "true" : "false");

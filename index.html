@@ -3576,6 +3576,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
+        <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It leaves the Games list and the Leaders tab for everyone and goes into the History of every phone in the trip (History → Games). It's still in the trip's results. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
       </ol>
       <h3>Handicaps from GHIN</h3>
       <ol>
@@ -4141,6 +4142,7 @@
         if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
         if (typeof trip.captainPin === "string") captainPin = trip.captainPin;
         loadNinesGames(trip.nines);
+        addFinishedGames();
         finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
         addSharedResults();
         if (trip.colours && findColour(trip.colours.a) && findColour(trip.colours.b) &&
@@ -7204,7 +7206,7 @@
     function drawBestBallResults() {
       const ids = Object.keys(ninesGames).filter(function (id) {
         const game = ninesGames[id];
-        return game.type === "bestball" && bestBoard(game).some(function (s) { return s.played; });
+        return game.type === "bestball" && !game.finished && bestBoard(game).some(function (s) { return s.played; });
       }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
       for (const id of ids) {
         const game = ninesGames[id];
@@ -7249,7 +7251,7 @@
     function drawSideGameResults() {
       const ids = Object.keys(ninesGames).filter(function (id) {
         const game = ninesGames[id];
-        return game.type !== "bestball" && game.scores.some(Boolean);
+        return game.type !== "bestball" && !game.finished && game.scores.some(Boolean);
       }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
       if (!ids.length) return;
       const section = document.createElement("div");
@@ -7830,35 +7832,99 @@
       localStorage.setItem(GAME_HISTORY_KEY, JSON.stringify(list));
     }
 
-    // "Save to my history" under a game (only once a hole is scored). Saving again updates it.
+    // Put a game into this phone's History (or update it if it's already there). Returns true if saved.
+    function saveGameToHistory(id) {
+      const game = ninesGames[id];
+      const snap = game && snapshotGame(id);
+      if (!snap) return false;
+      snap.id = "g" + Date.now();
+      snap.gameId = id;
+      snap.created = game.created;   // with gameId: the same game, even if ids repeat on another trip
+      snap.type = game.type;
+      snap.trip = tripNameInput.value.trim();
+      snap.savedOn = new Date().toISOString().slice(0, 10);
+      const list = loadGameHistory().filter(function (g) { return !(g.gameId === id && g.created === game.created); });
+      list.push(snap);
+      saveGameHistory(list);
+      return true;
+    }
+
+    // Finished games this phone has already put in its History: "<id>:<created>" -> the finished time
+    // (so a game deleted from History stays deleted, unless the game is reopened and finished again)
+    const GAMES_GOT_KEY = "tripcup-games-got";
+    function loadGamesGot() {
+      try {
+        const got = JSON.parse(localStorage.getItem(GAMES_GOT_KEY) || "{}");
+        return got && typeof got === "object" && !Array.isArray(got) ? got : {};
+      } catch (error) { return {}; }
+    }
+
+    // A game finished on any phone in the trip goes into this phone's History once
+    function addFinishedGames() {
+      if (isDemo()) return;
+      const got = loadGamesGot();
+      const added = [];
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        const key = id + ":" + game.created;
+        if (!game.finished || got[key] === game.finished) continue;
+        if (saveGameToHistory(id)) added.push(game);
+        got[key] = game.finished;
+      }
+      localStorage.setItem(GAMES_GOT_KEY, JSON.stringify(got));
+      if (added.length) {
+        toast((added.length === 1 ? GAME_TYPES[added[0].type].name + " finished" : added.length + " games finished") + " · saved to History",
+          { label: "View", icon: "check", run: openGameHistory });
+      }
+    }
+
+    function openGameHistory() {
+      screen = "history";
+      historyView = "games";
+      resultsTrip = "";
+      editing = false;
+      drawTrip();
+      window.scrollTo(0, 0);
+    }
+
+    // "Finish game" under a game (once a hole is scored): it leaves the live Games list and the Leaders tab
+    // for everyone, and goes into every phone's History. It stays in the trip (and the trip's results).
+    // A finished game shows "Reopen game" instead.
     function makeSaveGameButton() {
       const id = ninesHere.game;
       const game = ninesGames[id];
       if (!game || !snapshotGame(id)) return document.createDocumentFragment();
-      const already = loadGameHistory().some(function (g) { return g.gameId === id && g.created === game.created; });
       const button = document.createElement("button");
-      button.className = "nines-plain";
-      button.innerHTML = icon("clock") + (already ? "Update in my history" : "Save to my history");
-      button.addEventListener("click", function () {
-        const snap = snapshotGame(id);
-        if (!snap) return;
-        snap.id = "g" + Date.now();
-        snap.gameId = id;
-        snap.created = game.created;   // with gameId: the same game, even if ids repeat on another trip
-        snap.type = game.type;
-        snap.trip = tripNameInput.value.trim();
-        snap.savedOn = new Date().toISOString().slice(0, 10);
-        const list = loadGameHistory().filter(function (g) { return !(g.gameId === id && g.created === game.created); });
-        list.push(snap);
-        saveGameHistory(list);
-        drawTrip();
-        toast(already ? "Updated in History" : "Saved to History", { label: "View", icon: "check", run: function () {
-          screen = "history";
-          historyView = "games";
-          resultsTrip = "";
-          editing = false;
+      if (game.finished) {
+        button.className = "nines-plain";
+        button.innerHTML = icon("flag") + "Reopen game";
+        button.addEventListener("click", function () {
+          game.finished = 0;
+          saveNines();
           drawTrip();
-          window.scrollTo(0, 0);
+          toast("Back on the Games list");
+        });
+        return button;
+      }
+      button.className = "nines-plain finish-game";
+      button.innerHTML = icon("check") + "Finish game";
+      button.addEventListener("click", function () {
+        const before = localStorage.getItem(GAME_HISTORY_KEY);
+        game.finished = Date.now();
+        saveGameToHistory(id);
+        const got = loadGamesGot();
+        got[id + ":" + game.created] = game.finished;
+        localStorage.setItem(GAMES_GOT_KEY, JSON.stringify(got));
+        ninesHere = { game: "", hole: 0, setup: false };
+        saveNines();
+        drawTrip();
+        window.scrollTo(0, 0);
+        toast(GAME_TYPES[game.type].name + " finished · saved to History", { label: "Undo", icon: "check", run: function () {
+          game.finished = 0;
+          if (before === null) localStorage.removeItem(GAME_HISTORY_KEY);
+          else localStorage.setItem(GAME_HISTORY_KEY, before);
+          saveNines();
+          drawTrip();
         } });
       });
       return button;
@@ -7923,17 +7989,17 @@
       if (history.length === 0 && savedGames.length === 0) {
         roundsBox.appendChild(makeEmpty("clock", "No trips yet",
           "When a trip is over, it lands here with every result.", "Show me how", function () {
-            tell("Saving to History", "For a whole trip: tap the pencil at the top right, then Finish trip & save to history at the bottom of the page. For one game: open it on the Games tab and tap Save to my history.");
+            tell("Saving to History", "For a whole trip: tap the pencil at the top right, then Finish trip & save to history at the bottom of the page. For one game: open it on the Games tab and tap Finish game. It goes into the History of every phone in the trip.");
           }));
         return;
       }
       roundsBox.appendChild(makeHistorySwitch());
 
-      // Games: single games saved on their own (Games tab, Save to my history), newest first
+      // Games: single games saved on their own (Games tab, Finish game), newest first
       if (historyView === "games") {
         if (savedGames.length === 0) {
           roundsBox.appendChild(makeEmpty("nine", "No games saved yet",
-            "Open a game on the Games tab and tap Save to my history."));
+            "Open a game on the Games tab and tap Finish game when the round is over."));
         }
         for (const saved of savedGames.slice().reverse()) {
           roundsBox.appendChild(makeGameHistoryCard(saved));
@@ -9271,6 +9337,8 @@
     function cleanNinesGame(saved) {
       const game = newNinesGame(saved && saved.type);
       if (!saved || typeof saved !== "object") return game;
+      // finished: when someone tapped Finish game (0 = still live). It hides the game from the live lists.
+      game.finished = typeof saved.finished === "number" && saved.finished > 0 ? saved.finished : 0;
       if (game.type === "bestball") return cleanBestBall(saved, game);
       if (typeof saved.created === "number") game.created = saved.created;
       if (Array.isArray(saved.players)) {
@@ -9634,53 +9702,19 @@
       box.appendChild(ninesNote("Side games for one round, separate from the team matches and the cup score."));
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });
-      if (!ids.length) {
-        box.appendChild(makeEmpty("nine", "No games yet",
+      const live = ids.filter(function (id) { return !ninesGames[id].finished; });
+      const done = ids.filter(function (id) { return ninesGames[id].finished; });
+      if (!live.length) {
+        box.appendChild(makeEmpty("nine", done.length ? "No games going" : "No games yet",
           "Pick one below to start it. Each game is for one round."));
       }
-      if (ids.length) {
+      if (live.length) {
         box.appendChild(sectionTitle(sharedCode ? "Games · shared live" : "Games"));
         const group = document.createElement("div");
         group.className = "nines-group";
-        for (const id of ids) {
-          const game = ninesGames[id];
-          const row = document.createElement("button");
-          row.className = "nines-game-row";
-          const text = document.createElement("span");
-          const names = document.createElement("b");
-          names.textContent = game.type === "bestball"
-            ? bestFormatText(game) + " · " + bestTeamIds(game).length + " teams"
-            : withGame(game, function () { return everyone().map(ninesName).join(" · "); });
-          const kind = document.createElement("span");
-          kind.className = "game-kind";
-          kind.textContent = GAME_TYPES[game.type].name + (game.card ? " · group card" : game.bb ? " · best ball group " + game.bb.group : "");
-          const sub = document.createElement("span");
-          sub.textContent = ninesSummary(game);
-          text.appendChild(kind);
-          text.appendChild(names);
-          text.appendChild(sub);
-          row.appendChild(iconBadge(GAME_ICONS[game.type][0], GAME_ICONS[game.type][1]));
-          row.appendChild(text);
-          row.insertAdjacentHTML("beforeend", '<span class="nines-chevron">›</span>');
-          row.addEventListener("click", function () {
-            if (game.type === "bestball") {   // opens on the leaderboard
-              ninesHere = { game: id, hole: 0, setup: false, group: 0 };
-              drawTrip();
-              window.scrollTo(0, 0);
-              return;
-            }
-            // Open on the next hole to play
-            let next = game.scores.findIndex(function (sc) { return !sc; });
-            if (next === -1) next = game.scores.length < HOLES_PER_MATCH ? game.scores.length : HOLES_PER_MATCH - 1;
-            ninesHere = { game: id, hole: next, setup: false };
-            drawTrip();
-            window.scrollTo(0, 0);
-          });
-          group.appendChild(row);
-        }
+        for (const id of live) group.appendChild(makeGameRow(id));
         box.appendChild(group);
       }
-
       box.appendChild(sectionTitle("Start a game"));
       const kinds = [
         ["nines", "Nines", "5-3-1 points · 3 players"],
@@ -9716,7 +9750,61 @@
       box.appendChild(ninesNote(sharedCode
         ? "Everyone with the trip code sees these games live, and anyone can score them. Several groups can each play their own game."
         : "Share the trip (Edit setup, then live sharing) and every phone with the code can watch and score these games."));
+      // Finished games: out of the way, but still here to open (and reopen)
+      if (done.length) {
+        const toggle = document.createElement("button");
+        toggle.className = "nines-plain";
+        toggle.innerHTML = icon("archive") + (showFinishedGames ? "Hide finished games" : "Finished games (" + done.length + ")");
+        toggle.addEventListener("click", function () { showFinishedGames = !showFinishedGames; drawTrip(); });
+        box.appendChild(toggle);
+        if (showFinishedGames) {
+          const group = document.createElement("div");
+          group.className = "nines-group";
+          for (const id of done) group.appendChild(makeGameRow(id));
+          box.appendChild(group);
+        }
+      }
       return box;
+    }
+
+    let showFinishedGames = false;   // the Finished games list on the Games tab is open
+
+    // One game in the Games list: its icon, kind, players and where it stands. Tap to open it.
+    function makeGameRow(id) {
+      const game = ninesGames[id];
+      const row = document.createElement("button");
+      row.className = "nines-game-row";
+      const text = document.createElement("span");
+      const names = document.createElement("b");
+      names.textContent = game.type === "bestball"
+        ? bestFormatText(game) + " · " + bestTeamIds(game).length + " teams"
+        : withGame(game, function () { return everyone().map(ninesName).join(" · "); });
+      const kind = document.createElement("span");
+      kind.className = "game-kind";
+      kind.textContent = GAME_TYPES[game.type].name + (game.card ? " · group card" : game.bb ? " · best ball group " + game.bb.group : "");
+      const sub = document.createElement("span");
+      sub.textContent = ninesSummary(game);
+      text.appendChild(kind);
+      text.appendChild(names);
+      text.appendChild(sub);
+      row.appendChild(iconBadge(GAME_ICONS[game.type][0], GAME_ICONS[game.type][1]));
+      row.appendChild(text);
+      row.insertAdjacentHTML("beforeend", '<span class="nines-chevron">›</span>');
+      row.addEventListener("click", function () {
+        if (game.type === "bestball") {   // opens on the leaderboard
+          ninesHere = { game: id, hole: 0, setup: false, group: 0 };
+          drawTrip();
+          window.scrollTo(0, 0);
+          return;
+        }
+        // Open on the next hole to play
+        let next = game.scores.findIndex(function (sc) { return !sc; });
+        if (next === -1) next = game.scores.length < HOLES_PER_MATCH ? game.scores.length : HOLES_PER_MATCH - 1;
+        ninesHere = { game: id, hole: next, setup: false };
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
+      return row;
     }
 
     function makeNinesAllGames() {

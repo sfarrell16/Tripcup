@@ -5208,6 +5208,13 @@
         game.scores.push(values.every(Number.isInteger) ? values : null);
       }
       while (game.scores.length && !game.scores[game.scores.length - 1]) game.scores.pop();   // no trailing blanks
+      // When each hole was scored: the latest of its teams' times (for the Live feed)
+      const old = game.times || [];
+      game.times = game.scores.map(function (scores, h) {
+        if (!scores) return 0;
+        const times = where.map(function (w) { return (w.team && w.team.times[h]) || 0; });
+        return Math.max.apply(null, times) || old[h] || 0;
+      });
     }
 
     // A Best ball group's players, as rows like a group card's: { key, name }
@@ -6961,6 +6968,64 @@
             add({ time: game.times[h] || 0, icon: "coins", tone: "gold", meta: "Skins · Games",
               parts: [ninesName(hole.winner) + " takes ", { text: hole.value + " skins" }, " on " + (h + 1)] });
           });
+        });
+      }
+
+      // Nassau (Games tab): replay the holes one at a time and tell what changed after each:
+      // a bet won or halved, an automatic press starting, a side going 2 UP in the 18-hole match
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.type !== "nassau") continue;
+        withGame(game, function () {
+          const matches = nassauMatches();
+          const played = holesPlayed();
+          const betKey = function (bet) { return bet.m + ":" + bet.label + ":" + (bet.of || "") + ":" + bet.from + ":" + bet.to; };
+          let before = {};   // bet key -> its status after the previous hole
+          for (let h = 1; h <= played; h++) {
+            const bets = withGame(Object.assign({}, game, { scores: game.scores.slice(0, h) }), nassauBets);
+            const time = game.times[h - 1] || 0;
+            const now = {};
+            const pressNews = {};   // "m:what" -> { count, ... }: presses on the same hole are told together
+            const together = function (key, moment) {
+              if (pressNews[key]) pressNews[key].count++;
+              else pressNews[key] = Object.assign({ count: 1 }, moment);
+            };
+            for (const bet of bets) {
+              const key = betKey(bet);
+              const st = bet.status;
+              const was = before[key];
+              now[key] = st;
+              const match = matches[bet.m];
+              const meta = "Nassau · " + sideName(match[0]) + " v " + sideName(match[1]);
+              const leader = st.up > 0 ? sideName(match[0]) : sideName(match[1]);
+              const isPress = bet.label.includes("ress");
+              if (st.done && !(was && was.done)) {
+                if (isPress) together(bet.m + ":" + st.up + ":done", { meta: meta, leader: st.up === 0 ? "" : leader, up: Math.abs(st.up) });
+                else if (st.up === 0) add({ time: time, icon: "flag", tone: "green", meta: meta, parts: [bet.label + " halved"] });
+                else add({ time: time, icon: "flag", tone: "green", meta: meta, big: true,
+                  parts: [{ text: leader }, (leader.includes(" & ") ? " win " : " wins ") + "the " + bet.label + " " + Math.abs(st.up) + " UP"] });
+              }
+              if (bet.auto && !was && h <= bet.from) together(bet.m + ":" + bet.from + ":auto", { meta: meta, from: bet.from });
+              if (bet.label === "18 holes" && Math.abs(st.up) === 2 && !st.done && (!was || Math.abs(was.up) < 2)) {
+                add({ time: time, icon: "trend", tone: "green", meta: meta,
+                  parts: [{ text: leader }, (leader.includes(" & ") ? " go " : " goes ") + "2 UP thru " + h] });
+              }
+            }
+            for (const key of Object.keys(pressNews)) {
+              const n = pressNews[key];
+              const presses = n.count === 1 ? "a press" : n.count + " presses";
+              if (key.endsWith(":auto")) {
+                add({ time: time, icon: "trend", tone: "green", meta: n.meta,
+                  parts: [(n.count === 1 ? "Auto press starts" : n.count + " auto presses start") + " on " + (n.from + 1)] });
+              } else if (!n.leader) {
+                add({ time: time, icon: "flag", tone: "green", meta: n.meta, parts: [n.count === 1 ? "A press is halved" : n.count + " presses halved"] });
+              } else {
+                add({ time: time, icon: "flag", tone: "green", meta: n.meta,
+                  parts: [{ text: n.leader }, (n.leader.includes(" & ") ? " win " : " wins ") + presses + " " + n.up + " UP" + (n.count > 1 ? " each" : "")] });
+              }
+            }
+            before = now;
+          }
         });
       }
 

@@ -47,7 +47,7 @@ It's a side project and a possible small business later.
   hole (team colours on group cards, blue/orange sides in Nassau, gold for a skin) and add rows under
   the scores showing where each match or bet stands after every hole (`addStatusRow`, `addSkinsRow`). Back-9 cards end with In and Tot
   (the whole 18: strokes, Nines points, skins won, or par and net on Best ball; `addTotalColumn()`). Leaders tab opens with a Live feed
-  (`feedMoments()`: holes won, birdies on group cards, matches finished, lead changes, skins of 2+), worked out
+  (`feedMoments()`: holes won, birdies on group cards, matches finished, lead changes, skins of 2+, Nassau bets won, automatic presses starting and a side going 2 UP, replayed hole by hole; presses on the same hole are told together), worked out
   from the scores plus the time each hole was scored (`times` on matches, cards and games; 0 = not known,
   filled in by `stampHoleTimes()` before every redraw). Totals count up with a "+1" when they rise while
   watching (`countUp`, off if the phone reduces motion). Share offers Picture + link (a canvas drawn by

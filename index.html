@@ -3893,6 +3893,7 @@
         finalResults: finalResults,
         roundOnly: roundOnly,
         roundCourse: roundCourse,
+        roundPlayers: roundPlayers,
         reactions: reactions
       };
     }
@@ -4195,6 +4196,7 @@
     function loadTrip() {
       roundOnly = false;
       roundCourse = newRoundCourse();
+      roundPlayers = {};
       reactions = {};
       rounds = startingRounds();
       roster = { a: [], b: [] };
@@ -4215,6 +4217,7 @@
         loadNinesGames(trip.nines);
         roundOnly = trip.roundOnly === true;
         roundCourse = cleanRoundCourse(trip.roundCourse);
+        roundPlayers = cleanRoundPlayers(trip.roundPlayers);
         reactions = cleanReactions(trip.reactions);
         addFinishedGames();
         finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
@@ -4919,6 +4922,9 @@
     // Just a round: the course, picked once for the round (pars, stroke index, Slope, Rating).
     // Every game that hasn't scored a hole yet takes it.
     let roundCourse = newRoundCourse();
+    // Just a round: who's playing, typed once (name and handicap) for every game to pick from.
+    // { <id>: { name, hcp, added } }, kept by id so two phones adding at once never clash. Shared with the trip.
+    let roundPlayers = {};
     // Reactions on Live feed moments: { <moment key>: { <phone id>: "flame" | "star" | "laugh" } },
     // one per phone per moment (so two phones tapping at once never undo each other). Shared with the trip.
     let reactions = {};
@@ -4986,6 +4992,26 @@
 
     function newRoundCourse() {
       return { pars: [], strokeIndex: [], slope: "", rating: "" };
+    }
+
+    function cleanRoundPlayers(saved) {
+      const clean = {};
+      if (!saved || typeof saved !== "object") return clean;
+      for (const id of Object.keys(saved)) {
+        const p = saved[id];
+        if (!p || typeof p !== "object") continue;
+        clean[id] = {
+          name: typeof p.name === "string" ? p.name : "",
+          hcp: typeof p.hcp === "string" ? p.hcp : "",
+          added: cleanTime(p.added)
+        };
+      }
+      return clean;
+    }
+
+    // The round's players in the order they were added
+    function roundPlayerIds() {
+      return Object.keys(roundPlayers).sort(function (x, y) { return roundPlayers[x].added - roundPlayers[y].added; });
     }
 
     function cleanRoundCourse(saved) {
@@ -10382,6 +10408,74 @@
       });
     }
 
+    // Just a round: "Who's playing", everyone's name and handicap typed once.
+    // Every game then suggests these names and fills in the handicap when one is picked.
+    function makeRoundPlayers() {
+      const box = document.createElement("div");
+      box.appendChild(sectionTitle("Who's playing"));
+      const group = document.createElement("div");
+      group.className = "nines-group round-players";
+      const ids = roundPlayerIds();
+      for (const id of ids) {
+        const player = roundPlayers[id];
+        const row = document.createElement("div");
+        row.className = "roster-row";
+
+        const nameBox = document.createElement("input");
+        nameBox.type = "text";
+        nameBox.value = player.name;
+        nameBox.placeholder = "Player name";
+        nameBox.maxLength = 20;
+        nameBox.dataset.roundPlayer = id;
+        nameBox.setAttribute("aria-label", "Player name");
+        // Saved as you type, without redrawing (that would close the phone keyboard)
+        nameBox.addEventListener("input", function () {
+          player.name = nameBox.value;
+          fillPlayerSuggestions();
+          saveTrip();
+        });
+        row.appendChild(nameBox);
+
+        const handicapBox = document.createElement("input");
+        handicapBox.type = "text";
+        handicapBox.inputMode = "decimal";
+        handicapBox.className = "handicap";
+        handicapBox.value = player.hcp;
+        handicapBox.placeholder = "Hcp";
+        handicapBox.maxLength = 5;
+        handicapBox.setAttribute("aria-label", "Handicap for " + (player.name || "player"));
+        handicapBox.addEventListener("input", function () {
+          player.hcp = handicapBox.value.trim();
+          saveTrip();
+        });
+        row.appendChild(handicapBox);
+
+        const remove = document.createElement("button");
+        remove.innerHTML = icon("trash");
+        remove.setAttribute("aria-label", "Remove " + (player.name || "player"));
+        remove.addEventListener("click", function () {
+          deleteWithUndo((player.name.trim() || "Player") + " removed", function () { delete roundPlayers[id]; });
+        });
+        row.appendChild(remove);
+        group.appendChild(row);
+      }
+
+      const add = document.createElement("button");
+      add.className = "add-player";
+      add.textContent = ids.length ? "+ Add another player" : "+ Add a player";
+      add.addEventListener("click", function () {
+        const id = "rp" + Math.random().toString(36).slice(2, 8);
+        roundPlayers[id] = { name: "", hcp: "", added: Date.now() };
+        drawTrip();
+        const box = document.querySelector('[data-round-player="' + id + '"]');
+        if (box) box.focus();
+      });
+      group.appendChild(add);
+      box.appendChild(group);
+      box.appendChild(ninesNote("Add everyone playing today once. Every game suggests these names as you type a player, and fills in their handicap."));
+      return box;
+    }
+
     // The Games tab's front page: every game on this trip, and buttons to start one
     function makeNinesList() {
       const box = document.createElement("div");
@@ -10394,6 +10488,7 @@
         course.classList.add("nines-group", "round-course");
         box.appendChild(course);
         box.appendChild(ninesNote("Pick the course once: every game takes it until its first hole is scored."));
+        box.appendChild(makeRoundPlayers());
       }
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });
@@ -10731,17 +10826,27 @@
         document.body.appendChild(list);
       }
       list.innerHTML = "";
-      for (const p of roster.a.concat(roster.b)) {
-        if (!p.name) continue;
+      const seen = {};
+      for (const p of knownPlayers()) {
+        const key = p.name.trim().toLowerCase();
+        if (!key || seen[key]) continue;
+        seen[key] = true;
         const option = document.createElement("option");
-        option.value = p.name;
+        option.value = p.name.trim();
         list.appendChild(option);
       }
     }
 
+    // Everyone the games can pick from: the team rosters, then the round's "Who's playing" list
+    function knownPlayers() {
+      const list = roster.a.concat(roster.b).map(function (p) { return { name: p.name, handicap: p.handicap }; });
+      for (const id of roundPlayerIds()) list.push({ name: roundPlayers[id].name, handicap: roundPlayers[id].hcp });
+      return list;
+    }
+
     function rosterHandicap(name) {
-      const found = roster.a.concat(roster.b).find(function (p) {
-        return p.name.trim().toLowerCase() === name.trim().toLowerCase();
+      const found = knownPlayers().find(function (p) {
+        return p.name.trim() && p.handicap && p.name.trim().toLowerCase() === name.trim().toLowerCase();
       });
       return found ? found.handicap : "";
     }
@@ -11453,6 +11558,16 @@
           name.setAttribute("aria-label", "Player " + (i + 1) + " name");
           markIfNeeded(name, "name:" + ninesHere.game + ":" + i);
           name.addEventListener("input", function () { nines.players[i].name = name.value; saveNines(); });
+          // Picking someone from the trip's players (or the round's list) fills in their handicap;
+          // once everyone has one, the strokes are worked out
+          name.addEventListener("change", function () {
+            const hcp = rosterHandicap(name.value);
+            if (!hcp || nines.players[i].hcp) return;
+            nines.players[i].hcp = hcp;
+            strokesFromGameHandicaps(ninesHere.game);
+            saveNines();
+            refreshShotHints();
+          });
           const strokes = document.createElement("input");
           strokes.type = "text";
           strokes.inputMode = "numeric";
@@ -15238,6 +15353,7 @@
       teamColours = { a: "navy", b: "red" };
       roundOnly = false;
       roundCourse = newRoundCourse();
+      roundPlayers = {};
       reactions = {};
       ninesHere = { game: "", hole: 0, setup: false };
       screen = "matches";

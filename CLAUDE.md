@@ -88,6 +88,9 @@ It's a side project and a possible small business later.
   "Live feed (N)" on its card).
   The round's course (`roundCourse`, picked once at the top of the Games tab in round mode with `makeStrokeIndex`) is copied into
   every game not started yet whenever it changes (`syncRoundCourse()`, `roundCourseSeen`); new games start from it.
+  Under it, Who's playing (`makeRoundPlayers()`, `roundPlayers` {<id>: name, hcp, added}, kept by id, shared in the trip):
+  names and handicaps typed once; every game suggests them (`knownPlayers()` = rosters + this list, `fillPlayerSuggestions()`)
+  and picking one fills in the handicap (`rosterHandicap()`; Nines/Skins/Nassau/Wolf then work out strokes when everyone has one).
   Finish round (`makeFinishRound()`, under the live games in round mode) finishes every scored game with one shared `finished`
   time (`markFinished()`, also used by Finish game), so games finished together are one round; End round early before all have 18.
   Leaders in round mode starts with one Settle up for the round's money games (`roundGames()`: the live scored games, or else the

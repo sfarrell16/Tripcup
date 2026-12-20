@@ -2705,7 +2705,18 @@
     .nl-bets div { flex: 1; }
     .nl-bets span { display: block; font-size: 12px; color: var(--muted); }
     .nl-bets b { font-size: 15px; font-variant-numeric: tabular-nums; }
-    .nl-presses { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+    .nl-press-list { margin-top: 10px; border-top: 1px solid var(--line); }
+    .nl-press { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; }
+    .nl-press + .nl-press { border-top: 1px solid var(--line); }
+    .nl-press-words { min-width: 0; }
+    .nl-press-words b { display: block; font-size: 15px; }
+    .nl-press-words span { font-size: 12px; color: var(--muted); }
+    .nl-press-right { text-align: right; flex: none; min-width: 84px; }
+    .nl-press-tag { display: inline-block; min-width: 56px; padding: 3px 8px; border-radius: 8px; background: #6b6f69; color: #fff;
+      font-size: 15px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+    .nl-press-tag.lead-1 { background: #1f4e9c; }
+    .nl-press-tag.lead-2 { background: #c0631a; }
+    .nl-press-right small { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     body.sunlight .nassau-lead { border: 2px solid #000; box-shadow: none; }
     /* Rows under the scores: where each match or bet stands after every hole */
     .nines-card tr.status-row td { font-size: 11px; font-weight: 800; padding: 7px 0; color: var(--muted); }
@@ -9290,7 +9301,7 @@
               if (result === null) continue;
               up += result;
               if (Math.abs(up) === 2) {
-                bets.push({ m: m, label: "Auto press", from: h + 1, to: nineEnd(bet, h + 1), auto: true });
+                bets.push({ m: m, label: "Auto press", from: h + 1, to: nineEnd(bet, h + 1), auto: true, of: bet.press || bet.auto ? "a press" : bet.label });   // of: the bet that set it off
                 break;
               }
             }
@@ -10901,22 +10912,41 @@
         }
         card.appendChild(row);
 
-        // Presses (manual or automatic): how many there are, and who's ahead in them
+        // Presses: one row each, under the main bets, with where it stands (finished ones stay, marked final).
+        // Named by what set them off: "Auto press · Front 9", "Auto re-press" (set off by a press), or "Press" (tapped)
         const presses = bets.filter(function (bet) { return bet.m === m && bet.label.includes("ress"); });
         if (presses.length) {
-          const ahead = [0, 0];
-          for (const bet of presses) {
-            if (bet.status.up > 0) ahead[0]++;
-            if (bet.status.up < 0) ahead[1]++;
-          }
-          const parts = [];
-          if (ahead[0]) parts.push(sideName(match[0]) + " ahead in " + ahead[0]);
-          if (ahead[1]) parts.push(sideName(match[1]) + " ahead in " + ahead[1]);
-          const note = document.createElement("p");
-          note.className = "nl-presses";
-          note.textContent = presses.length + (presses.length === 1 ? " press" : " presses") +
-            (parts.length ? " · " + parts.join(", ") : "");
-          card.appendChild(note);
+          const list = document.createElement("div");
+          list.className = "nl-press-list";
+          presses.forEach(function (bet, k) {
+            const st = bet.status;
+            const row = document.createElement("div");
+            row.className = "nl-press";
+            const words = document.createElement("div");
+            words.className = "nl-press-words";
+            const name = document.createElement("b");
+            name.textContent = bet.of === "a press" ? "Auto re-press" : (bet.auto ? "Auto press" : "Press") + (bet.of ? " · " + bet.of : "");
+            const holes = document.createElement("span");
+            holes.textContent = "Holes " + (bet.from + 1) + "–" + (bet.to + 1) +
+              (st.played === 0 ? " · not started" : st.done ? " · final" : " · thru " + (bet.from + st.played));
+            words.appendChild(name);
+            words.appendChild(holes);
+            const tag = document.createElement("span");
+            tag.className = "nl-press-tag" + (st.up > 0 ? " lead-1" : st.up < 0 ? " lead-2" : "");
+            if (st.played === 0) tag.textContent = "–";
+            else if (st.up === 0) tag.textContent = st.done ? "Halved" : "AS";
+            else tag.textContent = (st.done ? "Won " : "") + Math.abs(st.up) + " UP";
+            const who = document.createElement("small");
+            who.textContent = st.up === 0 ? "" : sideName(st.up > 0 ? match[0] : match[1]);
+            const right = document.createElement("div");
+            right.className = "nl-press-right";
+            right.appendChild(tag);
+            right.appendChild(who);
+            row.appendChild(words);
+            row.appendChild(right);
+            list.appendChild(row);
+          });
+          card.appendChild(list);
         }
         wrap.appendChild(card);
       });

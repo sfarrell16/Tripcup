@@ -86,6 +86,8 @@ It's a side project and a possible small business later.
   hidden). The feed stays with the round: game moments carry `game` (`gameNow` in `feedMoments()`) and in round mode only unfinished
   games' moments show. Every game saved to History keeps its moments as text (`gameFeed()`, `feed` on the History copy, shown under
   "Live feed (N)" on its card).
+  The round's course (`roundCourse`, picked once at the top of the Games tab in round mode with `makeStrokeIndex`) is copied into
+  every game not started yet whenever it changes (`syncRoundCourse()`, `roundCourseSeen`); new games start from it.
 - Demo trip: "Not sure yet? See how it works" on the welcome screen, a button in Help, or the link `?demo`
   loads a made-up trip halfway through (`demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
   every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and sets `tripcup-demo`; a slim strip at the

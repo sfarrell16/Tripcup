@@ -3846,7 +3846,8 @@
         rounds: rounds,
         nines: ninesGames,
         finalResults: finalResults,
-        roundOnly: roundOnly
+        roundOnly: roundOnly,
+        roundCourse: roundCourse
       };
     }
 
@@ -4147,6 +4148,7 @@
     // Load whatever was saved last time (if anything) back into the page.
     function loadTrip() {
       roundOnly = false;
+      roundCourse = newRoundCourse();
       rounds = startingRounds();
       roster = { a: [], b: [] };
       captainPin = "";
@@ -4165,6 +4167,7 @@
         if (typeof trip.captainPin === "string") captainPin = trip.captainPin;
         loadNinesGames(trip.nines);
         roundOnly = trip.roundOnly === true;
+        roundCourse = cleanRoundCourse(trip.roundCourse);
         addFinishedGames();
         finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
         addSharedResults();
@@ -4863,6 +4866,47 @@
     // Just a round: the trip is only for side games (no teams, matches or cup). Saved and shared with the trip,
     // so everyone who opens the link sees the same games-only view.
     let roundOnly = false;
+    // Just a round: the course, picked once for the round (pars, stroke index, Slope, Rating).
+    // Every game that hasn't scored a hole yet takes it.
+    let roundCourse = newRoundCourse();
+    let roundCourseSeen = "";   // the course as last copied into the games (so it's only copied when it changes)
+
+    function newRoundCourse() {
+      return { pars: [], strokeIndex: [], slope: "", rating: "" };
+    }
+
+    function cleanRoundCourse(saved) {
+      const course = newRoundCourse();
+      if (!saved || typeof saved !== "object") return course;
+      for (const key of ["strokeIndex", "pars"]) {
+        if (Array.isArray(saved[key])) {
+          course[key] = saved[key].slice(0, HOLES_PER_MATCH).map(function (v) { return typeof v === "string" ? v : ""; });
+        }
+      }
+      cleanCourseNumbers(saved, course);
+      return course;
+    }
+
+    // The round's course changed (here or on another phone): copy it into every game that's still
+    // waiting for its first hole (not ones linked to Best ball or a group card: they take theirs from there)
+    function syncRoundCourse() {
+      const now = JSON.stringify(roundCourse);
+      if (!roundOnly || now === roundCourseSeen) return;
+      roundCourseSeen = now;
+      if (!parsReady(roundCourse) && !strokeIndexReady(roundCourse)) return;
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.finished || game.card || game.bb) continue;
+        const started = game.type === "bestball"
+          ? Object.keys(game.teams).some(function (t) { return game.teams[t].scores.some(Boolean); })
+          : game.scores.some(Boolean);
+        if (started) continue;
+        game.pars = roundCourse.pars.slice();
+        game.strokeIndex = roundCourse.strokeIndex.slice();
+        game.slope = roundCourse.slope;
+        game.rating = roundCourse.rating;
+      }
+    }
 
     // Rounds the user has opened up again after they finished (remembered while the page is open)
     const openFinishedRounds = new Set();
@@ -4893,6 +4937,7 @@
       applyAutoShots();   // shots worked out from handicaps (before the cards use them)
       syncAllCards();   // matches scored on a group card get their holes from the card
       syncLinkedGames();   // ...and so do side games linked to a card
+      syncRoundCourse();   // just a round: games not started yet take the round's course
       stampHoleTimes();   // note when each new hole was scored, for the live feed
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
@@ -9873,6 +9918,13 @@
       box.className = "nines";
       box.appendChild(ninesNote(roundOnly ? "Games for this round. Tap Share at the top to invite the others."
         : "Side games for one round, separate from the team matches and the cup score."));
+      if (roundOnly) {
+        box.appendChild(sectionTitle("Course"));
+        const course = makeStrokeIndex(roundCourse);
+        course.classList.add("nines-group", "round-course");
+        box.appendChild(course);
+        box.appendChild(ninesNote("Pick the course once: every game takes it until its first hole is scored."));
+      }
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });
       const live = ids.filter(function (id) { return !ninesGames[id].finished; });
@@ -9904,7 +9956,8 @@
         row.addEventListener("click", function () {
           const game = newNinesGame(kind[0]);
           // Same course as the last game, or the first round with a stroke index
-          const last = ids.length ? ninesGames[ids[0]] : rounds.find(strokeIndexReady);
+          const last = roundOnly && (parsReady(roundCourse) || strokeIndexReady(roundCourse)) ? roundCourse
+            : ids.length ? ninesGames[ids[0]] : rounds.find(strokeIndexReady);
           if (last) {
             game.strokeIndex = last.strokeIndex.slice();
             game.pars = last.pars.slice();

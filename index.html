@@ -3023,6 +3023,14 @@
 
     .side-line b { background: none; }
 
+    /* Side games (Nassau, Skins, Nines) on the Leaderboard: a tappable row each */
+    button.side-game-line { width: 100%; align-items: center; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; color: var(--ink); font: inherit; }
+    .side-results button.side-game-line .side-game-words { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+    button.side-game-line .side-game-words > * { text-align: left; }
+    .side-game-words .game-kind { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+    .side-game-detail { font-size: 12px; color: var(--muted); }
+    .side-game-tag { flex: none; }
+
     /* Trip awards: one card at the top of the Leaderboard, made to be screenshotted */
     .awards {
       margin-top: 16px;
@@ -7107,6 +7115,7 @@
       drawPlayerRecords();
       drawSideResults();
       drawBestBallResults();
+      drawSideGameResults();
     }
 
     // Leaderboard: each Best ball game from the Games tab that has started (top 5 teams)
@@ -7151,6 +7160,93 @@
         section.appendChild(open);
         roundsBox.appendChild(section);
       }
+    }
+
+    // Leaderboard: Nassau, Skins and Nines games from the Games tab that have started, one row each
+    // (a 3-player Nassau has a row per pairing). Tap a row to open the game.
+    function drawSideGameResults() {
+      const ids = Object.keys(ninesGames).filter(function (id) {
+        const game = ninesGames[id];
+        return game.type !== "bestball" && game.scores.some(Boolean);
+      }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+      if (!ids.length) return;
+      const section = document.createElement("div");
+      section.className = "side-results";
+      const heading = document.createElement("h3");
+      heading.textContent = "Side games";
+      section.appendChild(heading);
+      for (const id of ids) {
+        const game = ninesGames[id];
+        const kind = GAME_TYPES[game.type].name + (game.bb ? " · best ball group " + game.bb.group : game.card ? " · group card" : "");
+        for (const result of sideGameLines(game)) {
+          const line = document.createElement("button");
+          line.className = "side-line side-game-line";
+          const words = document.createElement("span");
+          words.className = "side-game-words";
+          addEl(words, "span", "game-kind", kind);
+          addEl(words, "b", "", result.main);
+          addEl(words, "span", "side-game-detail", result.detail);
+          line.appendChild(words);
+          if (result.tag) {
+            const tag = addEl(line, "span", "nl-press-tag" + (result.lead ? " lead-" + result.lead : ""), result.tag);
+            tag.classList.add("side-game-tag");
+          } else {
+            addEl(line, "span", "nines-chevron", "›");
+          }
+          line.addEventListener("click", function () {
+            ninesHere = { game: id, hole: 0, setup: false };
+            screen = "nines";
+            drawTrip();
+            window.scrollTo(0, 0);
+          });
+          section.appendChild(line);
+        }
+      }
+      roundsBox.appendChild(section);
+    }
+
+    // The Leaders rows for one side game: { main, detail, tag, lead (1 or 2 for a Nassau side) }
+    function sideGameLines(game) {
+      return withGame(game, function () {
+        const played = holesPlayed();
+        const thru = played === HOLES_PER_MATCH ? "Final" : "Thru " + played;
+        if (nines.type === "nassau") {
+          const bets = nassauBets();
+          return nassauMatches().map(function (match, m) {
+            const mine = bets.filter(function (bet) { return bet.m === m; });
+            const word = function (bet) {
+              const st = bet.status;
+              if (st.played === 0) return "";
+              const leader = sideName(st.up > 0 ? match[0] : match[1]);
+              if (st.done) return st.up === 0 ? "halved" : leader + " won";
+              return st.up === 0 ? "AS" : leader + " " + Math.abs(st.up) + " up";
+            };
+            const parts = [thru];
+            if (word(mine[0])) parts.push("Front: " + word(mine[0]));
+            if (word(mine[1])) parts.push("Back: " + word(mine[1]));
+            const presses = mine.length - 3;
+            if (presses) parts.push(presses + (presses === 1 ? " press" : " presses"));
+            const whole = mine[2].status;   // the 18-hole bet, shown big on the right
+            return {
+              main: sideName(match[0]) + " v " + sideName(match[1]),
+              detail: parts.join(" · "),
+              tag: whole.up === 0 ? (whole.done ? "Halved" : "AS") : Math.abs(whole.up) + " UP",
+              lead: whole.up > 0 ? 1 : whole.up < 0 ? 2 : 0
+            };
+          });
+        }
+        const totals = gameTotals();
+        const order = everyone().sort(function (x, y) { return totals[y] - totals[x]; });
+        const detail = [thru];
+        if (nines.type === "skins") {
+          const carry = skinsResults().carry;
+          if (carry > 0 && played < HOLES_PER_MATCH) detail.push(carry + (carry === 1 ? " skin" : " skins") + " carrying");
+        }
+        return [{
+          main: order.map(function (i) { return ninesName(i) + " " + totals[i]; }).join(" · "),
+          detail: detail.join(" · ")
+        }];
+      });
     }
 
     // ---------- Trip awards ----------

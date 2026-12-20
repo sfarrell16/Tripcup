@@ -1,7 +1,7 @@
 {
   "name": "TripCup",
   "short_name": "TripCup",
-  "description": "Live golf scoring for your group: trip cups, side games and weekly rounds",
+  "description": "Live golf scoring for your group: Ryder Cup, Skins, Nassau, Best ball and Nines",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

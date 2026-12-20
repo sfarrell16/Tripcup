@@ -2260,6 +2260,25 @@
 
     .nines-big:disabled { opacity: 0.4; }
 
+    /* Just a round: start games for a group, picked from Who's playing */
+    .group-start { padding: 14px; }
+    .group-start-label { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
+    .group-start-label + .pick-chips { margin-bottom: 14px; }
+    .pick-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pick-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 44px; padding: 0 14px; border-radius: 22px;
+      border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      font: inherit; font-size: 15px; font-weight: bold;
+    }
+    .pick-chip.on { border: 2px solid var(--accent); background: var(--accent-light); color: var(--accent); }
+    .pick-chip:disabled { opacity: 0.35; }
+    .pick-chip .pick-order {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 10px; background: var(--accent); color: white; font-size: 12px;
+    }
+    .group-start-sides { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+
     .nines-bar {
       display: flex;
       align-items: center;
@@ -10476,6 +10495,183 @@
       return box;
     }
 
+    // Just a round: tap who's in a group and which games they're playing, then start them all at once.
+    // Kept on this phone while picking (not shared): ids from Who's playing, in the order tapped, and game types.
+    let groupPick = { players: [], games: [] };
+
+    const GROUP_GAMES = [["bestball", "Best ball", 2, 4], ["nassau", "Nassau", 2, 4], ["skins", "Skins", 2, 4],
+      ["nines", "Nines", 3, 3], ["wolf", "Wolf", 4, 4]];   // type, name, fewest players, most
+
+    function makeGroupStart() {
+      const ids = roundPlayerIds().filter(function (id) { return roundPlayers[id].name.trim(); });
+      if (ids.length < 2) return null;   // nothing to pick from yet
+      groupPick.players = groupPick.players.filter(function (id) { return ids.includes(id); });
+      const count = groupPick.players.length;
+      const fits = function (game) { return count >= game[2] && count <= game[3]; };
+      // A game that no longer fits the number picked drops out
+      groupPick.games = groupPick.games.filter(function (type) {
+        return fits(GROUP_GAMES.find(function (g) { return g[0] === type; }));
+      });
+
+      const wrap = document.createElement("div");
+      wrap.appendChild(sectionTitle("Start games for a group"));
+      const card = document.createElement("div");
+      card.className = "nines-group group-start";
+
+      const who = document.createElement("p");
+      who.className = "group-start-label";
+      who.textContent = "Who's in the group";
+      card.appendChild(who);
+      const people = document.createElement("div");
+      people.className = "pick-chips";
+      for (const id of ids) {
+        const at = groupPick.players.indexOf(id);
+        const chip = document.createElement("button");
+        chip.className = "pick-chip" + (at >= 0 ? " on" : "");
+        chip.setAttribute("aria-pressed", at >= 0 ? "true" : "false");
+        chip.disabled = at < 0 && count >= 4;   // a group is 4 at most
+        if (at >= 0) {
+          const order = document.createElement("span");
+          order.className = "pick-order";
+          order.textContent = at + 1;
+          chip.appendChild(order);
+        }
+        chip.appendChild(document.createTextNode(roundPlayers[id].name.trim()));
+        chip.addEventListener("click", function () {
+          if (at >= 0) groupPick.players.splice(at, 1);
+          else groupPick.players.push(id);
+          drawTrip();
+        });
+        people.appendChild(chip);
+      }
+      card.appendChild(people);
+
+      const what = document.createElement("p");
+      what.className = "group-start-label";
+      what.textContent = "Games";
+      card.appendChild(what);
+      const games = document.createElement("div");
+      games.className = "pick-chips";
+      for (const game of GROUP_GAMES) {
+        const on = groupPick.games.includes(game[0]);
+        const chip = document.createElement("button");
+        chip.className = "pick-chip" + (on ? " on" : "");
+        chip.setAttribute("aria-pressed", on ? "true" : "false");
+        chip.textContent = game[1];
+        chip.disabled = !fits(game);
+        chip.addEventListener("click", function () {
+          if (on) groupPick.games = groupPick.games.filter(function (t) { return t !== game[0]; });
+          else groupPick.games.push(game[0]);
+          drawTrip();
+        });
+        games.appendChild(chip);
+      }
+      card.appendChild(games);
+
+      // Who's against whom: tap order sets the sides
+      const names = groupPick.players.map(function (id) { return roundPlayers[id].name.trim(); });
+      const pairs = count === 4 && (groupPick.games.includes("bestball") || groupPick.games.includes("nassau"));
+      if (count >= 2) {
+        const sides = document.createElement("p");
+        sides.className = "group-start-sides";
+        sides.textContent = pairs ? "Pairs: " + names[0] + " & " + names[1] + " v " + names[2] + " & " + names[3] + " (tap order sets the pairs)."
+          : names.join(" · ");
+        card.appendChild(sides);
+      }
+
+      const go = document.createElement("button");
+      go.className = "nines-big";
+      const n = groupPick.games.length;
+      go.textContent = count < 2 ? "Pick the players" : !n ? "Pick the games"
+        : n === 1 ? "Start " + GAME_TYPES[groupPick.games[0]].name : "Start " + (n === 2 ? "both" : n) + " games";
+      go.disabled = count < 2 || !n;
+      go.addEventListener("click", startGroupGames);
+      card.appendChild(go);
+      wrap.appendChild(card);
+      wrap.appendChild(ninesNote("Best ball adds this group to the round's Best ball (pairs, or a team of 4 if it's set to fours), " +
+        "and the other games link to it so each score is typed once."));
+      return wrap;
+    }
+
+    // The round's course into a new game (if one has been picked)
+    function copyRoundCourse(game) {
+      if (!parsReady(roundCourse) && !strokeIndexReady(roundCourse)) return;
+      game.pars = roundCourse.pars.slice();
+      game.strokeIndex = roundCourse.strokeIndex.slice();
+      game.slope = roundCourse.slope;
+      game.rating = roundCourse.rating;
+    }
+
+    function startGroupGames() {
+      const people = groupPick.players.map(function (id) {
+        return { name: roundPlayers[id].name.trim(), hcp: roundPlayers[id].hcp };
+      });
+      const types = GROUP_GAMES.map(function (g) { return g[0]; }).filter(function (t) { return groupPick.games.includes(t); });
+      let bb = null;   // { game: best ball id, group }
+      const started = [];
+
+      if (types.includes("bestball")) {
+        // The round's Best ball still going (or a new one); this group goes in its first empty group, else a new one
+        let bbId = Object.keys(ninesGames).filter(function (id) { return ninesGames[id].type === "bestball" && !ninesGames[id].finished; })
+          .sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; })[0];
+        if (!bbId) {
+          bbId = newNinesId();
+          ninesGames[bbId] = newNinesGame("bestball");
+          copyRoundCourse(ninesGames[bbId]);
+        }
+        const game = ninesGames[bbId];
+        let group = bestGroups(game).find(function (g) {
+          return bestTeamIds(game, g).every(function (t) {
+            return game.teams[t].players.every(function (p) { return !p.name.trim(); }) && !game.teams[t].scores.some(Boolean);
+          });
+        });
+        if (group) { for (const t of bestTeamIds(game, group)) delete game.teams[t]; }
+        else group = Math.max.apply(null, [0].concat(bestGroups(game))) + 1;
+        for (let t = 0; t * game.size < people.length; t++) {
+          const team = newBestTeam(game.size, group, t);
+          team.players = team.players.map(function (blank, i) {
+            const p = people[t * game.size + i];
+            return p ? { name: p.name, hcp: p.hcp, shots: "" } : blank;
+          });
+          game.teams[newTeamId()] = team;
+        }
+        bb = { game: bbId, group: group };
+        started.push(bbId);
+      }
+
+      for (const type of types) {
+        if (type === "bestball") continue;
+        const game = newNinesGame(type);
+        if (bb) {
+          // Linked to the Best ball group: same players, scores typed once
+          const rows = bestGroupRows(ninesGames[bb.game], bb.group).filter(function (row) { return row.name.trim(); });
+          game.players = rows.map(function (row) { return { name: row.name, strokes: "", key: row.key }; });
+          game.bb = { game: bb.game, group: bb.group };
+          syncBestBallLink(game);
+          strokesFromBestBall(game.players, game, ninesGames[bb.game]);
+        } else {
+          copyRoundCourse(game);
+          game.players = people.map(function (p) {
+            const player = { name: p.name, strokes: "" };
+            if (p.hcp) player.hcp = p.hcp;
+            return player;
+          });
+        }
+        const id = newNinesId();
+        ninesGames[id] = game;
+        if (!bb) strokesFromGameHandicaps(id);   // once everyone has a handicap
+        started.push(id);
+      }
+
+      groupPick = { players: [], games: [] };
+      // Best ball: open the group (its side games are listed there). One game: its setup, to check the rules. Several: stay here.
+      if (bb) ninesHere = { game: bb.game, hole: 0, setup: false, group: bb.group };
+      else if (started.length === 1) ninesHere = { game: started[0], hole: 0, setup: true, group: 0 };
+      drawTrip();
+      window.scrollTo(0, 0);
+      toast(started.length === 1 ? GAME_TYPES[ninesGames[started[0]].type].name + " started" : started.length + " games started");
+    }
+
     // The Games tab's front page: every game on this trip, and buttons to start one
     function makeNinesList() {
       const box = document.createElement("div");
@@ -10489,6 +10685,8 @@
         box.appendChild(course);
         box.appendChild(ninesNote("Pick the course once: every game takes it until its first hole is scored."));
         box.appendChild(makeRoundPlayers());
+        const groupStart = makeGroupStart();
+        if (groupStart) box.appendChild(groupStart);
       }
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });

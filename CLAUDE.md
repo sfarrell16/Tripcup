@@ -91,6 +91,11 @@ It's a side project and a possible small business later.
   Under it, Who's playing (`makeRoundPlayers()`, `roundPlayers` {<id>: name, hcp, added}, kept by id, shared in the trip):
   names and handicaps typed once; every game suggests them (`knownPlayers()` = rosters + this list, `fillPlayerSuggestions()`)
   and picking one fills in the handicap (`rosterHandicap()`; Nines/Skins/Nassau/Wolf then work out strokes when everyone has one).
+  Then Start games for a group (`makeGroupStart()`, shown once 2+ named players; `groupPick` is per phone, not saved): tap 2-4
+  players (tap order = pairs, 1&2 v 3&4) and games (`GROUP_GAMES`: Best ball, Nassau, Skins, Nines 3 only, Wolf 4 only), then
+  `startGroupGames()`: Best ball puts the group into the round's live Best ball (or a new one; first empty group, else a new group
+  number; pairs or a team of 4 by its `size`) and the other games link to that group (`bb`); without Best ball they stand alone with
+  each `hcp` from the list. Opens the Best ball group, or a single game's setup.
   Finish round (`makeFinishRound()`, under the live games in round mode) finishes every scored game with one shared `finished`
   time (`markFinished()`, also used by Finish game), so games finished together are one round; End round early before all have 18.
   Leaders in round mode starts with one Settle up for the round's money games (`roundGames()`: the live scored games, or else the

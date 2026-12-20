@@ -2711,6 +2711,7 @@
     .nl-bets span { display: block; font-size: 12px; color: var(--muted); }
     .nl-bets b { font-size: 15px; font-variant-numeric: tabular-nums; }
     .nl-press-list { margin-top: 10px; border-top: 1px solid var(--line); }
+    .nl-hint { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--chip); font-size: 13px; color: var(--ink); text-align: left; }
     .nl-press { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; }
     .nl-press + .nl-press { border-top: 1px solid var(--line); }
     .nl-press-words { min-width: 0; }
@@ -3571,7 +3572,8 @@
         <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple skins.</li>
         <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. The scoreboard at the top shows the 18-hole match big, with the front 9, back 9 and every press underneath.</li>
         <li><b>Presses:</b> whoever is behind can tap <span class="btn-name">Press</span> on a bet to start a new one from the next hole. On the 18-hole bet during the front 9 you choose a <b>9-hole press</b> (to hole 9) or an <b>18-hole press</b> (to hole 18). With automatic presses on, one starts by itself when a side goes 2 down, and always ends at the end of that nine. Each press gets its own row on the scoreboard and stays there, marked final, when it's over.</li>
-        <li><b>Play for money</b> (Nassau, off unless you turn it on in Setup): type what 1 unit is worth, like $5. Each player's units show in dollars too, and when the round is over a <b>Settle up</b> card says who pays whom.</li>
+        <li><b>Play for money</b> (Nassau and Skins, off unless you turn it on in Setup): type what 1 unit or 1 skin is worth, like $5. In Skins every other player pays the winner of each skin. Each player's total shows in dollars too, and when the round is over a <b>Settle up</b> card says who pays whom.</li>
+        <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
       </ol>
@@ -10705,14 +10707,19 @@
       if (type === "nassau") {
         box.appendChild(ruleSwitch("Automatic presses", "When a side goes 2 down in a bet, a new bet starts on the next hole and runs to the end of that nine", "autoPress"));
         box.appendChild(ninesNote("Three bets of 1 unit each: front 9, back 9 and all 18. Whoever is behind can also tap Press on a bet while playing."));
+      }
+      if (type === "nassau" || type === "skins") {
         // Play for money (off unless asked): what 1 unit is worth, shown with the units and settled at the end
-        const money = ruleSwitch("Play for money", "Show what the units are worth and who pays whom at the end", "money");
+        const what = type === "skins" ? "skin" : "unit";
+        const money = ruleSwitch("Play for money", type === "skins"
+          ? "Every other player pays the winner of each skin. Shows who pays whom at the end"
+          : "Show what the units are worth and who pays whom at the end", "money");
         money.querySelector("input").addEventListener("change", function () { drawTrip(); });
         box.appendChild(money);
         if (nines.money) {
           const row = document.createElement("label");
           row.className = "nines-group nines-switch nines-unit-row";
-          row.innerHTML = "<span><b>1 unit =</b></span>";
+          row.innerHTML = "<span><b>1 " + what + " =</b></span>";
           const amount = document.createElement("span");
           amount.className = "nines-unit-amount";
           amount.textContent = "$";
@@ -10721,7 +10728,7 @@
           input.inputMode = "decimal";
           input.placeholder = "5";
           input.value = nines.unit;
-          input.setAttribute("aria-label", "Dollars for 1 unit");
+          input.setAttribute("aria-label", "Dollars for 1 " + what);
           input.addEventListener("input", function () {
             const clean = input.value.replace(/[^\d.]/g, "");
             if (/^\d{0,5}(\.\d{0,2})?$/.test(clean)) nines.unit = clean;
@@ -11220,9 +11227,47 @@
           });
           card.appendChild(list);
         }
+        const hint = pressHint(match, m, bets);
+        if (hint) addEl(card, "div", "nl-hint", hint);
         wrap.appendChild(card);
       });
       return wrap;
+    }
+
+    // With automatic presses off: "Murph & Dutch are 2 down on the Front 9 and 18 holes and can press"
+    // for any bet a side is 2 or more down in, until they press (a press starting after they went 2 down)
+    function pressHint(match, m, bets) {
+      if (nines.autoPress) return "";
+      const down = { 1: [], 2: [] };   // the bets each side is 2+ down in
+      for (const bet of bets) {
+        if (bet.m !== m || bet.status.done || Math.abs(bet.status.up) < 2) continue;
+        if (firstOpenHole(bet.from, bet.to) < 0) continue;
+        // The hole they went 2 down on (the latest time, if it came back and went again)
+        let up = 0, went = -1;
+        for (let h = bet.from; h <= bet.to; h++) {
+          const result = nassauHole(match, h);
+          if (result === null) continue;
+          const before = up;
+          up += result;
+          if (Math.abs(up) >= 2 && Math.abs(before) < 2) went = h;
+        }
+        if (nines.presses.some(function (p) { return p.m === m && p.from > went; })) continue;
+        const side = bet.status.up > 0 ? 2 : 1;   // the side behind
+        const name = { "Front 9": "the front 9", "Back 9": "the back 9", "18 holes": "the 18" }[bet.label];
+        down[side].push({ words: name || "the press on " + (bet.from + 1) + "–" + (bet.to + 1), by: Math.abs(bet.status.up) });
+      }
+      const lines = [];
+      for (const side of [1, 2]) {
+        const list = down[side];
+        if (!list.length) continue;
+        const name = sideName(match[side - 1]);
+        // "3 down on the front 9 and the 18", or "3 down on the front 9 and 2 down on the 18"
+        const same = list.every(function (x) { return x.by === list[0].by; });
+        const parts = list.map(function (x, k) { return (same && k > 0 ? "" : x.by + " down on ") + x.words; });
+        const words = parts.length === 1 ? parts[0] : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1];
+        lines.push(name + (name.includes(" & ") ? " are " : " is ") + words + ". They can press.");
+      }
+      return lines.join(" ");
     }
 
     function makeNassauBets() {
@@ -11343,7 +11388,7 @@
           if (diff > 0) vs.classList.add("up");
           if (diff < 0) vs.classList.add("down");
         } else {
-          vs.textContent = unitWord(totals[i]) + (type === "nassau" && unitValue() ? " · " + moneyText(totals[i] * unitValue(), true) : "");
+          vs.textContent = unitWord(totals[i]) + (unitValue() && played ? " · " + moneyText(moneyFor(i, totals), true) : "");
         }
         row.appendChild(rank);
         row.appendChild(name);
@@ -11362,14 +11407,26 @@
       }
       if (type === "nassau") wrap.appendChild(ninesNote("Each bet won is +1 unit, each bet lost −1. Halved bets are 0." +
         (unitValue() ? " 1 unit = " + moneyText(unitValue()) + "." : "")));
-      if (type === "nassau" && unitValue() && played === HOLES_PER_MATCH) wrap.appendChild(makeSettleUp(totals));
+      if (type === "skins" && unitValue()) {
+        wrap.appendChild(ninesNote("1 skin = " + moneyText(unitValue()) + ", paid by each of the other players, so a skin is worth " +
+          moneyText(unitValue() * (nines.players.length - 1)) + " to whoever wins it."));
+      }
+      if (unitValue() && played === HOLES_PER_MATCH) wrap.appendChild(makeSettleUp(totals));
       return wrap;
     }
 
-    // Play for money: what 1 unit is worth in this Nassau (0 = not playing for money)
+    // Play for money: what 1 unit (Nassau) or 1 skin (Skins) is worth in this game (0 = not playing for money)
     function unitValue() {
       const n = Number(nines.unit);
-      return nines.type === "nassau" && nines.money && n > 0 ? n : 0;
+      return (nines.type === "nassau" || nines.type === "skins") && nines.money && n > 0 ? n : 0;
+    }
+
+    // A player's money, + won or − lost. Nassau: units × value. Skins: every other player pays
+    // them for each skin they won, and they pay for each skin the others won.
+    function moneyFor(i, totals) {
+      if (nines.type !== "skins") return totals[i] * unitValue();
+      const all = totals.reduce(function (sum, t) { return sum + t; }, 0);
+      return (totals[i] * nines.players.length - all) * unitValue();
     }
 
     // $10, $2.50; signed: +$10 / −$10
@@ -11383,9 +11440,8 @@
     // Who pays whom: like settling a kitty, the biggest loser pays the biggest winner first,
     // until everyone is square. totals: units per player
     function settleUp(totals) {
-      const value = unitValue();
-      const owe = everyone().map(function (i) { return { i: i, left: -totals[i] * value }; }).filter(function (p) { return p.left > 0.001; });
-      const get = everyone().map(function (i) { return { i: i, left: totals[i] * value }; }).filter(function (p) { return p.left > 0.001; });
+      const owe = everyone().map(function (i) { return { i: i, left: -moneyFor(i, totals) }; }).filter(function (p) { return p.left > 0.001; });
+      const get = everyone().map(function (i) { return { i: i, left: moneyFor(i, totals) }; }).filter(function (p) { return p.left > 0.001; });
       owe.sort(function (x, y) { return y.left - x.left; });
       get.sort(function (x, y) { return y.left - x.left; });
       const payments = [];

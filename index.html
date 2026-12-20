@@ -3036,6 +3036,7 @@
     .side-game-words .game-kind { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
     .side-game-detail { font-size: 12px; color: var(--muted); }
     .side-game-tag { flex: none; }
+    .finished-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: 1px; }
 
     /* Trip awards: one card at the top of the Leaderboard, made to be screenshotted */
     .awards {
@@ -3576,7 +3577,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
-        <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It leaves the Games list and the Leaders tab for everyone and goes into the History of every phone in the trip (History → Games). It's still in the trip's results. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
+        <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
       </ol>
       <h3>Handicaps from GHIN</h3>
       <ol>
@@ -7206,7 +7207,7 @@
     function drawBestBallResults() {
       const ids = Object.keys(ninesGames).filter(function (id) {
         const game = ninesGames[id];
-        return game.type === "bestball" && !game.finished && bestBoard(game).some(function (s) { return s.played; });
+        return game.type === "bestball" && bestBoard(game).some(function (s) { return s.played; });
       }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
       for (const id of ids) {
         const game = ninesGames[id];
@@ -7214,6 +7215,7 @@
         section.className = "side-results";
         const heading = document.createElement("h3");
         heading.textContent = "Best ball · " + bestFormatText(game).replace(", best ball", "");
+        if (game.finished) addEl(heading, "span", "finished-tag", "Finished");
         section.appendChild(heading);
         const board = bestBoard(game).filter(function (s) { return s.played; });
         for (const stand of board.slice(0, 5)) {
@@ -7251,7 +7253,7 @@
     function drawSideGameResults() {
       const ids = Object.keys(ninesGames).filter(function (id) {
         const game = ninesGames[id];
-        return game.type !== "bestball" && !game.finished && game.scores.some(Boolean);
+        return game.type !== "bestball" && game.scores.some(Boolean);
       }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
       if (!ids.length) return;
       const section = document.createElement("div");
@@ -7267,7 +7269,8 @@
           line.className = "side-line side-game-line";
           const words = document.createElement("span");
           words.className = "side-game-words";
-          addEl(words, "span", "game-kind", kind);
+          const kindLine = addEl(words, "span", "game-kind", kind);
+          if (game.finished) addEl(kindLine, "span", "finished-tag", "Finished");   // still shown: others may be playing
           addEl(words, "b", "", result.main);
           addEl(words, "span", "side-game-detail", result.detail);
           line.appendChild(words);
@@ -7887,8 +7890,8 @@
       window.scrollTo(0, 0);
     }
 
-    // "Finish game" under a game (once a hole is scored): it leaves the live Games list and the Leaders tab
-    // for everyone, and goes into every phone's History. It stays in the trip (and the trip's results).
+    // "Finish game" under a game (once a hole is scored): it leaves the live Games list for everyone
+    // (the Leaders tab keeps it, tagged Finished), and goes into every phone's History. It stays in the trip (and the trip's results).
     // A finished game shows "Reopen game" instead.
     function makeSaveGameButton() {
       const id = ninesHere.game;

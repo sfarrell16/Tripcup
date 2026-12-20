@@ -336,6 +336,7 @@
     }
     .help-small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 
+    .welcome-uses { display: inline-block; margin-top: 6px; font-size: 13px; opacity: 0.8; }
     .welcome-fine {
       margin-top: 18px;
       font-size: 13px;
@@ -3486,7 +3487,7 @@
   <div id="welcome" hidden>
     <img src="icons/icon-192.png" alt="">
     <h2>TripCup</h2>
-    <p>Ryder Cup-style scoring<br>for your golf trip</p>
+    <p>Live golf scoring for your group<br><span class="welcome-uses">Ryder Cup · Skins · Nassau · Best&nbsp;ball&nbsp;·&nbsp;Nines</span></p>
     <button id="welcome-start" data-icon="plus">Start a new trip</button>
     <button id="welcome-join" data-icon="link">Join with a code</button>
     <button id="welcome-round" data-icon="nine">Just play a round</button>
@@ -3678,7 +3679,7 @@
         <li>The <b>Live feed</b> at the top of the <b>Leaders</b> tab shows the latest moments, newest first: holes won, birdies typed on group scorecards, matches finished, lead changes and big skins. Nobody types anything extra: it's worked out from the scores.</li>
         <li><b>Trip awards</b> sit on the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
-        <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip. Your History is kept.</li>
+        <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip and goes back to the first screen: start a new trip, join one, or just play a round. Your History is kept.</li>
       </ul>
     </section>
 
@@ -14927,9 +14928,17 @@
       teamBInput.value = "Team B";
       pointsToWinInput.value = "";
       teamColours = { a: "navy", b: "red" };
+      roundOnly = false;
+      roundCourse = newRoundCourse();
+      reactions = {};
+      ninesHere = { game: "", hole: 0, setup: false };
+      screen = "matches";
       editing = true;   // a fresh trip starts in the edit view
       localStorage.setItem(VIEW_KEY, "edit");
       drawTrip();
+      // Back to the front page: Start a new trip, Join with a code, or Just play a round
+      welcome.hidden = false;
+      window.scrollTo(0, 0);
     }
 
     // ---------- Demo trip ----------

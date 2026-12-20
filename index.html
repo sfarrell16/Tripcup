@@ -2036,6 +2036,9 @@
     .settle-row .nines-stand-name { font-weight: 400; }
     .settle-row .settle-name { font-weight: 800; }
     .settle-amount { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .settle-amount.money-up { color: var(--accent); }
+    .settle-amount.money-down { color: var(--danger-ink); }
+    .round-settle { margin-top: 4px; }
 
     .nines-game-row {
       display: flex;
@@ -3051,6 +3054,16 @@
     .game-history-feed summary { cursor: pointer; color: var(--accent); font-weight: 700; }
     .game-history-moment { padding: 4px 0; border-top: 1px solid var(--line); }
     .game-history-moment span { color: var(--muted); }
+    .stats-years { margin: 4px 0 6px; align-self: flex-start; display: inline-flex; flex-wrap: wrap; }
+    .stats-years button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .stats-years button.on { background: var(--surface); color: var(--ink); }
+    .stats-row { padding: 10px 14px; }
+    .stats-row + .stats-row { border-top: 1px solid var(--line); }
+    .stats-top { display: flex; align-items: baseline; gap: 10px; font-size: 17px; }
+    .stats-top .settle-amount { font-size: 17px; }
+    .stats-line { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .history-react { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; font-weight: 700; }
+    .history-react .icon { width: 14px; height: 14px; }
     .finish-early .nines-note { text-align: center; }
     .finished-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: 1px; }
 
@@ -3136,6 +3149,11 @@
     .feed-words { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; }
     .feed-item.big .feed-words > div:first-child { font-size: 17px; font-weight: 700; }
     .feed-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .feed-react { display: flex; gap: 6px; margin-top: 6px; }
+    .react-btn { display: inline-flex; align-items: center; gap: 3px; min-width: 36px; min-height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 15px; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; opacity: 0.55; }
+    .react-btn .icon { width: 16px; height: 16px; }
+    .react-btn.has { opacity: 1; color: var(--ink); }
+    .react-btn.mine { opacity: 1; border-color: var(--accent); color: var(--accent); background: var(--chip); }
     .team-text-a { color: var(--team-a); }
     .team-text-b { color: var(--team-b); }
     .feed-new {
@@ -3594,6 +3612,9 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
+        <li><b>Reactions:</b> under each Live feed moment, tap the flame (hot shot), star (nice) or laughing face (ouch). Everyone sees the counts; tap yours again to take it off. One per phone per moment.</li>
+        <li>In a round with money games (Nassau or Skins with <b>Play for money</b> on), <b>Leaders</b> shows one <b>Settle up</b> for all of them, added up by name: "if it ended now" during the round, and the final one for the last round once it's finished. <span class="btn-name">Share round recap</span> under it sends a picture of every game's result and who pays whom.</li>
+        <li>In a round, <span class="btn-name">Finish round</span> under the games finishes them all at once, once every game has played 18 (<span class="btn-name">End round early</span> before that).</li>
         <li><b>Just a regular round, not a trip?</b> Tap <span class="btn-name">Just play a round</span> on the first screen, or turn on <b>Just a round (games only)</b> at the bottom of Edit setup (on a trip with no matches scored yet). There's no Matches tab, team score or cup: just the Games, the Live feed on Leaders, and History. Tap Share at the top to invite the others; they see it the same way. Once a game is finished, it and its Live feed leave the round and go into History (tap <b>Live feed</b> on its History card), so the next round starts clean.</li>
         <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It appears once all 18 holes are scored (on Best ball, once every group has played 18); before that, <span class="btn-name">End game early</span> does the same for a round cut short. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results, and a score fixed afterwards updates everyone's History copy. Finishing a side game linked to Best ball doesn't finish Best ball, and the other way round. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
       </ol>
@@ -3631,6 +3652,7 @@
         <li>Tap the pencil at the top right (<span class="btn-name">Edit setup</span>), scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. Its results page opens: the winner, trip awards, every round and match, player records and side games. Tap <span class="btn-name">Share results</span> to send a picture of it to the group.</li>
         <li>It's kept on the <b>History</b> tab. Tap a past trip there to open its results again. If the trip is shared live, every phone connected to it gets the results in its History too.</li>
+        <li>On History, <b>Stats</b> adds up every game in History → Games by player: games played, wins, skins, Nassau units and money won or lost. Pick a year or All. Games saved before this was added count as played only.</li>
         <li>On History, <b>All-time</b> adds up every trip saved on the phone: career records, cups, partners and head to head. Players are matched by name, so keep each name spelled the same every year.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
@@ -3846,7 +3868,9 @@
         rounds: rounds,
         nines: ninesGames,
         finalResults: finalResults,
-        roundOnly: roundOnly
+        roundOnly: roundOnly,
+        roundCourse: roundCourse,
+        reactions: reactions
       };
     }
 
@@ -4147,6 +4171,8 @@
     // Load whatever was saved last time (if anything) back into the page.
     function loadTrip() {
       roundOnly = false;
+      roundCourse = newRoundCourse();
+      reactions = {};
       rounds = startingRounds();
       roster = { a: [], b: [] };
       captainPin = "";
@@ -4165,6 +4191,8 @@
         if (typeof trip.captainPin === "string") captainPin = trip.captainPin;
         loadNinesGames(trip.nines);
         roundOnly = trip.roundOnly === true;
+        roundCourse = cleanRoundCourse(trip.roundCourse);
+        reactions = cleanReactions(trip.reactions);
         addFinishedGames();
         finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
         addSharedResults();
@@ -4632,7 +4660,8 @@
       target: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11.5v1",
       swords: "M4 4l10 10M4 4h4M4 4v4M20 4L10 14M20 4h-4M20 4v4M7 17l-3 3M17 17l3 3M8 14l2 2M16 14l-2 2",
       flame: "M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z",
-      star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+      star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+      laugh: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9.5v.01M15 9.5v.01M8 13.5h8c-.5 2.2-2 3.5-4 3.5s-3.5-1.3-4-3.5z"
     };
 
     function icon(name) {
@@ -4863,6 +4892,110 @@
     // Just a round: the trip is only for side games (no teams, matches or cup). Saved and shared with the trip,
     // so everyone who opens the link sees the same games-only view.
     let roundOnly = false;
+    // Just a round: the course, picked once for the round (pars, stroke index, Slope, Rating).
+    // Every game that hasn't scored a hole yet takes it.
+    let roundCourse = newRoundCourse();
+    // Reactions on Live feed moments: { <moment key>: { <phone id>: "flame" | "star" | "laugh" } },
+    // one per phone per moment (so two phones tapping at once never undo each other). Shared with the trip.
+    let reactions = {};
+    const REACTIONS = [["flame", "Hot shot"], ["star", "Nice"], ["laugh", "Ouch"]];
+    let roundCourseSeen = "";   // the course as last copied into the games (so it's only copied when it changes)
+
+    function cleanReactions(saved) {
+      const clean = {};
+      if (!saved || typeof saved !== "object") return clean;
+      for (const key of Object.keys(saved)) {
+        if (!/^m[a-z0-9]+$/.test(key) || !saved[key] || typeof saved[key] !== "object") continue;
+        for (const phone of Object.keys(saved[key])) {
+          const kind = saved[key][phone];
+          if (/^p[a-z0-9]+$/.test(phone) && REACTIONS.some(function (r) { return r[0] === kind; })) {
+            (clean[key] = clean[key] || {})[phone] = kind;
+          }
+        }
+      }
+      return clean;
+    }
+
+    // This phone's id for reactions (random, made once, kept on the phone)
+    function phoneId() {
+      let id = localStorage.getItem("tripcup-phone");
+      if (!id || !/^p[a-z0-9]+$/.test(id)) {
+        id = "p" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("tripcup-phone", id);
+      }
+      return id;
+    }
+
+    // A short key for one feed moment, from when it happened and what it says (the same on every phone)
+    function momentKey(moment) {
+      const text = moment.time + "|" + (moment.meta || "") + "|" +
+        moment.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join("");
+      let hash = 5381;
+      for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+      return "m" + hash.toString(36);
+    }
+
+    // The flame / star / laugh buttons under a feed moment, each with its count
+    function makeReactions(moment) {
+      const key = momentKey(moment);
+      const mine = (reactions[key] || {})[phoneId()];
+      const row = document.createElement("div");
+      row.className = "feed-react";
+      for (const kind of REACTIONS) {
+        const count = Object.values(reactions[key] || {}).filter(function (k) { return k === kind[0]; }).length;
+        const button = document.createElement("button");
+        button.className = "react-btn" + (count ? " has" : "") + (mine === kind[0] ? " mine" : "");
+        button.innerHTML = icon(kind[0]) + (count ? "<span>" + count + "</span>" : "");
+        button.setAttribute("aria-label", kind[1] + (count ? " (" + count + ")" : ""));
+        button.setAttribute("aria-pressed", mine === kind[0] ? "true" : "false");
+        button.addEventListener("click", function () {
+          const list = reactions[key] = reactions[key] || {};
+          if (mine === kind[0]) delete list[phoneId()];   // tap your own again to take it off
+          else list[phoneId()] = kind[0];
+          if (!Object.keys(list).length) delete reactions[key];
+          drawTrip();
+        });
+        row.appendChild(button);
+      }
+      return row;
+    }
+
+    function newRoundCourse() {
+      return { pars: [], strokeIndex: [], slope: "", rating: "" };
+    }
+
+    function cleanRoundCourse(saved) {
+      const course = newRoundCourse();
+      if (!saved || typeof saved !== "object") return course;
+      for (const key of ["strokeIndex", "pars"]) {
+        if (Array.isArray(saved[key])) {
+          course[key] = saved[key].slice(0, HOLES_PER_MATCH).map(function (v) { return typeof v === "string" ? v : ""; });
+        }
+      }
+      cleanCourseNumbers(saved, course);
+      return course;
+    }
+
+    // The round's course changed (here or on another phone): copy it into every game that's still
+    // waiting for its first hole (not ones linked to Best ball or a group card: they take theirs from there)
+    function syncRoundCourse() {
+      const now = JSON.stringify(roundCourse);
+      if (!roundOnly || now === roundCourseSeen) return;
+      roundCourseSeen = now;
+      if (!parsReady(roundCourse) && !strokeIndexReady(roundCourse)) return;
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.finished || game.card || game.bb) continue;
+        const started = game.type === "bestball"
+          ? Object.keys(game.teams).some(function (t) { return game.teams[t].scores.some(Boolean); })
+          : game.scores.some(Boolean);
+        if (started) continue;
+        game.pars = roundCourse.pars.slice();
+        game.strokeIndex = roundCourse.strokeIndex.slice();
+        game.slope = roundCourse.slope;
+        game.rating = roundCourse.rating;
+      }
+    }
 
     // Rounds the user has opened up again after they finished (remembered while the page is open)
     const openFinishedRounds = new Set();
@@ -4893,6 +5026,7 @@
       applyAutoShots();   // shots worked out from handicaps (before the cards use them)
       syncAllCards();   // matches scored on a group card get their holes from the card
       syncLinkedGames();   // ...and so do side games linked to a card
+      syncRoundCourse();   // just a round: games not started yet take the round's course
       stampHoleTimes();   // note when each new hole was scored, for the live feed
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
@@ -7233,6 +7367,7 @@
         meta.className = "feed-meta";
         meta.textContent = [feedWhen(moment.time), moment.meta].filter(Boolean).join(" · ");
         words.appendChild(meta);
+        words.appendChild(makeReactions(moment));
         row.appendChild(words);
         list.appendChild(row);
       }
@@ -7250,10 +7385,20 @@
     function drawLeaderboard() {
       const feed = makeFeed();   // right under the scoreboard
       if (feed) roundsBox.appendChild(feed);
-      if (roundOnly) {   // just a round: the feed and the games still going
+      if (roundOnly) {   // just a round: the feed, the money and the games still going
+        const round = roundGames();
+        const settle = makeRoundSettle(round);
+        if (settle) roundsBox.appendChild(settle);
+        if (round.ids.length) {
+          const share = document.createElement("button");
+          share.className = "nines-plain round-recap-share";
+          share.innerHTML = icon("share") + (round.last ? "Share last round's recap" : "Share round recap");
+          share.addEventListener("click", function () { shareRoundRecap(round); });
+          roundsBox.appendChild(share);
+        }
         drawBestBallResults();
         drawSideGameResults();
-        if (!feed && !roundsBox.querySelector(".side-results")) {
+        if (!feed && !settle && !roundsBox.querySelector(".side-results")) {
           const anyDone = Object.keys(ninesGames).some(function (id) { return ninesGames[id].finished; });
           roundsBox.appendChild(makeEmpty("trophy", anyDone ? "No games going" : "No scores yet",
             anyDone ? "Finished games and their live feed are in History. Start the next one on the Games tab."
@@ -7897,11 +8042,20 @@
         for (const teamId of bestTeamIds(game)) {
           for (const p of game.teams[teamId].players) if (p.name.trim()) players.push(p.name.trim());
         }
+        const final = board.every(function (s) { return s.played === HOLES_PER_MATCH; });
+        // For season stats: each player, and whether their team won outright
+        const stats = [];
+        for (const stand of board) {
+          for (const p of game.teams[stand.id].players) {
+            if (p.name.trim()) stats.push({ name: p.name.trim(), total: 0, money: 0, won: final && stand.place === "1" });
+          }
+        }
         return {
           name: "Best ball",
-          status: board.every(function (s) { return s.played === HOLES_PER_MATCH; }) ? "Final" : "Thru " + board[0].played,
+          status: final ? "Final" : "Thru " + board[0].played,
           result: board.map(function (s) { return bestTeamName(game, s.id) + " " + bestScoreText(s); }).join(" · "),
-          players: players
+          players: players,
+          stats: stats
         };
       }
       return withGame(game, function () {
@@ -7914,7 +8068,15 @@
           // The unit word only after the first name, to keep the line short
           return ninesName(i) + " " + value + (place === 0 ? " " + unitWord(totals[i]) : "");
         });
+        // For season stats: each player's total (skins, points or units), money, and whether they won outright
+        const best = Math.max.apply(null, totals);
+        const alone = totals.filter(function (t) { return t === best; }).length === 1;
+        const stats = everyone().map(function (i) {
+          return { name: ninesName(i).trim(), total: totals[i], money: unitValue() ? Math.round(moneyFor(i, totals) * 100) / 100 : 0,
+            won: played === HOLES_PER_MATCH && alone && totals[i] === best && (nines.type !== "nassau" || best > 0) };
+        });
         return {
+          stats: stats,
           name: GAME_TYPES[nines.type].name,
           status: played === HOLES_PER_MATCH ? "Final" : "Thru " + played,
           result: nines.type === "nassau" && totals.every(function (t) { return t === 0; }) ? "All even" : parts.join(" · "),
@@ -7945,8 +8107,68 @@
     // One game's Live feed moments as text, newest first, for its History card: [{ text, time }]
     function gameFeed(id) {
       return feedMoments().filter(function (m) { return m.game === id; }).map(function (m) {
-        return { text: m.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join(""), time: m.time || 0 };
+        const counts = {};   // its reactions, e.g. { flame: 2 }
+        for (const kind of Object.values(reactions[momentKey(m)] || {})) counts[kind] = (counts[kind] || 0) + 1;
+        return { text: m.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join(""), time: m.time || 0, reactions: counts };
       });
+    }
+
+    // Mark games finished (one time for all of them: games finished together are one round)
+    // and put them in this phone's History
+    function markFinished(ids, time) {
+      const got = loadGamesGot();
+      for (const id of ids) {
+        const game = ninesGames[id];
+        game.finished = time;
+        saveGameToHistory(id);
+        got[id + ":" + game.created] = time;
+      }
+      localStorage.setItem(GAMES_GOT_KEY, JSON.stringify(got));
+    }
+
+    // Just a round: Finish round under the games, once every game with scores has played 18
+    // (before that, who's still playing and a small red "End round early")
+    function makeFinishRound(live) {
+      const ids = live.filter(function (id) { return snapshotGame(id); });
+      if (!ids.length) return null;
+      const finish = function () {
+        const before = localStorage.getItem(GAME_HISTORY_KEY);
+        markFinished(ids, Date.now());
+        saveNines();
+        drawTrip();
+        window.scrollTo(0, 0);
+        toast("Round finished · " + ids.length + (ids.length === 1 ? " game" : " games") + " saved to History",
+          { label: "Undo", icon: "check", run: function () {
+            for (const id of ids) if (ninesGames[id]) ninesGames[id].finished = 0;
+            if (before === null) localStorage.removeItem(GAME_HISTORY_KEY);
+            else localStorage.setItem(GAME_HISTORY_KEY, before);
+            saveNines();
+            drawTrip();
+          } });
+      };
+      const left = [];
+      for (const id of ids) {
+        const out = stillPlaying(ninesGames[id]);
+        if (out.length) left.push(GAME_TYPES[ninesGames[id].type].name + " (" + out.join(", ") + ")");
+      }
+      const wrap = document.createElement("div");
+      if (!left.length) {
+        const button = addEl(wrap, "button", "nines-big finish-round");
+        button.innerHTML = icon("flag") + "Finish round";
+        button.addEventListener("click", finish);
+        wrap.appendChild(ninesNote("Finishes " + (ids.length === 1 ? "the game" : ids.length === 2 ? "both games" : "all " + ids.length + " games") +
+          " for everyone and puts " + (ids.length === 1 ? "it" : "them") + " in everyone's History."));
+        return wrap;
+      }
+      wrap.className = "finish-early";
+      wrap.appendChild(ninesNote("Finish round appears when every game has played 18. Still playing: " + left.join(", ") + "."));
+      const early = addEl(wrap, "button", "danger-link", "End round early");
+      early.addEventListener("click", function () {
+        choose({ title: "End round early?", text: left.join(", ") + (left.length === 1 ? " isn't" : " aren't") + " finished. " +
+            "Every game comes off the Games list for everyone and goes into everyone's History as it stands now.",
+          choices: [{ label: "End round now", run: finish }] });
+      });
+      return wrap;
     }
 
     // Who hasn't played all 18 yet: [] when the game is over.
@@ -8051,11 +8273,7 @@
       }
       const finish = function () {
         const before = localStorage.getItem(GAME_HISTORY_KEY);
-        game.finished = Date.now();
-        saveGameToHistory(id);
-        const got = loadGamesGot();
-        got[id + ":" + game.created] = game.finished;
-        localStorage.setItem(GAMES_GOT_KEY, JSON.stringify(got));
+        markFinished([id], Date.now());
         ninesHere = { game: "", hole: 0, setup: false };
         saveNines();
         drawTrip();
@@ -8093,6 +8311,80 @@
       return button;
     }
 
+    // ---------- Season stats ----------
+    // Every game in History → Games added up by player (names matched whatever the case), like a pivot table:
+    // games played, outright wins, skins won, Nassau units and money. statsYear: "" = all years
+    let statsYear = "";
+
+    function seasonStats(savedGames, year) {
+      const people = {};
+      let older = 0;   // games saved before the numbers were kept: they count as played only
+      for (const game of savedGames) {
+        if (year && String(game.savedOn || "").slice(0, 4) !== year) continue;
+        const rows = Array.isArray(game.stats) ? game.stats
+          : (game.players || []).map(function (name) { return { name: name, total: 0, money: 0, won: false, old: true }; });
+        if (!Array.isArray(game.stats)) older++;
+        for (const row of rows) {
+          const name = String(row.name || "").trim();
+          if (!name) continue;
+          const key = name.toLowerCase();
+          const p = people[key] = people[key] || { name: name, played: 0, wins: 0, skins: 0, units: 0, money: 0, moneyGames: 0 };
+          p.name = name;   // the newest spelling (games are oldest first)
+          p.played++;
+          if (row.won) p.wins++;
+          const total = Number(row.total) || 0;
+          if (game.type === "skins") p.skins += total;
+          if (game.type === "nassau") p.units += total;
+          if (Number(row.money)) { p.money += Number(row.money); p.moneyGames++; }
+        }
+      }
+      const list = Object.values(people).sort(function (x, y) {
+        return y.wins - x.wins || y.money - x.money || y.played - x.played || x.name.localeCompare(y.name);
+      });
+      return { list: list, older: older };
+    }
+
+    function makeSeasonStats(savedGames) {
+      const wrap = document.createElement("div");
+      if (!savedGames.length) {
+        wrap.appendChild(makeEmpty("trophy", "No games saved yet", "Finish a game on the Games tab and it counts here."));
+        return wrap;
+      }
+      // Year chips: All, then each year with saved games (newest first)
+      const years = Array.from(new Set(savedGames.map(function (g) { return String(g.savedOn || "").slice(0, 4); })
+        .filter(function (y) { return /^\d{4}$/.test(y); }))).sort().reverse();
+      if (statsYear && !years.includes(statsYear)) statsYear = "";
+      if (years.length) {
+        const chips = addEl(wrap, "div", "nines-seg stats-years");
+        for (const year of [""].concat(years)) {
+          const chip = addEl(chips, "button", statsYear === year ? "on" : "", year || "All");
+          chip.setAttribute("aria-pressed", statsYear === year ? "true" : "false");
+          chip.addEventListener("click", function () { statsYear = year; drawTrip(); });
+        }
+      }
+      const stats = seasonStats(savedGames, statsYear);
+      const games = savedGames.filter(function (g) { return !statsYear || String(g.savedOn || "").slice(0, 4) === statsYear; }).length;
+      wrap.appendChild(sectionTitle((statsYear || "All time") + " · " + games + (games === 1 ? " game" : " games")));
+      const group = addEl(wrap, "div", "nines-group");
+      for (const p of stats.list) {
+        const row = addEl(group, "div", "stats-row");
+        const top = addEl(row, "div", "stats-top");
+        addEl(top, "b", "", p.name);
+        if (p.moneyGames) {
+          const money = addEl(top, "b", "settle-amount", moneyText(p.money, true));
+          if (p.money > 0.001) money.classList.add("money-up");
+          if (p.money < -0.001) money.classList.add("money-down");
+        }
+        const bits = [p.played + (p.played === 1 ? " game" : " games"), p.wins + (p.wins === 1 ? " win" : " wins")];
+        if (p.skins) bits.push(p.skins + (p.skins === 1 ? " skin" : " skins"));
+        if (p.units) bits.push(signed(p.units) + " Nassau " + (Math.abs(p.units) === 1 ? "unit" : "units"));
+        addEl(row, "div", "stats-line", bits.join(" · "));
+      }
+      wrap.appendChild(ninesNote("Wins are games won outright when finished (Best ball: the winning team). Players are matched by name, so keep each name spelled the same." +
+        (stats.older ? " " + stats.older + (stats.older === 1 ? " game was saved before stats were kept and only counts as played." : " games were saved before stats were kept and only count as played.") : "")));
+      return wrap;
+    }
+
     // A saved game in the History list: icon, name, date, who played and the result
     function makeGameHistoryCard(saved) {
       const card = document.createElement("div");
@@ -8112,6 +8404,14 @@
         for (const moment of saved.feed) {
           const line = addEl(feed, "div", "game-history-moment", moment.text);
           if (moment.time) addEl(line, "span", "", " · " + feedWhen(moment.time));
+          for (const kind of REACTIONS) {
+            const n = moment.reactions && Number(moment.reactions[kind[0]]);
+            if (n > 0) {
+              const tag = addEl(line, "span", "history-react");
+              tag.innerHTML = icon(kind[0]) + n;
+              tag.setAttribute("aria-label", kind[1] + " " + n);
+            }
+          }
         }
       }
       const remove = addEl(card, "button", "danger-link game-history-delete", "Delete");
@@ -8166,6 +8466,12 @@
         return;
       }
       roundsBox.appendChild(makeHistorySwitch());
+
+      // Stats: every saved game added up by player, for a year or all of them
+      if (historyView === "stats") {
+        roundsBox.appendChild(makeSeasonStats(savedGames));
+        return;
+      }
 
       // Games: single games saved on their own (Games tab, Finish game), newest first
       if (historyView === "games") {
@@ -8586,7 +8892,7 @@
       const bar = document.createElement("div");
       bar.className = "history-switch";
       bar.setAttribute("role", "tablist");
-      for (const [view, label] of [["trips", "Trips"], ["alltime", "All-time"], ["games", "Games"]]) {
+      for (const [view, label] of [["trips", "Trips"], ["alltime", "All-time"], ["games", "Games"], ["stats", "Stats"]]) {
         const button = addEl(bar, "button", historyView === view ? "on" : "", label);
         button.setAttribute("role", "tab");
         button.setAttribute("aria-selected", historyView === view ? "true" : "false");
@@ -9873,6 +10179,13 @@
       box.className = "nines";
       box.appendChild(ninesNote(roundOnly ? "Games for this round. Tap Share at the top to invite the others."
         : "Side games for one round, separate from the team matches and the cup score."));
+      if (roundOnly) {
+        box.appendChild(sectionTitle("Course"));
+        const course = makeStrokeIndex(roundCourse);
+        course.classList.add("nines-group", "round-course");
+        box.appendChild(course);
+        box.appendChild(ninesNote("Pick the course once: every game takes it until its first hole is scored."));
+      }
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });
       const live = ids.filter(function (id) { return !ninesGames[id].finished; });
@@ -9887,6 +10200,10 @@
         group.className = "nines-group";
         for (const id of live) group.appendChild(makeGameRow(id));
         box.appendChild(group);
+        if (roundOnly) {
+          const finishRound = makeFinishRound(live);
+          if (finishRound) box.appendChild(finishRound);
+        }
       }
       box.appendChild(sectionTitle("Start a game"));
       const kinds = [
@@ -9904,7 +10221,8 @@
         row.addEventListener("click", function () {
           const game = newNinesGame(kind[0]);
           // Same course as the last game, or the first round with a stroke index
-          const last = ids.length ? ninesGames[ids[0]] : rounds.find(strokeIndexReady);
+          const last = roundOnly && (parsReady(roundCourse) || strokeIndexReady(roundCourse)) ? roundCourse
+            : ids.length ? ninesGames[ids[0]] : rounds.find(strokeIndexReady);
           if (last) {
             game.strokeIndex = last.strokeIndex.slice();
             game.pars = last.pars.slice();
@@ -11702,8 +12020,14 @@
     // Who pays whom: like settling a kitty, the biggest loser pays the biggest winner first,
     // until everyone is square. totals: units per player
     function settleUp(totals) {
-      const owe = everyone().map(function (i) { return { i: i, left: -moneyFor(i, totals) }; }).filter(function (p) { return p.left > 0.001; });
-      const get = everyone().map(function (i) { return { i: i, left: moneyFor(i, totals) }; }).filter(function (p) { return p.left > 0.001; });
+      return settlePayments(everyone().map(function (i) { return { who: ninesName(i), amount: moneyFor(i, totals) }; }));
+    }
+
+    // people: [{ who, amount }] (+ won, − lost). Gives [{ from, to, amount }]: the biggest loser pays
+    // the biggest winner first, so there are as few payments as possible
+    function settlePayments(people) {
+      const owe = people.map(function (p) { return { who: p.who, left: -p.amount }; }).filter(function (p) { return p.left > 0.001; });
+      const get = people.map(function (p) { return { who: p.who, left: p.amount }; }).filter(function (p) { return p.left > 0.001; });
       owe.sort(function (x, y) { return y.left - x.left; });
       get.sort(function (x, y) { return y.left - x.left; });
       const payments = [];
@@ -11712,7 +12036,7 @@
           if (payer.left < 0.001) break;
           if (taker.left < 0.001) continue;
           const amount = Math.min(payer.left, taker.left);
-          payments.push({ from: payer.i, to: taker.i, amount: amount });
+          payments.push({ from: payer.who, to: taker.who, amount: amount });
           payer.left -= amount;
           taker.left -= amount;
         }
@@ -11720,28 +12044,92 @@
       return payments;
     }
 
-    function makeSettleUp(totals) {
-      const wrap = document.createElement("div");
-      wrap.appendChild(sectionTitle("Settle up"));
+    // The payments as rows in a card ("Murph pays Simmo   $5")
+    function makePaymentRows(payments) {
       const group = document.createElement("div");
       group.className = "nines-group";
-      const payments = settleUp(totals);
-      if (!payments.length) {
-        addEl(group, "div", "nines-stand-row", "All square: nobody owes anything.");
-      }
+      if (!payments.length) addEl(group, "div", "nines-stand-row", "All square: nobody owes anything.");
       for (const pay of payments) {
         const row = document.createElement("div");
         row.className = "nines-stand-row settle-row";
         const words = document.createElement("span");
         words.className = "nines-stand-name";
-        addEl(words, "span", "settle-name", ninesName(pay.from));
+        addEl(words, "span", "settle-name", pay.from);
         words.append(" pays ");
-        addEl(words, "span", "settle-name", ninesName(pay.to));
+        addEl(words, "span", "settle-name", pay.to);
         row.appendChild(words);
         addEl(row, "b", "settle-amount", moneyText(pay.amount));
         group.appendChild(row);
       }
-      wrap.appendChild(group);
+      return group;
+    }
+
+    function makeSettleUp(totals) {
+      const wrap = document.createElement("div");
+      wrap.appendChild(sectionTitle("Settle up"));
+      wrap.appendChild(makePaymentRows(settleUp(totals)));
+      return wrap;
+    }
+
+    // ---------- Settle up across a round ----------
+    // Every money game in the list (Nassau and Skins played for money), added up by player name
+    // (like a SUMIF by name across the games). Gives { people: [{ who, amount }], games: ["Nassau $5 a unit", ...] }
+    function roundMoney(ids) {
+      const byName = {};
+      const people = [];
+      const games = [];
+      for (const id of ids) {
+        const game = ninesGames[id];
+        if (!game || (game.type !== "nassau" && game.type !== "skins")) continue;
+        withGame(game, function () {
+          const value = unitValue();
+          if (!value || holesPlayed() === 0) return;
+          games.push(GAME_TYPES[game.type].name + " " + moneyText(value) + " a " + (game.type === "skins" ? "skin" : "unit"));
+          const totals = gameTotals();
+          for (const i of everyone()) {
+            const name = ninesName(i);
+            const key = name.trim().toLowerCase();
+            if (!byName[key]) { byName[key] = { who: name, amount: 0 }; people.push(byName[key]); }
+            byName[key].amount += moneyFor(i, totals);
+          }
+        });
+      }
+      people.sort(function (x, y) { return y.amount - x.amount; });
+      return { people: people, games: games };
+    }
+
+    // The games of the round on Leaders: the ones still going, or else the last round finished
+    // (the games that share its finished time). Gives { ids, final }
+    function roundGames() {
+      const scored = Object.keys(ninesGames).filter(function (id) { return snapshotGame(id); });
+      const live = scored.filter(function (id) { return !ninesGames[id].finished; });
+      if (live.length) {
+        return { ids: live, final: live.every(function (id) { return !stillPlaying(ninesGames[id]).length; }), last: false };
+      }
+      const last = Math.max.apply(null, [0].concat(scored.map(function (id) { return ninesGames[id].finished; })));
+      return { ids: scored.filter(function (id) { return last && ninesGames[id].finished === last; }), final: true, last: true };
+    }
+
+    // Leaders (just a round): one Settle up for all the round's money games, live ("if it ended now") or final
+    function makeRoundSettle(round) {
+      const money = roundMoney(round.ids);
+      if (!money.games.length) return null;
+      const wrap = document.createElement("div");
+      wrap.className = "nines round-settle";
+      wrap.appendChild(sectionTitle((round.last ? "Last round · " : "") + "Settle up" + (round.final ? "" : " · if it ended now")));
+      const totals = document.createElement("div");
+      totals.className = "nines-group";
+      for (const person of money.people) {
+        const row = addEl(totals, "div", "nines-stand-row");
+        addEl(row, "span", "nines-stand-name", person.who);
+        const amount = addEl(row, "b", "settle-amount", moneyText(person.amount, true));
+        if (person.amount > 0.001) amount.classList.add("money-up");
+        if (person.amount < -0.001) amount.classList.add("money-down");
+      }
+      wrap.appendChild(totals);
+      wrap.appendChild(ninesNote(money.games.join(" · ") + ". Added up by name across the games."));
+      wrap.appendChild(sectionTitle("Who pays whom"));
+      wrap.appendChild(makePaymentRows(settlePayments(money.people)));
       return wrap;
     }
 
@@ -13504,6 +13892,140 @@
         }, function () { showToCopy("Copy the Nassau", text); });
       } else {
         showToCopy("Copy the Nassau", text);
+      }
+    }
+
+    // ---------- Round recap picture ----------
+    // Just a round: every game's result and who pays whom, for the group chat (1080 × 1350)
+    function drawRoundRecap(round) {
+      const W = 1080, H = 1350, PAD = 72;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      function font(size, weight) { ctx.font = (weight || 400) + " " + size + "px " + FONT; }
+      function fitText(text, x, y, maxWidth, size, weight, align) {
+        do { font(size, weight); size -= 2; } while (ctx.measureText(text).width > maxWidth && size > 18);
+        ctx.textAlign = align || "left";
+        ctx.fillText(text, x, y);
+      }
+      // A long line split to fit the width (at most 2 lines), e.g. a Skins result with 4 players
+      function wrapText(text, x, y, maxWidth, size, weight, lineH) {
+        font(size, weight);
+        ctx.textAlign = "left";
+        const words = text.split(" ");
+        let line = "", lines = [];
+        for (const word of words) {
+          const test = line ? line + " " + word : word;
+          if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; } else line = test;
+        }
+        lines.push(line);
+        if (lines.length > 2) lines = [lines[0], lines.slice(1).join(" ")];
+        lines.forEach(function (l, k) { fitText(l, x, y + k * lineH, maxWidth, size, weight); });
+        return lines.length;
+      }
+
+      const sky = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      sky.addColorStop(0, "#163d29");
+      sky.addColorStop(1, "#24603f");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      fitText("TRIPCUP · ROUND RECAP" + (round.final ? "" : " · LIVE"), PAD, 120, W - PAD * 2, 32, 800);
+      ctx.fillStyle = "white";
+      fitText(tripNameInput.value.trim() || "The round", PAD, 210, W - PAD * 2, 84, 900);
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      const today = new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+      const ids = round.ids.slice().sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+      fitText(today + " · " + ids.length + (ids.length === 1 ? " game" : " games"), PAD, 268, W - PAD * 2, 36, 400);
+
+      // The games, then the settle up: shrink the gaps if there's a lot to fit
+      const money = roundMoney(ids);
+      const payments = money.games.length ? settlePayments(money.people) : [];
+      const bottom = H - 160;
+      const need = ids.length * 150 + (payments.length ? 90 + payments.length * 58 : 0);
+      const k = Math.min(1, (bottom - 330) / Math.max(need, 1));
+      let y = 330;
+      for (const id of ids) {
+        const game = ninesGames[id];
+        const snap = snapshotGame(id);
+        if (!snap) continue;
+        ctx.fillStyle = "rgba(255,255,255,0.09)";
+        ctx.fillRect(PAD - 24, y, W - PAD * 2 + 48, 136 * k);
+        ctx.fillStyle = "#f2cf62";
+        fitText((GAME_TYPES[game.type].name + " · " + snap.status).toUpperCase(), PAD, y + 44 * k, W - PAD * 2, Math.round(28 * k), 800);
+        ctx.fillStyle = "white";
+        wrapText(snap.result, PAD, y + 92 * k, W - PAD * 2, Math.round(38 * k), 700, Math.round(40 * k));
+        y += 150 * k;
+      }
+      if (payments.length) {
+        y += 20 * k;
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        fitText("SETTLE UP" + (round.final ? "" : " · IF IT ENDED NOW"), PAD, y + 40 * k, W - PAD * 2, Math.round(30 * k), 800);
+        y += 70 * k;
+        for (const pay of payments) {
+          ctx.fillStyle = "white";
+          fitText(pay.from + " pays " + pay.to, PAD, y + 36 * k, W - PAD * 2 - 220, Math.round(38 * k), 600);
+          fitText(moneyText(pay.amount), W - PAD, y + 36 * k, 200, Math.round(42 * k), 900, "right");
+          y += 58 * k;
+        }
+      }
+
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(0, H - 130, W, 130);
+      ctx.save();
+      ctx.translate(PAD, H - 92);
+      ctx.scale(2.2, 2.2);
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(new Path2D(ICONS.flag));
+      ctx.restore();
+      ctx.fillStyle = "white";
+      font(44, 800);
+      ctx.textAlign = "left";
+      ctx.fillText("TripCup", PAD + 68, H - 50);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      fitText(sharedCode ? "Follow live · code " + sharedCode : "sfarrell16.github.io/Tripcup", W - PAD, H - 52, W / 2, 34, 600, "right");
+      return canvas;
+    }
+
+    // The recap as text: each game's result, then who pays whom
+    function roundRecapMessage(round) {
+      const lines = [(tripNameInput.value.trim() || "The round") + " · round recap"];
+      for (const id of round.ids) {
+        const snap = snapshotGame(id);
+        if (snap) lines.push(GAME_TYPES[ninesGames[id].type].name + " (" + snap.status + "): " + snap.result);
+      }
+      const money = roundMoney(round.ids);
+      if (money.games.length) {
+        lines.push("Settle up" + (round.final ? ":" : " (if it ended now):"));
+        const payments = settlePayments(money.people);
+        if (!payments.length) lines.push("All square");
+        for (const pay of payments) lines.push(pay.from + " pays " + pay.to + " " + moneyText(pay.amount));
+      }
+      if (sharedCode && !round.final) lines.push("Follow live: " + joinLink());
+      return lines.join("\n");
+    }
+
+    function shareRoundRecap(round) {
+      if (demoBlocked()) return;
+      const text = roundRecapMessage(round);
+      const picture = pictureFile(function () { return drawRoundRecap(round); }, "tripcup-round.png");
+      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
+        navigator.share({ files: [picture], text: text }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast("Recap copied. Paste it into your group chat.");
+        }, function () { showToCopy("Copy the recap", text); });
+      } else {
+        showToCopy("Copy the recap", text);
       }
     }
 

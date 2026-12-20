@@ -2608,6 +2608,7 @@
 
     .nines-actions { display: flex; gap: 8px; }
     .nines-actions .nines-plain { flex: 1; }
+    .nines-plain.bb-link { display: block; width: 100%; margin-top: 10px; }
     .nines-actions .nines-big { flex: 2; }
 
     .nines-rank {
@@ -5211,6 +5212,41 @@
         const link = ninesGames[id].bb;
         return link && link.game === bbId && link.group === group;
       }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+    }
+
+    // Can this linked game be scored on its own screen? Only if it has every player of each
+    // Best ball team it uses, so a saved hole fills in those teams completely
+    function canScoreIntoBestBall(game) {
+      const bb = ninesGames[game.bb.game];
+      if (!bb) return false;
+      const perTeam = {};
+      for (const p of game.players) {
+        const id = (p.key || "").split(":")[0];
+        if (!bb.teams[id]) return false;
+        perTeam[id] = (perTeam[id] || 0) + 1;
+      }
+      return Object.keys(perTeam).every(function (id) { return perTeam[id] === bb.teams[id].players.length; });
+    }
+
+    // A hole scored on a linked side game: put the same scores into its Best ball teams
+    // (values: one per player in the game's order, or null to clear the hole)
+    function writeToBestBall(game, h, values) {
+      const bb = ninesGames[game.bb.game];
+      if (!bb) return;
+      const touched = {};
+      game.players.forEach(function (p, i) {
+        const parts = (p.key || "").split(":");
+        const team = bb.teams[parts[0]];
+        if (!team) return;
+        if (!touched[parts[0]]) touched[parts[0]] = team.scores[h] ? team.scores[h].slice() : team.players.map(function () { return null; });
+        if (values) touched[parts[0]][parseInt(parts[1], 10)] = values[i];
+      });
+      for (const id of Object.keys(touched)) {
+        const team = bb.teams[id];
+        for (let k = 0; k < h; k++) if (team.scores[k] === undefined) team.scores[k] = null;
+        team.scores[h] = values && touched[id].every(Number.isInteger) ? touched[id] : null;
+      }
+      if (bestDraft && bestDraft.hole === h) bestDraft = null;   // Best ball's screen starts this hole again from what's saved
     }
 
     // Start a side game on a Best ball group's players and scores, then open its setup
@@ -10597,8 +10633,10 @@
         box.appendChild(times);
       }
 
-      // A game linked to a group card is scored on the card: show its scores here, read-only
-      if (isLinked(nines)) {
+      // A game linked to a group card is scored on the card: show its scores here, read-only.
+      // One linked to a Best ball group can be scored here too (saved scores go into Best ball),
+      // as long as it has every player of the Best ball teams it uses.
+      if (nines.card || (nines.bb && !canScoreIntoBestBall(nines))) {
         box.appendChild(makeLinkedHole(h));
       } else {
         // The players: strokes taken (one-tap score buttons) and what the hole is worth to them
@@ -10637,6 +10675,7 @@
           }
           row.appendChild(makeScorePicks(nines.pars[h], values[i], ninesName(i), function (value) {
             values[i] = value;   // a saved hole changes straight away; a new one waits for Save
+            if (saved && nines.bb) writeToBestBall(nines, h, values);
             drawTrip();
           }));
           group.appendChild(row);
@@ -10658,9 +10697,23 @@
         }
 
         const anyShots = everyone().some(function (i) { return ninesShots(i, h) > 0; });
-        const note = ninesNote(saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.");
+        const note = ninesNote((saved ? "This hole is saved. Changes count straight away." : "Tap each score, then Save. Swipe to change hole.") +
+          (nines.bb ? " Scores saved here go into Best ball group " + nines.bb.group + " too." : ""));
         if (anyShots) note.insertAdjacentHTML("afterbegin", '<span class="nines-shot"></span> = a stroke on this hole. ');
         box.appendChild(note);
+        if (nines.bb) {
+          // A quiet link over to the Best ball group, on the same hole
+          const link = document.createElement("button");
+          link.className = "nines-plain bb-link";
+          link.textContent = "Best ball group " + nines.bb.group + " ›";
+          link.addEventListener("click", function () {
+            ninesHere = { game: nines.bb.game, hole: h, setup: false, group: nines.bb.group };
+            bestDraft = null;
+            drawTrip();
+            window.scrollTo(0, 0);
+          });
+          box.appendChild(link);
+        }
 
         // Save / clear / next: the screen's main button, kept in reach at the bottom while you scroll
         const actions = document.createElement("div");
@@ -10671,6 +10724,7 @@
           clear.textContent = "Clear hole";
           clear.addEventListener("click", function () {
             nines.scores[h] = null;
+            if (nines.bb) writeToBestBall(nines, h, null);
             ninesDraft = { game: ninesHere.game, hole: h, values: values.slice() };
             drawTrip();
           });
@@ -10691,6 +10745,7 @@
           if (!saved) {
             for (let k = 0; k < HOLES_PER_MATCH; k++) if (nines.scores[k] === undefined) nines.scores[k] = null;
             nines.scores[h] = values.slice();
+            if (nines.bb) writeToBestBall(nines, h, values);
             ninesDraft = null;
           }
           if (!last) ninesHere.hole = h + 1;

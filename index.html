@@ -3564,7 +3564,9 @@
         <li><b>Sweep:</b> beat both others by 2 or more (net) and take all 9 points. It can be turned off in Setup.</li>
         <li>Nines: on holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple points.</li>
         <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple skins.</li>
-        <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. Whoever is behind can tap <span class="btn-name">Press</span> to start a new bet from the next hole; with automatic presses on, one starts by itself when a side goes 2 down.</li>
+        <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. The scoreboard at the top shows the 18-hole match big, with the front 9, back 9 and every press underneath.</li>
+        <li><b>Presses:</b> whoever is behind can tap <span class="btn-name">Press</span> on a bet to start a new one from the next hole. On the 18-hole bet during the front 9 you choose a <b>9-hole press</b> (to hole 9) or an <b>18-hole press</b> (to hole 18). With automatic presses on, one starts by itself when a side goes 2 down, and always ends at the end of that nine. Each press gets its own row on the scoreboard and stays there, marked final, when it's over.</li>
+        <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
       </ol>
       <h3>Handicaps from GHIN</h3>
@@ -3585,6 +3587,13 @@
         <li><b>Send each group its link:</b> in Setup, tap <span class="btn-name">Send link</span> beside a group. Whoever opens it joins the trip and can start scoring that group on its next hole, with no code to type. (The trip goes live first if it isn't already.) It's a shortcut, not a lock: anyone in the trip can still score any group. Best sent at the first tee.</li>
         <li>The <b>Leaderboard</b> shows every team's net score to par and how many holes they've played. Tap a team for its hole-by-hole card. Best ball is a side game: it doesn't change the cup score.</li>
         <li>The top 5 teams also show on the <b>Leaders</b> tab, and birdies and a new leader appear in the Live feed. Tap <span class="btn-name">Share leaderboard</span> to send a picture of the standings to the group chat.</li>
+      </ol>
+      <h3>Side games in a Best ball group</h3>
+      <ol>
+        <li>Playing a Nassau, Skins or Nines inside your Best ball foursome? Open your group and tap <b>Add a side game</b> under <b>Side games in this group</b>. Its players and strokes come from Best ball.</li>
+        <li>Score once: put the scores in on <b>either</b> game and they show up in the other. On the side game, tap <span class="btn-name">Best ball group 1 ›</span> to jump back.</li>
+        <li>Already started a Nassau, Skins or Nines on its own with the same names as a Best ball group? On <span class="btn-name">Start</span>, TripCup asks whether to <b>Link to Best ball group</b> or <b>Keep it separate</b>.</li>
+        <li>If the Best ball game is deleted, the side game keeps its scores and carries on alone.</li>
       </ol>
     </section>
 
@@ -13811,7 +13820,7 @@
             cards: { cdemo1: { created: now - 120 * minute, matches: [2, 3], scores: cardScores, times: timesFor(9, 3) } },
             skins: ["tie", "a:da1", "tie", "tie", "b:db2", "a:da4", "tie", "b:db4", "a:da2"] }
         ],
-        nines: { gdemo1: demoBestBall(now, pars, strokeIndex, timesFor) },
+        nines: { gdemo1: demoBestBall(now, pars, strokeIndex, timesFor), gdemo2: demoNassau(now) },
         finalResults: null
       };
     }
@@ -13835,6 +13844,17 @@
           tdemo4: pair(2, 4, ["Fitzy", "Ollie"], ["10", "22"], [[4, 6, 3, 5, 5], [6, 6, 4, 5, 6]], group2)
         }
       };
+    }
+
+    // The demo's Nassau: played inside Best ball group 1 (Simmo & CP3 v Bolding & Mike), so its scores
+    // come from Best ball. Strokes are each handicap minus the lowest (Mike, 6).
+    function demoNassau(now) {
+      const game = newNinesGame("nassau");
+      game.created = now - 199 * 60000;
+      game.bb = { game: "gdemo1", group: 1 };
+      game.players = [{ name: "Simmo", strokes: "6", key: "tdemo1:0" }, { name: "CP3", strokes: "2", key: "tdemo1:1" },
+        { name: "Bolding", strokes: "9", key: "tdemo2:0" }, { name: "Mike", strokes: "0", key: "tdemo2:1" }];
+      return game;
     }
 
     // Swap this phone's own TripCup data for the demo trip (then the page reloads or carries on loading).

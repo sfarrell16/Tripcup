@@ -2021,6 +2021,11 @@
 
     .nines-player-row input.nines-strokes { flex: none; width: 56px; text-align: center; }
     .nines-strokes-label { font-size: 13px; color: var(--muted); }
+    .nines-unit-amount { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; }
+    .nines-unit-amount input.nines-unit { width: 72px; text-align: center; }
+    .settle-row .nines-stand-name { font-weight: 400; }
+    .settle-row .settle-name { font-weight: 800; }
+    .settle-amount { margin-left: auto; font-variant-numeric: tabular-nums; }
 
     .nines-game-row {
       display: flex;
@@ -3023,6 +3028,14 @@
 
     .side-line b { background: none; }
 
+    /* Side games (Nassau, Skins, Nines) on the Leaderboard: a tappable row each */
+    button.side-game-line { width: 100%; align-items: center; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; color: var(--ink); font: inherit; }
+    .side-results button.side-game-line .side-game-words { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+    button.side-game-line .side-game-words > * { text-align: left; }
+    .side-game-words .game-kind { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+    .side-game-detail { font-size: 12px; color: var(--muted); }
+    .side-game-tag { flex: none; }
+
     /* Trip awards: one card at the top of the Leaderboard, made to be screenshotted */
     .awards {
       margin-top: 16px;
@@ -3556,7 +3569,10 @@
         <li><b>Sweep:</b> beat both others by 2 or more (net) and take all 9 points. It can be turned off in Setup.</li>
         <li>Nines: on holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple points.</li>
         <li><b>Skins</b> (2 to 4 players): the best net score on its own wins the skin. With carryovers on, a tie carries the skin to the next hole; skins still carrying after 18 aren't won. On holes 10 to 18, tap <b>×2</b> or <b>×3</b> to make that hole worth double or triple skins.</li>
-        <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. Whoever is behind can tap <span class="btn-name">Press</span> to start a new bet from the next hole; with automatic presses on, one starts by itself when a side goes 2 down.</li>
+        <li><b>Nassau</b> (2 to 4 players): front 9, back 9 and 18-hole match play bets, 1 unit each. 4 players play 1 &amp; 2 against 3 &amp; 4, best net ball; 3 players play everyone against everyone. The scoreboard at the top shows the 18-hole match big, with the front 9, back 9 and every press underneath.</li>
+        <li><b>Presses:</b> whoever is behind can tap <span class="btn-name">Press</span> on a bet to start a new one from the next hole. On the 18-hole bet during the front 9 you choose a <b>9-hole press</b> (to hole 9) or an <b>18-hole press</b> (to hole 18). With automatic presses on, one starts by itself when a side goes 2 down, and always ends at the end of that nine. Each press gets its own row on the scoreboard and stays there, marked final, when it's over.</li>
+        <li><b>Play for money</b> (Nassau, off unless you turn it on in Setup): type what 1 unit is worth, like $5. Each player's units show in dollars too, and when the round is over a <b>Settle up</b> card says who pays whom.</li>
+        <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
       </ol>
       <h3>Handicaps from GHIN</h3>
@@ -3577,6 +3593,13 @@
         <li><b>Send each group its link:</b> in Setup, tap <span class="btn-name">Send link</span> beside a group. Whoever opens it joins the trip and can start scoring that group on its next hole, with no code to type. (The trip goes live first if it isn't already.) It's a shortcut, not a lock: anyone in the trip can still score any group. Best sent at the first tee.</li>
         <li>The <b>Leaderboard</b> shows every team's net score to par and how many holes they've played. Tap a team for its hole-by-hole card. Best ball is a side game: it doesn't change the cup score.</li>
         <li>The top 5 teams also show on the <b>Leaders</b> tab, and birdies and a new leader appear in the Live feed. Tap <span class="btn-name">Share leaderboard</span> to send a picture of the standings to the group chat.</li>
+      </ol>
+      <h3>Side games in a Best ball group</h3>
+      <ol>
+        <li>Playing a Nassau, Skins or Nines inside your Best ball foursome? Open your group and tap <b>Add a side game</b> under <b>Side games in this group</b>. Its players and strokes come from Best ball.</li>
+        <li>Score once: put the scores in on <b>either</b> game and they show up in the other. On the side game, tap <span class="btn-name">Best ball group 1 ›</span> to jump back.</li>
+        <li>Already started a Nassau, Skins or Nines on its own with the same names as a Best ball group? On <span class="btn-name">Start</span>, TripCup asks whether to <b>Link to Best ball group</b> or <b>Keep it separate</b>.</li>
+        <li>If the Best ball game is deleted, the side game keeps its scores and carries on alone.</li>
       </ol>
     </section>
 
@@ -5191,6 +5214,13 @@
         game.scores.push(values.every(Number.isInteger) ? values : null);
       }
       while (game.scores.length && !game.scores[game.scores.length - 1]) game.scores.pop();   // no trailing blanks
+      // When each hole was scored: the latest of its teams' times (for the Live feed)
+      const old = game.times || [];
+      game.times = game.scores.map(function (scores, h) {
+        if (!scores) return 0;
+        const times = where.map(function (w) { return (w.team && w.team.times[h]) || 0; });
+        return Math.max.apply(null, times) || old[h] || 0;
+      });
     }
 
     // A Best ball group's players, as rows like a group card's: { key, name }
@@ -6947,6 +6977,64 @@
         });
       }
 
+      // Nassau (Games tab): replay the holes one at a time and tell what changed after each:
+      // a bet won or halved, an automatic press starting, a side going 2 UP in the 18-hole match
+      for (const id of Object.keys(ninesGames)) {
+        const game = ninesGames[id];
+        if (game.type !== "nassau") continue;
+        withGame(game, function () {
+          const matches = nassauMatches();
+          const played = holesPlayed();
+          const betKey = function (bet) { return bet.m + ":" + bet.label + ":" + (bet.of || "") + ":" + bet.from + ":" + bet.to; };
+          let before = {};   // bet key -> its status after the previous hole
+          for (let h = 1; h <= played; h++) {
+            const bets = withGame(Object.assign({}, game, { scores: game.scores.slice(0, h) }), nassauBets);
+            const time = game.times[h - 1] || 0;
+            const now = {};
+            const pressNews = {};   // "m:what" -> { count, ... }: presses on the same hole are told together
+            const together = function (key, moment) {
+              if (pressNews[key]) pressNews[key].count++;
+              else pressNews[key] = Object.assign({ count: 1 }, moment);
+            };
+            for (const bet of bets) {
+              const key = betKey(bet);
+              const st = bet.status;
+              const was = before[key];
+              now[key] = st;
+              const match = matches[bet.m];
+              const meta = "Nassau · " + sideName(match[0]) + " v " + sideName(match[1]);
+              const leader = st.up > 0 ? sideName(match[0]) : sideName(match[1]);
+              const isPress = bet.label.includes("ress");
+              if (st.done && !(was && was.done)) {
+                if (isPress) together(bet.m + ":" + st.up + ":done", { meta: meta, leader: st.up === 0 ? "" : leader, up: Math.abs(st.up) });
+                else if (st.up === 0) add({ time: time, icon: "flag", tone: "green", meta: meta, parts: [bet.label + " halved"] });
+                else add({ time: time, icon: "flag", tone: "green", meta: meta, big: true,
+                  parts: [{ text: leader }, (leader.includes(" & ") ? " win " : " wins ") + "the " + bet.label + " " + Math.abs(st.up) + " UP"] });
+              }
+              if (bet.auto && !was && h <= bet.from) together(bet.m + ":" + bet.from + ":auto", { meta: meta, from: bet.from });
+              if (bet.label === "18 holes" && Math.abs(st.up) === 2 && !st.done && (!was || Math.abs(was.up) < 2)) {
+                add({ time: time, icon: "trend", tone: "green", meta: meta,
+                  parts: [{ text: leader }, (leader.includes(" & ") ? " go " : " goes ") + "2 UP thru " + h] });
+              }
+            }
+            for (const key of Object.keys(pressNews)) {
+              const n = pressNews[key];
+              const presses = n.count === 1 ? "a press" : n.count + " presses";
+              if (key.endsWith(":auto")) {
+                add({ time: time, icon: "trend", tone: "green", meta: n.meta,
+                  parts: [(n.count === 1 ? "Auto press starts" : n.count + " auto presses start") + " on " + (n.from + 1)] });
+              } else if (!n.leader) {
+                add({ time: time, icon: "flag", tone: "green", meta: n.meta, parts: [n.count === 1 ? "A press is halved" : n.count + " presses halved"] });
+              } else {
+                add({ time: time, icon: "flag", tone: "green", meta: n.meta,
+                  parts: [{ text: n.leader }, (n.leader.includes(" & ") ? " win " : " wins ") + presses + " " + n.up + " UP" + (n.count > 1 ? " each" : "")] });
+              }
+            }
+            before = now;
+          }
+        });
+      }
+
       // Best ball (Games tab): birdies, and a new team on top of the leaderboard
       for (const id of Object.keys(ninesGames)) {
         const game = ninesGames[id];
@@ -7107,6 +7195,7 @@
       drawPlayerRecords();
       drawSideResults();
       drawBestBallResults();
+      drawSideGameResults();
     }
 
     // Leaderboard: each Best ball game from the Games tab that has started (top 5 teams)
@@ -7151,6 +7240,93 @@
         section.appendChild(open);
         roundsBox.appendChild(section);
       }
+    }
+
+    // Leaderboard: Nassau, Skins and Nines games from the Games tab that have started, one row each
+    // (a 3-player Nassau has a row per pairing). Tap a row to open the game.
+    function drawSideGameResults() {
+      const ids = Object.keys(ninesGames).filter(function (id) {
+        const game = ninesGames[id];
+        return game.type !== "bestball" && game.scores.some(Boolean);
+      }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+      if (!ids.length) return;
+      const section = document.createElement("div");
+      section.className = "side-results";
+      const heading = document.createElement("h3");
+      heading.textContent = "Side games";
+      section.appendChild(heading);
+      for (const id of ids) {
+        const game = ninesGames[id];
+        const kind = GAME_TYPES[game.type].name + (game.bb ? " · best ball group " + game.bb.group : game.card ? " · group card" : "");
+        for (const result of sideGameLines(game)) {
+          const line = document.createElement("button");
+          line.className = "side-line side-game-line";
+          const words = document.createElement("span");
+          words.className = "side-game-words";
+          addEl(words, "span", "game-kind", kind);
+          addEl(words, "b", "", result.main);
+          addEl(words, "span", "side-game-detail", result.detail);
+          line.appendChild(words);
+          if (result.tag) {
+            const tag = addEl(line, "span", "nl-press-tag" + (result.lead ? " lead-" + result.lead : ""), result.tag);
+            tag.classList.add("side-game-tag");
+          } else {
+            addEl(line, "span", "nines-chevron", "›");
+          }
+          line.addEventListener("click", function () {
+            ninesHere = { game: id, hole: 0, setup: false };
+            screen = "nines";
+            drawTrip();
+            window.scrollTo(0, 0);
+          });
+          section.appendChild(line);
+        }
+      }
+      roundsBox.appendChild(section);
+    }
+
+    // The Leaders rows for one side game: { main, detail, tag, lead (1 or 2 for a Nassau side) }
+    function sideGameLines(game) {
+      return withGame(game, function () {
+        const played = holesPlayed();
+        const thru = played === HOLES_PER_MATCH ? "Final" : "Thru " + played;
+        if (nines.type === "nassau") {
+          const bets = nassauBets();
+          return nassauMatches().map(function (match, m) {
+            const mine = bets.filter(function (bet) { return bet.m === m; });
+            const word = function (bet) {
+              const st = bet.status;
+              if (st.played === 0) return "";
+              const leader = sideName(st.up > 0 ? match[0] : match[1]);
+              if (st.done) return st.up === 0 ? "halved" : leader + " won";
+              return st.up === 0 ? "AS" : leader + " " + Math.abs(st.up) + " up";
+            };
+            const parts = [thru];
+            if (word(mine[0])) parts.push("Front: " + word(mine[0]));
+            if (word(mine[1])) parts.push("Back: " + word(mine[1]));
+            const presses = mine.length - 3;
+            if (presses) parts.push(presses + (presses === 1 ? " press" : " presses"));
+            const whole = mine[2].status;   // the 18-hole bet, shown big on the right
+            return {
+              main: sideName(match[0]) + " v " + sideName(match[1]),
+              detail: parts.join(" · "),
+              tag: whole.up === 0 ? (whole.done ? "Halved" : "AS") : Math.abs(whole.up) + " UP",
+              lead: whole.up > 0 ? 1 : whole.up < 0 ? 2 : 0
+            };
+          });
+        }
+        const totals = gameTotals();
+        const order = everyone().sort(function (x, y) { return totals[y] - totals[x]; });
+        const detail = [thru];
+        if (nines.type === "skins") {
+          const carry = skinsResults().carry;
+          if (carry > 0 && played < HOLES_PER_MATCH) detail.push(carry + (carry === 1 ? " skin" : " skins") + " carrying");
+        }
+        return [{
+          main: order.map(function (i) { return ninesName(i) + " " + totals[i]; }).join(" · "),
+          detail: detail.join(" · ")
+        }];
+      });
     }
 
     // ---------- Trip awards ----------
@@ -9084,7 +9260,8 @@
         created: Date.now(),
         players: newPlayers(GAME_TYPES[type].players),
         strokeIndex: [], pars: [], slope: "", rating: "", scores: [], multipliers: [], sweep: true,
-        carry: true, backDouble: false, autoPress: true, presses: [], times: []
+        carry: true, backDouble: false, autoPress: true, presses: [], times: [],
+        money: false, unit: ""   // Nassau: play for money, and what 1 unit is worth (e.g. "5")
       };
     }
 
@@ -9131,6 +9308,8 @@
       game.carry = saved.carry !== false;
       game.backDouble = saved.backDouble === true;
       game.autoPress = saved.autoPress !== false;
+      game.money = saved.money === true;
+      if (typeof saved.unit === "string" && /^\d{0,5}(\.\d{0,2})?$/.test(saved.unit)) game.unit = saved.unit;
       if (Array.isArray(saved.presses)) {
         game.presses = saved.presses.filter(function (p) {
           return p && Number.isInteger(p.m) && Number.isInteger(p.from) && Number.isInteger(p.to) &&
@@ -10526,6 +10705,33 @@
       if (type === "nassau") {
         box.appendChild(ruleSwitch("Automatic presses", "When a side goes 2 down in a bet, a new bet starts on the next hole and runs to the end of that nine", "autoPress"));
         box.appendChild(ninesNote("Three bets of 1 unit each: front 9, back 9 and all 18. Whoever is behind can also tap Press on a bet while playing."));
+        // Play for money (off unless asked): what 1 unit is worth, shown with the units and settled at the end
+        const money = ruleSwitch("Play for money", "Show what the units are worth and who pays whom at the end", "money");
+        money.querySelector("input").addEventListener("change", function () { drawTrip(); });
+        box.appendChild(money);
+        if (nines.money) {
+          const row = document.createElement("label");
+          row.className = "nines-group nines-switch nines-unit-row";
+          row.innerHTML = "<span><b>1 unit =</b></span>";
+          const amount = document.createElement("span");
+          amount.className = "nines-unit-amount";
+          amount.textContent = "$";
+          const input = document.createElement("input");
+          input.className = "nines-strokes nines-unit";
+          input.inputMode = "decimal";
+          input.placeholder = "5";
+          input.value = nines.unit;
+          input.setAttribute("aria-label", "Dollars for 1 unit");
+          input.addEventListener("input", function () {
+            const clean = input.value.replace(/[^\d.]/g, "");
+            if (/^\d{0,5}(\.\d{0,2})?$/.test(clean)) nines.unit = clean;
+            input.value = nines.unit;
+            saveNines();
+          });
+          amount.appendChild(input);
+          row.appendChild(amount);
+          box.appendChild(row);
+        }
       }
 
       box.appendChild(sectionTitle("Course"));
@@ -10829,6 +11035,14 @@
       box.appendChild(makeNinesCard(0, "Front 9", "Out"));
       box.appendChild(makeNinesCard(9, "Back 9", "In"));
       if (nines.type !== "nines" && parsReady(nines)) box.appendChild(makeMarkKey());
+      if (type === "nassau" && holesPlayed() > 0) {
+        const game = nines;
+        const share = document.createElement("button");
+        share.className = "nines-plain";
+        share.innerHTML = icon("share") + "Share Nassau";
+        share.addEventListener("click", function () { shareNassau(game); });
+        box.appendChild(share);
+      }
       box.appendChild(makeSaveGameButton());
       box.appendChild(makeNinesAllGames());
       return box;
@@ -11129,7 +11343,7 @@
           if (diff > 0) vs.classList.add("up");
           if (diff < 0) vs.classList.add("down");
         } else {
-          vs.textContent = unitWord(totals[i]);
+          vs.textContent = unitWord(totals[i]) + (type === "nassau" && unitValue() ? " · " + moneyText(totals[i] * unitValue(), true) : "");
         }
         row.appendChild(rank);
         row.appendChild(name);
@@ -11146,7 +11360,70 @@
             : carry + (carry === 1 ? " skin is" : " skins are") + " carrying to the next hole."));
         }
       }
-      if (type === "nassau") wrap.appendChild(ninesNote("Each bet won is +1 unit, each bet lost −1. Halved bets are 0."));
+      if (type === "nassau") wrap.appendChild(ninesNote("Each bet won is +1 unit, each bet lost −1. Halved bets are 0." +
+        (unitValue() ? " 1 unit = " + moneyText(unitValue()) + "." : "")));
+      if (type === "nassau" && unitValue() && played === HOLES_PER_MATCH) wrap.appendChild(makeSettleUp(totals));
+      return wrap;
+    }
+
+    // Play for money: what 1 unit is worth in this Nassau (0 = not playing for money)
+    function unitValue() {
+      const n = Number(nines.unit);
+      return nines.type === "nassau" && nines.money && n > 0 ? n : 0;
+    }
+
+    // $10, $2.50; signed: +$10 / −$10
+    function moneyText(amount, signedText) {
+      const abs = Math.abs(Math.round(amount * 100) / 100);
+      const text = "$" + (Number.isInteger(abs) ? abs : abs.toFixed(2));
+      if (!signedText || abs === 0) return text;
+      return (amount > 0 ? "+" : "−") + text;
+    }
+
+    // Who pays whom: like settling a kitty, the biggest loser pays the biggest winner first,
+    // until everyone is square. totals: units per player
+    function settleUp(totals) {
+      const value = unitValue();
+      const owe = everyone().map(function (i) { return { i: i, left: -totals[i] * value }; }).filter(function (p) { return p.left > 0.001; });
+      const get = everyone().map(function (i) { return { i: i, left: totals[i] * value }; }).filter(function (p) { return p.left > 0.001; });
+      owe.sort(function (x, y) { return y.left - x.left; });
+      get.sort(function (x, y) { return y.left - x.left; });
+      const payments = [];
+      for (const payer of owe) {
+        for (const taker of get) {
+          if (payer.left < 0.001) break;
+          if (taker.left < 0.001) continue;
+          const amount = Math.min(payer.left, taker.left);
+          payments.push({ from: payer.i, to: taker.i, amount: amount });
+          payer.left -= amount;
+          taker.left -= amount;
+        }
+      }
+      return payments;
+    }
+
+    function makeSettleUp(totals) {
+      const wrap = document.createElement("div");
+      wrap.appendChild(sectionTitle("Settle up"));
+      const group = document.createElement("div");
+      group.className = "nines-group";
+      const payments = settleUp(totals);
+      if (!payments.length) {
+        addEl(group, "div", "nines-stand-row", "All square: nobody owes anything.");
+      }
+      for (const pay of payments) {
+        const row = document.createElement("div");
+        row.className = "nines-stand-row settle-row";
+        const words = document.createElement("span");
+        words.className = "nines-stand-name";
+        addEl(words, "span", "settle-name", ninesName(pay.from));
+        words.append(" pays ");
+        addEl(words, "span", "settle-name", ninesName(pay.to));
+        row.appendChild(words);
+        addEl(row, "b", "settle-amount", moneyText(pay.amount));
+        group.appendChild(row);
+      }
+      wrap.appendChild(group);
       return wrap;
     }
 
@@ -12748,6 +13025,169 @@
       }
     }
 
+    // ---------- Nassau picture ----------
+    // A Nassau scoreboard for the group chat (1080 × 1350, like the other pictures): each match's
+    // 18-hole score big, Front 9 / Back 9 / 18 under it, then a row per press
+    function drawNassauPicture(game) {
+      const W = 1080, H = 1350, PAD = 72;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      function font(size, weight) { ctx.font = (weight || 400) + " " + size + "px " + FONT; }
+      function fitText(text, x, y, maxWidth, size, weight, align) {
+        do { font(size, weight); size -= 2; } while (ctx.measureText(text).width > maxWidth && size > 20);
+        ctx.textAlign = align || "left";
+        ctx.fillText(text, x, y);
+      }
+      // Side 1 blue, side 2 orange (as on the scoreboard), lighter so they read on green
+      const TEXT = { 1: "#a9c6ff", 2: "#ffbe8c" };
+      const FILL = { 1: "#1f4e9c", 2: "#c0631a" };
+      function betWord(st) {
+        if (st.played === 0) return "–";
+        if (st.up === 0) return st.done ? "Halved" : "AS";
+        return (st.done ? "Won " : "") + Math.abs(st.up) + " UP";
+      }
+      function lead(st) { return st.up > 0 ? 1 : st.up < 0 ? 2 : 0; }
+
+      const sky = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      sky.addColorStop(0, "#163d29");
+      sky.addColorStop(1, "#24603f");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      withGame(game, function () {
+        const played = holesPlayed();
+        const bets = nassauBets();
+        const matches = nassauMatches();
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        fitText("TRIPCUP · NASSAU · " + (played === HOLES_PER_MATCH ? "FINAL" : "LIVE"), PAD, 120, W - PAD * 2, 32, 800);
+        ctx.fillStyle = "white";
+        fitText(tripNameInput.value.trim() || "TripCup", PAD, 210, W - PAD * 2, 84, 900);
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        const today = new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+        fitText(today + " · " + (played === HOLES_PER_MATCH ? "Final" : played ? "Thru " + played : "Not started"),
+          PAD, 268, W - PAD * 2, 36, 400);
+
+        // Room for each match: a top part (names and the big score), the three bets, then the presses.
+        // Fewer matches get bigger cards; presses that don't fit become "+ N more presses".
+        const top = 310, bottom = H - 150, gap = 24;
+        const each = (bottom - top - gap * (matches.length - 1)) / matches.length;
+        const pressH = 64;
+        // Three matches (3 players) don't fit at full size: shrink each card to its share
+        const k = Math.min(1, each / 290);
+        const at = function (n) { return Math.round(n * k); };
+        let y = top;
+        matches.forEach(function (match, m) {
+          const mine = bets.filter(function (bet) { return bet.m === m; });
+          const main = mine.slice(0, 3), presses = mine.slice(3);
+          const fit = Math.max(0, Math.floor((each - at(290)) / pressH));
+          const shownPresses = presses.length > fit ? presses.slice(0, Math.max(0, fit - 1)) : presses;
+          const more = presses.length - shownPresses.length;
+          const height = at(290) + (shownPresses.length + (more ? 1 : 0)) * pressH;
+          ctx.fillStyle = "rgba(255,255,255,0.09)";
+          ctx.fillRect(PAD - 24, y, W - PAD * 2 + 48, height);
+
+          // Names on each side, the 18-hole score in the middle
+          const whole = main[2].status;
+          const w = lead(whole);
+          ctx.fillStyle = TEXT[1];
+          fitText(sideName(match[0]), PAD, y + at(62), 330, at(40), 800);
+          ctx.fillStyle = TEXT[2];
+          fitText(sideName(match[1]), W - PAD, y + at(62), 330, at(40), 800, "right");
+          ctx.fillStyle = w ? TEXT[w] : "white";
+          fitText(whole.played === 0 ? "–" : whole.up === 0 ? (whole.done ? "HALVED" : "AS") : Math.abs(whole.up) + " UP",
+            W / 2, y + at(140), 300, at(88), 900, "center");
+          ctx.fillStyle = "rgba(255,255,255,0.7)";
+          fitText(whole.played === 0 ? "Not started" : whole.done ? "Final · 18 holes" : "18 holes · thru " + whole.played,
+            W / 2, y + at(182), 400, at(28), 500, "center");
+
+          // Front 9 · Back 9 · 18 holes
+          const colW = (W - PAD * 2) / 3;
+          main.forEach(function (bet, n) {
+            const x = PAD + colW * n + colW / 2;
+            ctx.fillStyle = "rgba(255,255,255,0.6)";
+            fitText(bet.label.toUpperCase(), x, y + at(230), colW - 20, at(24), 800, "center");
+            const l = lead(bet.status);
+            ctx.fillStyle = l ? TEXT[l] : "white";
+            fitText(betWord(bet.status), x, y + at(270), colW - 20, at(36), 800, "center");
+          });
+
+          // One row per press: its name and holes on the left, a coloured tag on the right
+          shownPresses.forEach(function (bet, n) {
+            const py = y + at(290) + n * pressH;
+            ctx.fillStyle = "rgba(255,255,255,0.12)";
+            ctx.fillRect(PAD, py, W - PAD * 2, 1);
+            const st = bet.status;
+            const name = bet.of === "a press" ? "Auto re-press" : (bet.auto ? "Auto press" : "Press") + (bet.of ? " · " + bet.of : "");
+            ctx.fillStyle = "white";
+            fitText(name + "  ·  holes " + (bet.from + 1) + "–" + (bet.to + 1), PAD, py + 42, W - PAD * 2 - 260, 30, 600);
+            const l = lead(st);
+            const tag = betWord(st);
+            font(28, 800);
+            const tw = Math.max(110, ctx.measureText(tag).width + 36);
+            ctx.fillStyle = l ? FILL[l] : "rgba(255,255,255,0.25)";
+            ctx.fillRect(W - PAD - tw, py + 12, tw, 42);
+            ctx.fillStyle = "white";
+            fitText(tag, W - PAD - tw / 2, py + 43, tw - 12, 28, 800, "center");
+          });
+          if (more) {
+            ctx.fillStyle = "rgba(255,255,255,0.7)";
+            fitText("+ " + more + " more " + (more === 1 ? "press" : "presses"), PAD, y + at(290) + shownPresses.length * pressH + 42, W - PAD * 2, 28, 600);
+          }
+          y += height + gap;
+        });
+      });
+
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(0, H - 130, W, 130);
+      ctx.save();
+      ctx.translate(PAD, H - 92);
+      ctx.scale(2.2, 2.2);
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(new Path2D(ICONS.flag));
+      ctx.restore();
+      ctx.fillStyle = "white";
+      font(44, 800);
+      ctx.textAlign = "left";
+      ctx.fillText("TripCup", PAD + 68, H - 50);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      fitText(sharedCode ? "Follow live · code " + sharedCode : "sfarrell16.github.io/Tripcup", W - PAD, H - 52, W / 2, 34, 600, "right");
+      return canvas;
+    }
+
+    // The Nassau as text, for the group chat: one line per match
+    function nassauMessage(game) {
+      const lines = [(tripNameInput.value.trim() || "TripCup") + " · Nassau"];
+      for (const line of sideGameLines(game)) {
+        lines.push(line.main + ": " + line.tag + (line.lead ? " " + line.main.split(" v ")[line.lead - 1] : "") + " (" + line.detail + ")");
+      }
+      if (sharedCode) lines.push("Follow live: " + joinLink());
+      return lines.join("\n");
+    }
+
+    function shareNassau(game) {
+      if (demoBlocked()) return;
+      const text = nassauMessage(game);
+      const picture = pictureFile(function () { return drawNassauPicture(game); }, "tripcup-nassau.png");
+      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
+        navigator.share({ files: [picture], text: text }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast("Nassau copied. Paste it into your group chat.");
+        }, function () { showToCopy("Copy the Nassau", text); });
+      } else {
+        showToCopy("Copy the Nassau", text);
+      }
+    }
+
     // The words that go with the picture: the score, and the join link if the trip is shared
     function pictureCaption() {
       const score = cupScore();
@@ -13715,7 +14155,7 @@
             cards: { cdemo1: { created: now - 120 * minute, matches: [2, 3], scores: cardScores, times: timesFor(9, 3) } },
             skins: ["tie", "a:da1", "tie", "tie", "b:db2", "a:da4", "tie", "b:db4", "a:da2"] }
         ],
-        nines: { gdemo1: demoBestBall(now, pars, strokeIndex, timesFor) },
+        nines: { gdemo1: demoBestBall(now, pars, strokeIndex, timesFor), gdemo2: demoNassau(now) },
         finalResults: null
       };
     }
@@ -13739,6 +14179,17 @@
           tdemo4: pair(2, 4, ["Fitzy", "Ollie"], ["10", "22"], [[4, 6, 3, 5, 5], [6, 6, 4, 5, 6]], group2)
         }
       };
+    }
+
+    // The demo's Nassau: played inside Best ball group 1 (Simmo & CP3 v Bolding & Mike), so its scores
+    // come from Best ball. Strokes are each handicap minus the lowest (Mike, 6).
+    function demoNassau(now) {
+      const game = newNinesGame("nassau");
+      game.created = now - 199 * 60000;
+      game.bb = { game: "gdemo1", group: 1 };
+      game.players = [{ name: "Simmo", strokes: "6", key: "tdemo1:0" }, { name: "CP3", strokes: "2", key: "tdemo1:1" },
+        { name: "Bolding", strokes: "9", key: "tdemo2:0" }, { name: "Mike", strokes: "0", key: "tdemo2:1" }];
+      return game;
     }
 
     // Swap this phone's own TripCup data for the demo trip (then the page reloads or carries on loading).

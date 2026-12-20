@@ -92,7 +92,8 @@ It's a side project and a possible small business later.
   time (`markFinished()`, also used by Finish game), so games finished together are one round; End round early before all have 18.
   Leaders in round mode starts with one Settle up for the round's money games (`roundGames()`: the live scored games, or else the
   last batch finished together; `roundMoney()` adds each player's `moneyFor()` by name; `settlePayments()` is shared with a game's
-  own Settle up; `makePaymentRows()`).
+  own Settle up; `makePaymentRows()`), then Share round recap: a picture of each game's result and the payments
+  (`drawRoundRecap()`, `roundRecapMessage()`, `shareRoundRecap()`).
 - Demo trip: "Not sure yet? See how it works" on the welcome screen, a button in Help, or the link `?demo`
   loads a made-up trip halfway through (`demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
   every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and sets `tripcup-demo`; a slim strip at the

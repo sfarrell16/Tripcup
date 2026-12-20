@@ -3597,7 +3597,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
-        <li>In a round with money games (Nassau or Skins with <b>Play for money</b> on), <b>Leaders</b> shows one <b>Settle up</b> for all of them, added up by name: "if it ended now" during the round, and the final one for the last round once it's finished.</li>
+        <li>In a round with money games (Nassau or Skins with <b>Play for money</b> on), <b>Leaders</b> shows one <b>Settle up</b> for all of them, added up by name: "if it ended now" during the round, and the final one for the last round once it's finished. <span class="btn-name">Share round recap</span> under it sends a picture of every game's result and who pays whom.</li>
         <li>In a round, <span class="btn-name">Finish round</span> under the games finishes them all at once, once every game has played 18 (<span class="btn-name">End round early</span> before that).</li>
         <li><b>Just a regular round, not a trip?</b> Tap <span class="btn-name">Just play a round</span> on the first screen, or turn on <b>Just a round (games only)</b> at the bottom of Edit setup (on a trip with no matches scored yet). There's no Matches tab, team score or cup: just the Games, the Live feed on Leaders, and History. Tap Share at the top to invite the others; they see it the same way. Once a game is finished, it and its Live feed leave the round and go into History (tap <b>Live feed</b> on its History card), so the next round starts clean.</li>
         <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It appears once all 18 holes are scored (on Best ball, once every group has played 18); before that, <span class="btn-name">End game early</span> does the same for a round cut short. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results, and a score fixed afterwards updates everyone's History copy. Finishing a side game linked to Best ball doesn't finish Best ball, and the other way round. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
@@ -7301,8 +7301,16 @@
       const feed = makeFeed();   // right under the scoreboard
       if (feed) roundsBox.appendChild(feed);
       if (roundOnly) {   // just a round: the feed, the money and the games still going
-        const settle = makeRoundSettle(roundGames());
+        const round = roundGames();
+        const settle = makeRoundSettle(round);
         if (settle) roundsBox.appendChild(settle);
+        if (round.ids.length) {
+          const share = document.createElement("button");
+          share.className = "nines-plain round-recap-share";
+          share.innerHTML = icon("share") + (round.last ? "Share last round's recap" : "Share round recap");
+          share.addEventListener("click", function () { shareRoundRecap(round); });
+          roundsBox.appendChild(share);
+        }
         drawBestBallResults();
         drawSideGameResults();
         if (!feed && !settle && !roundsBox.querySelector(".side-results")) {
@@ -13692,6 +13700,140 @@
         }, function () { showToCopy("Copy the Nassau", text); });
       } else {
         showToCopy("Copy the Nassau", text);
+      }
+    }
+
+    // ---------- Round recap picture ----------
+    // Just a round: every game's result and who pays whom, for the group chat (1080 × 1350)
+    function drawRoundRecap(round) {
+      const W = 1080, H = 1350, PAD = 72;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      function font(size, weight) { ctx.font = (weight || 400) + " " + size + "px " + FONT; }
+      function fitText(text, x, y, maxWidth, size, weight, align) {
+        do { font(size, weight); size -= 2; } while (ctx.measureText(text).width > maxWidth && size > 18);
+        ctx.textAlign = align || "left";
+        ctx.fillText(text, x, y);
+      }
+      // A long line split to fit the width (at most 2 lines), e.g. a Skins result with 4 players
+      function wrapText(text, x, y, maxWidth, size, weight, lineH) {
+        font(size, weight);
+        ctx.textAlign = "left";
+        const words = text.split(" ");
+        let line = "", lines = [];
+        for (const word of words) {
+          const test = line ? line + " " + word : word;
+          if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; } else line = test;
+        }
+        lines.push(line);
+        if (lines.length > 2) lines = [lines[0], lines.slice(1).join(" ")];
+        lines.forEach(function (l, k) { fitText(l, x, y + k * lineH, maxWidth, size, weight); });
+        return lines.length;
+      }
+
+      const sky = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      sky.addColorStop(0, "#163d29");
+      sky.addColorStop(1, "#24603f");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      fitText("TRIPCUP · ROUND RECAP" + (round.final ? "" : " · LIVE"), PAD, 120, W - PAD * 2, 32, 800);
+      ctx.fillStyle = "white";
+      fitText(tripNameInput.value.trim() || "The round", PAD, 210, W - PAD * 2, 84, 900);
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      const today = new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+      const ids = round.ids.slice().sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+      fitText(today + " · " + ids.length + (ids.length === 1 ? " game" : " games"), PAD, 268, W - PAD * 2, 36, 400);
+
+      // The games, then the settle up: shrink the gaps if there's a lot to fit
+      const money = roundMoney(ids);
+      const payments = money.games.length ? settlePayments(money.people) : [];
+      const bottom = H - 160;
+      const need = ids.length * 150 + (payments.length ? 90 + payments.length * 58 : 0);
+      const k = Math.min(1, (bottom - 330) / Math.max(need, 1));
+      let y = 330;
+      for (const id of ids) {
+        const game = ninesGames[id];
+        const snap = snapshotGame(id);
+        if (!snap) continue;
+        ctx.fillStyle = "rgba(255,255,255,0.09)";
+        ctx.fillRect(PAD - 24, y, W - PAD * 2 + 48, 136 * k);
+        ctx.fillStyle = "#f2cf62";
+        fitText((GAME_TYPES[game.type].name + " · " + snap.status).toUpperCase(), PAD, y + 44 * k, W - PAD * 2, Math.round(28 * k), 800);
+        ctx.fillStyle = "white";
+        wrapText(snap.result, PAD, y + 92 * k, W - PAD * 2, Math.round(38 * k), 700, Math.round(40 * k));
+        y += 150 * k;
+      }
+      if (payments.length) {
+        y += 20 * k;
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        fitText("SETTLE UP" + (round.final ? "" : " · IF IT ENDED NOW"), PAD, y + 40 * k, W - PAD * 2, Math.round(30 * k), 800);
+        y += 70 * k;
+        for (const pay of payments) {
+          ctx.fillStyle = "white";
+          fitText(pay.from + " pays " + pay.to, PAD, y + 36 * k, W - PAD * 2 - 220, Math.round(38 * k), 600);
+          fitText(moneyText(pay.amount), W - PAD, y + 36 * k, 200, Math.round(42 * k), 900, "right");
+          y += 58 * k;
+        }
+      }
+
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(0, H - 130, W, 130);
+      ctx.save();
+      ctx.translate(PAD, H - 92);
+      ctx.scale(2.2, 2.2);
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(new Path2D(ICONS.flag));
+      ctx.restore();
+      ctx.fillStyle = "white";
+      font(44, 800);
+      ctx.textAlign = "left";
+      ctx.fillText("TripCup", PAD + 68, H - 50);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      fitText(sharedCode ? "Follow live · code " + sharedCode : "sfarrell16.github.io/Tripcup", W - PAD, H - 52, W / 2, 34, 600, "right");
+      return canvas;
+    }
+
+    // The recap as text: each game's result, then who pays whom
+    function roundRecapMessage(round) {
+      const lines = [(tripNameInput.value.trim() || "The round") + " · round recap"];
+      for (const id of round.ids) {
+        const snap = snapshotGame(id);
+        if (snap) lines.push(GAME_TYPES[ninesGames[id].type].name + " (" + snap.status + "): " + snap.result);
+      }
+      const money = roundMoney(round.ids);
+      if (money.games.length) {
+        lines.push("Settle up" + (round.final ? ":" : " (if it ended now):"));
+        const payments = settlePayments(money.people);
+        if (!payments.length) lines.push("All square");
+        for (const pay of payments) lines.push(pay.from + " pays " + pay.to + " " + moneyText(pay.amount));
+      }
+      if (sharedCode && !round.final) lines.push("Follow live: " + joinLink());
+      return lines.join("\n");
+    }
+
+    function shareRoundRecap(round) {
+      if (demoBlocked()) return;
+      const text = roundRecapMessage(round);
+      const picture = pictureFile(function () { return drawRoundRecap(round); }, "tripcup-round.png");
+      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
+        navigator.share({ files: [picture], text: text }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.share) {
+        navigator.share({ text: text }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast("Recap copied. Paste it into your group chat.");
+        }, function () { showToCopy("Copy the recap", text); });
+      } else {
+        showToCopy("Copy the recap", text);
       }
     }
 

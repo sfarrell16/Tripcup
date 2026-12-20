@@ -3054,6 +3054,14 @@
     .game-history-feed summary { cursor: pointer; color: var(--accent); font-weight: 700; }
     .game-history-moment { padding: 4px 0; border-top: 1px solid var(--line); }
     .game-history-moment span { color: var(--muted); }
+    .stats-years { margin: 4px 0 6px; align-self: flex-start; display: inline-flex; flex-wrap: wrap; }
+    .stats-years button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .stats-years button.on { background: var(--surface); color: var(--ink); }
+    .stats-row { padding: 10px 14px; }
+    .stats-row + .stats-row { border-top: 1px solid var(--line); }
+    .stats-top { display: flex; align-items: baseline; gap: 10px; font-size: 17px; }
+    .stats-top .settle-amount { font-size: 17px; }
+    .stats-line { font-size: 13px; color: var(--muted); margin-top: 2px; }
     .history-react { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; font-weight: 700; }
     .history-react .icon { width: 14px; height: 14px; }
     .finish-early .nines-note { text-align: center; }
@@ -3644,6 +3652,7 @@
         <li>Tap the pencil at the top right (<span class="btn-name">Edit setup</span>), scroll to the bottom and tap <span class="btn-name">Finish trip &amp; save to history</span>.</li>
         <li>Give it a name. Its results page opens: the winner, trip awards, every round and match, player records and side games. Tap <span class="btn-name">Share results</span> to send a picture of it to the group.</li>
         <li>It's kept on the <b>History</b> tab. Tap a past trip there to open its results again. If the trip is shared live, every phone connected to it gets the results in its History too.</li>
+        <li>On History, <b>Stats</b> adds up every game in History → Games by player: games played, wins, skins, Nassau units and money won or lost. Pick a year or All. Games saved before this was added count as played only.</li>
         <li>On History, <b>All-time</b> adds up every trip saved on the phone: career records, cups, partners and head to head. Players are matched by name, so keep each name spelled the same every year.</li>
         <li>Choose whether to start a new trip. It keeps your teams and players.</li>
       </ol>
@@ -8033,11 +8042,20 @@
         for (const teamId of bestTeamIds(game)) {
           for (const p of game.teams[teamId].players) if (p.name.trim()) players.push(p.name.trim());
         }
+        const final = board.every(function (s) { return s.played === HOLES_PER_MATCH; });
+        // For season stats: each player, and whether their team won outright
+        const stats = [];
+        for (const stand of board) {
+          for (const p of game.teams[stand.id].players) {
+            if (p.name.trim()) stats.push({ name: p.name.trim(), total: 0, money: 0, won: final && stand.place === "1" });
+          }
+        }
         return {
           name: "Best ball",
-          status: board.every(function (s) { return s.played === HOLES_PER_MATCH; }) ? "Final" : "Thru " + board[0].played,
+          status: final ? "Final" : "Thru " + board[0].played,
           result: board.map(function (s) { return bestTeamName(game, s.id) + " " + bestScoreText(s); }).join(" · "),
-          players: players
+          players: players,
+          stats: stats
         };
       }
       return withGame(game, function () {
@@ -8050,7 +8068,15 @@
           // The unit word only after the first name, to keep the line short
           return ninesName(i) + " " + value + (place === 0 ? " " + unitWord(totals[i]) : "");
         });
+        // For season stats: each player's total (skins, points or units), money, and whether they won outright
+        const best = Math.max.apply(null, totals);
+        const alone = totals.filter(function (t) { return t === best; }).length === 1;
+        const stats = everyone().map(function (i) {
+          return { name: ninesName(i).trim(), total: totals[i], money: unitValue() ? Math.round(moneyFor(i, totals) * 100) / 100 : 0,
+            won: played === HOLES_PER_MATCH && alone && totals[i] === best && (nines.type !== "nassau" || best > 0) };
+        });
         return {
+          stats: stats,
           name: GAME_TYPES[nines.type].name,
           status: played === HOLES_PER_MATCH ? "Final" : "Thru " + played,
           result: nines.type === "nassau" && totals.every(function (t) { return t === 0; }) ? "All even" : parts.join(" · "),
@@ -8285,6 +8311,80 @@
       return button;
     }
 
+    // ---------- Season stats ----------
+    // Every game in History → Games added up by player (names matched whatever the case), like a pivot table:
+    // games played, outright wins, skins won, Nassau units and money. statsYear: "" = all years
+    let statsYear = "";
+
+    function seasonStats(savedGames, year) {
+      const people = {};
+      let older = 0;   // games saved before the numbers were kept: they count as played only
+      for (const game of savedGames) {
+        if (year && String(game.savedOn || "").slice(0, 4) !== year) continue;
+        const rows = Array.isArray(game.stats) ? game.stats
+          : (game.players || []).map(function (name) { return { name: name, total: 0, money: 0, won: false, old: true }; });
+        if (!Array.isArray(game.stats)) older++;
+        for (const row of rows) {
+          const name = String(row.name || "").trim();
+          if (!name) continue;
+          const key = name.toLowerCase();
+          const p = people[key] = people[key] || { name: name, played: 0, wins: 0, skins: 0, units: 0, money: 0, moneyGames: 0 };
+          p.name = name;   // the newest spelling (games are oldest first)
+          p.played++;
+          if (row.won) p.wins++;
+          const total = Number(row.total) || 0;
+          if (game.type === "skins") p.skins += total;
+          if (game.type === "nassau") p.units += total;
+          if (Number(row.money)) { p.money += Number(row.money); p.moneyGames++; }
+        }
+      }
+      const list = Object.values(people).sort(function (x, y) {
+        return y.wins - x.wins || y.money - x.money || y.played - x.played || x.name.localeCompare(y.name);
+      });
+      return { list: list, older: older };
+    }
+
+    function makeSeasonStats(savedGames) {
+      const wrap = document.createElement("div");
+      if (!savedGames.length) {
+        wrap.appendChild(makeEmpty("trophy", "No games saved yet", "Finish a game on the Games tab and it counts here."));
+        return wrap;
+      }
+      // Year chips: All, then each year with saved games (newest first)
+      const years = Array.from(new Set(savedGames.map(function (g) { return String(g.savedOn || "").slice(0, 4); })
+        .filter(function (y) { return /^\d{4}$/.test(y); }))).sort().reverse();
+      if (statsYear && !years.includes(statsYear)) statsYear = "";
+      if (years.length) {
+        const chips = addEl(wrap, "div", "nines-seg stats-years");
+        for (const year of [""].concat(years)) {
+          const chip = addEl(chips, "button", statsYear === year ? "on" : "", year || "All");
+          chip.setAttribute("aria-pressed", statsYear === year ? "true" : "false");
+          chip.addEventListener("click", function () { statsYear = year; drawTrip(); });
+        }
+      }
+      const stats = seasonStats(savedGames, statsYear);
+      const games = savedGames.filter(function (g) { return !statsYear || String(g.savedOn || "").slice(0, 4) === statsYear; }).length;
+      wrap.appendChild(sectionTitle((statsYear || "All time") + " · " + games + (games === 1 ? " game" : " games")));
+      const group = addEl(wrap, "div", "nines-group");
+      for (const p of stats.list) {
+        const row = addEl(group, "div", "stats-row");
+        const top = addEl(row, "div", "stats-top");
+        addEl(top, "b", "", p.name);
+        if (p.moneyGames) {
+          const money = addEl(top, "b", "settle-amount", moneyText(p.money, true));
+          if (p.money > 0.001) money.classList.add("money-up");
+          if (p.money < -0.001) money.classList.add("money-down");
+        }
+        const bits = [p.played + (p.played === 1 ? " game" : " games"), p.wins + (p.wins === 1 ? " win" : " wins")];
+        if (p.skins) bits.push(p.skins + (p.skins === 1 ? " skin" : " skins"));
+        if (p.units) bits.push(signed(p.units) + " Nassau " + (Math.abs(p.units) === 1 ? "unit" : "units"));
+        addEl(row, "div", "stats-line", bits.join(" · "));
+      }
+      wrap.appendChild(ninesNote("Wins are games won outright when finished (Best ball: the winning team). Players are matched by name, so keep each name spelled the same." +
+        (stats.older ? " " + stats.older + (stats.older === 1 ? " game was saved before stats were kept and only counts as played." : " games were saved before stats were kept and only count as played.") : "")));
+      return wrap;
+    }
+
     // A saved game in the History list: icon, name, date, who played and the result
     function makeGameHistoryCard(saved) {
       const card = document.createElement("div");
@@ -8366,6 +8466,12 @@
         return;
       }
       roundsBox.appendChild(makeHistorySwitch());
+
+      // Stats: every saved game added up by player, for a year or all of them
+      if (historyView === "stats") {
+        roundsBox.appendChild(makeSeasonStats(savedGames));
+        return;
+      }
 
       // Games: single games saved on their own (Games tab, Finish game), newest first
       if (historyView === "games") {
@@ -8786,7 +8892,7 @@
       const bar = document.createElement("div");
       bar.className = "history-switch";
       bar.setAttribute("role", "tablist");
-      for (const [view, label] of [["trips", "Trips"], ["alltime", "All-time"], ["games", "Games"]]) {
+      for (const [view, label] of [["trips", "Trips"], ["alltime", "All-time"], ["games", "Games"], ["stats", "Stats"]]) {
         const button = addEl(bar, "button", historyView === view ? "on" : "", label);
         button.setAttribute("role", "tab");
         button.setAttribute("aria-selected", historyView === view ? "true" : "false");

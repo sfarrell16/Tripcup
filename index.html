@@ -283,7 +283,7 @@
     }
 
     #welcome-start { border: 0; background: var(--surface); color: var(--accent); }
-    #welcome-join { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
+    #welcome-join, #welcome-round { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
 
     #welcome #welcome-demo {
       width: auto;
@@ -1948,6 +1948,16 @@
     body.on-nines #cup-status,
     body.on-nines #share-score,
     body.on-nines #edit-toggle { display: none; }   /* the sun button stays */
+    /* Just a round (games only, no team matches): no Matches tab, team scoreboard, cup or trip setup */
+    body.round-only #tab-matches,
+    body.round-only .scoreboard,
+    body.round-only #cup-status,
+    body.round-only #checklist,
+    body.round-only .target-row,
+    body.round-only #roster,
+    body.round-only #add-round,
+    body.round-only #finish-trip { display: none; }
+    .round-only-panel { margin-top: 16px; }
     body.on-results .scoreboard,
     body.on-results #cup-status { display: none; }   /* a past trip's results page has its own score */
     body.on-quick .scoreboard,
@@ -3037,6 +3047,10 @@
     .side-game-detail { font-size: 12px; color: var(--muted); }
     .side-game-tag { flex: none; }
     .finish-early { text-align: center; margin-top: 14px; }
+    .game-history-feed { margin-top: 6px; font-size: 13px; }
+    .game-history-feed summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+    .game-history-moment { padding: 4px 0; border-top: 1px solid var(--line); }
+    .game-history-moment span { color: var(--muted); }
     .finish-early .nines-note { text-align: center; }
     .finished-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: 1px; }
 
@@ -3457,6 +3471,7 @@
     <p>Ryder Cup-style scoring<br>for your golf trip</p>
     <button id="welcome-start" data-icon="plus">Start a new trip</button>
     <button id="welcome-join" data-icon="link">Join with a code</button>
+    <button id="welcome-round" data-icon="nine">Just play a round</button>
     <button id="welcome-demo">Not sure yet? <b>See how it works ›</b></button>
     <div class="welcome-fine">Free · no accounts · no app store</div>
   </div>
@@ -3579,6 +3594,7 @@
         <li>With automatic presses off, a line under the Nassau scoreboard tells a side when they're 2 down and can press. It goes away once they press.</li>
         <li>Every Nines, Skins and Nassau with scores also shows on the <b>Leaders</b> tab under Side games. Tap one to open it.</li>
         <li>On a shared trip, everyone with the code sees every Nines game live and anyone can score it. Each group starts its own game.</li>
+        <li><b>Just a regular round, not a trip?</b> Tap <span class="btn-name">Just play a round</span> on the first screen, or turn on <b>Just a round (games only)</b> at the bottom of Edit setup (on a trip with no matches scored yet). There's no Matches tab, team score or cup: just the Games, the Live feed on Leaders, and History. Tap Share at the top to invite the others; they see it the same way. Once a game is finished, it and its Live feed leave the round and go into History (tap <b>Live feed</b> on its History card), so the next round starts clean.</li>
         <li><b>When the round is over</b>, tap <span class="btn-name">Finish game</span> under the game. It appears once all 18 holes are scored (on Best ball, once every group has played 18); before that, <span class="btn-name">End game early</span> does the same for a round cut short. It leaves the Games list for everyone (it stays on the Leaders tab, marked Finished, in case others are still playing) and goes into the History of every phone in the trip (History → Games). It's still in the trip's results, and a score fixed afterwards updates everyone's History copy. Finishing a side game linked to Best ball doesn't finish Best ball, and the other way round. To open it again, tap <span class="btn-name">Finished games</span> at the bottom of the Games tab; <span class="btn-name">Reopen game</span> puts it back on the list.</li>
       </ol>
       <h3>Handicaps from GHIN</h3>
@@ -3829,7 +3845,8 @@
         roster: roster,
         rounds: rounds,
         nines: ninesGames,
-        finalResults: finalResults
+        finalResults: finalResults,
+        roundOnly: roundOnly
       };
     }
 
@@ -4129,6 +4146,7 @@
 
     // Load whatever was saved last time (if anything) back into the page.
     function loadTrip() {
+      roundOnly = false;
       rounds = startingRounds();
       roster = { a: [], b: [] };
       captainPin = "";
@@ -4146,6 +4164,7 @@
         if (typeof trip.pointsToWin === "string") pointsToWinInput.value = trip.pointsToWin;
         if (typeof trip.captainPin === "string") captainPin = trip.captainPin;
         loadNinesGames(trip.nines);
+        roundOnly = trip.roundOnly === true;
         addFinishedGames();
         finalResults = trip.finalResults && typeof trip.finalResults === "object" && trip.finalResults.id ? trip.finalResults : null;
         addSharedResults();
@@ -4841,6 +4860,9 @@
 
     // Which screen the scoring view shows: "matches" (the cards) or "leaderboard"
     let screen = "matches";
+    // Just a round: the trip is only for side games (no teams, matches or cup). Saved and shared with the trip,
+    // so everyone who opens the link sees the same games-only view.
+    let roundOnly = false;
 
     // Rounds the user has opened up again after they finished (remembered while the page is open)
     const openFinishedRounds = new Set();
@@ -4882,7 +4904,7 @@
       teamAInput.readOnly = !editing;
       teamBInput.readOnly = !editing;
       tripNameInput.readOnly = !editing;
-      tripNameInput.placeholder = editing ? "Trip name, e.g. Myrtle Beach 2027" : "TripCup";
+      tripNameInput.placeholder = editing ? (roundOnly ? "Round name, e.g. Saturday at Pebble" : "Trip name, e.g. Myrtle Beach 2027") : "TripCup";
       showTripName();
 
       document.body.classList.toggle("sunlight", sunlight);
@@ -4891,11 +4913,14 @@
       drawSwatches("a");
       drawSwatches("b");
 
+      document.body.classList.toggle("round-only", roundOnly);
+      if (roundOnly && !editing && screen === "matches") screen = "nines";   // no Matches tab in a round
+      document.getElementById("share-score").setAttribute("aria-label", roundOnly ? "Invite to the round" : "Share the score");
       const showBoard = !editing && screen === "leaderboard";
       const showHistory = !editing && screen === "history";
       const showHelp = !editing && screen === "help";
       const showNines = !editing && screen === "nines";
-      document.body.classList.toggle("on-nines", showNines);   // hides the team scoreboard
+      document.body.classList.toggle("on-nines", showNines && !roundOnly);   // hides the team scoreboard (and Share and Edit, but not in a round)
       document.body.classList.toggle("on-quick", false);   // turned back on below if Quick score is open
       // so do a past trip's results page and All-time records
       document.body.classList.toggle("on-results", showHistory && (resultsTrip !== "" || (historyView === "alltime" && loadHistory().length > 0)));
@@ -4969,6 +4994,14 @@
         quickHere = null;   // match removed, or moved onto a group card
       }
 
+      // Edit setup for just a round: only the switch (the trip name, sharing and backup are outside)
+      if (editing && roundOnly) {
+        roundsBox.appendChild(makeRoundOnlyPanel());
+        drawTotals();
+        saveTrip();
+        return;
+      }
+
       // Scoring view: "I'm ___" picker, with that player's match pinned at the top
       const pinned = editing ? null : findMyMatch();
       if (!editing) {
@@ -5009,9 +5042,61 @@
 
         roundsBox.appendChild(section);
       }
+      // A trip with no scored matches can become just a round
+      if (editing && !rounds.some(function (round) { return round.matches.some(function (m) { return m.holes.length > 0; }); })) {
+        roundsBox.appendChild(makeRoundOnlyPanel());
+      }
 
       drawTotals();
       saveTrip();   // every change redraws the page, so this saves after every tap
+    }
+
+    // Edit setup: "Games only" switch, for a regular round with friends rather than a trip
+    function makeRoundOnlyPanel() {
+      const wrap = document.createElement("div");
+      wrap.className = "nines round-only-panel";
+      const label = document.createElement("label");
+      label.className = "nines-group nines-switch";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = roundOnly;
+      box.addEventListener("change", function () {
+        roundOnly = box.checked;
+        if (roundOnly) { editing = false; localStorage.setItem(VIEW_KEY, "play"); screen = "nines"; }
+        drawTrip();
+        window.scrollTo(0, 0);
+      });
+      const words = document.createElement("span");
+      words.innerHTML = "<b>Just a round (games only)</b><br>No teams, matches or cup: just Skins, Nassau, Nines or Best ball. " +
+        "Everyone who opens the link sees it this way.";
+      label.appendChild(words);
+      label.appendChild(box);
+      wrap.appendChild(label);
+      return wrap;
+    }
+
+    // Just a round: the Share button sends the link to the round (going live first if needed)
+    function shareRoundLink() {
+      if (demoBlocked()) return;
+      if (!sharedCode) {
+        ask({ title: "Invite people to the round?", text: "The round goes live so everyone with the link can watch and score the games.",
+          yes: "Go live", icon: "broadcast" }, async function () {
+          await createSharedTrip();
+          if (!sharedCode) return;   // no signal: createSharedTrip has said so
+          // A fresh tap is needed before the phone's share menu can open
+          ask({ title: "The round is live", text: "Its code is " + sharedCode + ". Now send the link.", yes: "Send link", icon: "share" }, shareRoundLink);
+        });
+        return;
+      }
+      const text = "Join my round" + (tripNameInput.value.trim() ? " (" + tripNameInput.value.trim() + ")" : "") + " on TripCup:";
+      const url = joinLink();
+      if (navigator.share) {
+        navigator.share({ text: text, url: url }).catch(function () {});   // tapping Cancel is fine
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text + " " + url).then(function () { toast("Link copied"); }, function () { showToCopy("Copy the link", text + " " + url); });
+      } else {
+        showToCopy("Copy the link", text + " " + url);
+      }
     }
 
     // ---------- Group scorecards ----------
@@ -6856,7 +6941,8 @@
     function feedMoments() {
       const moments = [];
       let order = 0;
-      function add(moment) { moment.order = order++; moments.push(moment); }
+      let gameNow = "";   // the game the moments being added belong to ("" = the cup)
+      function add(moment) { moment.order = order++; if (gameNow) moment.game = gameNow; moments.push(moment); }
       function teamName(side) { return side === "a" ? nameA() : nameB(); }
 
       // Birdies (or better) typed on group cards, found first so a hole won with a birdie
@@ -6975,6 +7061,7 @@
       // Big skins in the Games tab (2 or more on one hole)
       for (const id of Object.keys(ninesGames)) {
         const game = ninesGames[id];
+        gameNow = id;
         if (game.type !== "skins") continue;
         withGame(game, function () {
           skinsResults().holes.forEach(function (hole, h) {
@@ -6989,6 +7076,7 @@
       // a bet won or halved, an automatic press starting, a side going 2 UP in the 18-hole match
       for (const id of Object.keys(ninesGames)) {
         const game = ninesGames[id];
+        gameNow = id;
         if (game.type !== "nassau") continue;
         withGame(game, function () {
           const matches = nassauMatches();
@@ -7046,6 +7134,7 @@
       // Best ball (Games tab): birdies, and a new team on top of the leaderboard
       for (const id of Object.keys(ninesGames)) {
         const game = ninesGames[id];
+        gameNow = id;
         if (game.type !== "bestball") continue;
         const meta = "Best ball · Games";
         // Every hole saved, in the order it was saved (a group saves its teams together)
@@ -7103,7 +7192,10 @@
     }
 
     function makeFeed() {
-      const moments = feedMoments();
+      // Just a round: the feed stays with the round, so finished games' moments go (they're in History)
+      const moments = feedMoments().filter(function (m) {
+        return !roundOnly || (m.game && ninesGames[m.game] && !ninesGames[m.game].finished);
+      });
       if (moments.length === 0) return null;
       const wrap = document.createElement("div");
       wrap.className = "feed";
@@ -7158,6 +7250,18 @@
     function drawLeaderboard() {
       const feed = makeFeed();   // right under the scoreboard
       if (feed) roundsBox.appendChild(feed);
+      if (roundOnly) {   // just a round: the feed and the games still going
+        drawBestBallResults();
+        drawSideGameResults();
+        if (!feed && !roundsBox.querySelector(".side-results")) {
+          const anyDone = Object.keys(ninesGames).some(function (id) { return ninesGames[id].finished; });
+          roundsBox.appendChild(makeEmpty("trophy", anyDone ? "No games going" : "No scores yet",
+            anyDone ? "Finished games and their live feed are in History. Start the next one on the Games tab."
+              : "The live feed and the games fill in as soon as the first hole is scored.",
+            "Go to Games", function () { screen = "nines"; drawTrip(); window.scrollTo(0, 0); }));
+        }
+        return;
+      }
       const anyScores = rounds.some(function (round) {
         return round.matches.some(function (match) { return match.holes.length > 0; });
       });
@@ -7210,7 +7314,7 @@
     function drawBestBallResults() {
       const ids = Object.keys(ninesGames).filter(function (id) {
         const game = ninesGames[id];
-        return game.type === "bestball" && bestBoard(game).some(function (s) { return s.played; });
+        return game.type === "bestball" && !(roundOnly && game.finished) && bestBoard(game).some(function (s) { return s.played; });
       }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
       for (const id of ids) {
         const game = ninesGames[id];
@@ -7256,7 +7360,7 @@
     function drawSideGameResults() {
       const ids = Object.keys(ninesGames).filter(function (id) {
         const game = ninesGames[id];
-        return game.type !== "bestball" && game.scores.some(Boolean);
+        return game.type !== "bestball" && !(roundOnly && game.finished) && game.scores.some(Boolean);
       }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
       if (!ids.length) return;
       const section = document.createElement("div");
@@ -7838,6 +7942,13 @@
       localStorage.setItem(GAME_HISTORY_KEY, JSON.stringify(list));
     }
 
+    // One game's Live feed moments as text, newest first, for its History card: [{ text, time }]
+    function gameFeed(id) {
+      return feedMoments().filter(function (m) { return m.game === id; }).map(function (m) {
+        return { text: m.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join(""), time: m.time || 0 };
+      });
+    }
+
     // Who hasn't played all 18 yet: [] when the game is over.
     // Best ball: each group still going, like "Group 2 (thru 14)". Other games: ["thru 6"].
     function stillPlaying(game) {
@@ -7872,6 +7983,7 @@
       snap.type = game.type;
       snap.trip = tripNameInput.value.trim();
       snap.savedOn = snap.savedOn || new Date().toISOString().slice(0, 10);
+      snap.feed = gameFeed(id);
       const list = loadGameHistory().filter(function (g) { return !same(g); });
       list.push(snap);
       saveGameHistory(list);
@@ -7993,6 +8105,15 @@
       addEl(words, "div", "", prettyDate(saved.savedOn) + (saved.trip ? " · " + saved.trip : ""));
       if (saved.players && saved.players.length) addEl(words, "div", "", saved.players.join(", "));
       addEl(words, "div", "game-history-result", saved.result);
+      // The game's Live feed, kept when it was finished
+      if (Array.isArray(saved.feed) && saved.feed.length) {
+        const feed = addEl(words, "details", "game-history-feed");
+        addEl(feed, "summary", "", "Live feed (" + saved.feed.length + ")");
+        for (const moment of saved.feed) {
+          const line = addEl(feed, "div", "game-history-moment", moment.text);
+          if (moment.time) addEl(line, "span", "", " · " + feedWhen(moment.time));
+        }
+      }
       const remove = addEl(card, "button", "danger-link game-history-delete", "Delete");
       remove.addEventListener("click", function () {
         // Kept apart from the trip, so it keeps its own copy for Undo
@@ -9750,7 +9871,8 @@
     function makeNinesList() {
       const box = document.createElement("div");
       box.className = "nines";
-      box.appendChild(ninesNote("Side games for one round, separate from the team matches and the cup score."));
+      box.appendChild(ninesNote(roundOnly ? "Games for this round. Tap Share at the top to invite the others."
+        : "Side games for one round, separate from the team matches and the cup score."));
 
       const ids = Object.keys(ninesGames).sort(function (x, y) { return ninesGames[y].created - ninesGames[x].created; });
       const live = ids.filter(function (id) { return !ninesGames[id].finished; });
@@ -9799,7 +9921,8 @@
       }
       box.appendChild(starts);
       box.appendChild(ninesNote(sharedCode
-        ? "Everyone with the trip code sees these games live, and anyone can score them. Several groups can each play their own game."
+        ? "Everyone with the " + (roundOnly ? "link" : "trip code") + " sees these games live, and anyone can score them. Several groups can each play their own game."
+        : roundOnly ? "Tap Share at the top to send the link: everyone who opens it can watch and score these games."
         : "Share the trip (Edit setup, then live sharing) and every phone with the code can watch and score these games."));
       // Finished games: out of the way, but still here to open (and reopen)
       if (done.length) {
@@ -12816,6 +12939,7 @@
     }
 
     document.getElementById("share-score").addEventListener("click", function () {
+      if (roundOnly) { shareRoundLink(); return; }
       if (demoBlocked()) return;
       const text = scoreMessage();
       // Phones that can share a picture get a choice: the score picture, or the text as before
@@ -14464,6 +14588,15 @@
 
     document.getElementById("welcome-start").addEventListener("click", function () {
       welcome.hidden = true;   // the setup screen is already behind it
+    });
+
+    document.getElementById("welcome-round").addEventListener("click", function () {
+      welcome.hidden = true;
+      roundOnly = true;
+      editing = false;
+      localStorage.setItem(VIEW_KEY, "play");
+      screen = "nines";
+      drawTrip();
     });
 
     document.getElementById("welcome-join").addEventListener("click", function () {

@@ -79,6 +79,13 @@ It's a side project and a possible small business later.
   screen (`makeQuickScreen()`, `quickHere`, `body.on-quick` hides the scoreboard) with the hole number, coloured
   hole dots, the status and three big buttons (Team A / Halved / Team B) that score the hole and move on; a match on a
   group card opens the card instead. This is per phone, not shared.
+- Just a round (`roundOnly`, saved and shared in the trip): "Just play a round" on the welcome screen, or the switch at the bottom of
+  Edit setup (`makeRoundOnlyPanel()`, offered while no match is scored). `body.round-only` hides the Matches tab, scoreboard, cup,
+  checklist, roster, rounds and Finish trip; the app opens on Games; Edit setup shows just the switch, sharing, backup and Start over;
+  Share becomes Invite (`shareRoundLink()`, goes live first). Leaders shows the Live feed and the games still going (finished ones
+  hidden). The feed stays with the round: game moments carry `game` (`gameNow` in `feedMoments()`) and in round mode only unfinished
+  games' moments show. Every game saved to History keeps its moments as text (`gameFeed()`, `feed` on the History copy, shown under
+  "Live feed (N)" on its card).
 - Demo trip: "Not sure yet? See how it works" on the welcome screen, a button in Help, or the link `?demo`
   loads a made-up trip halfway through (`demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
   every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and sets `tripcup-demo`; a slim strip at the

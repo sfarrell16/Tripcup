@@ -109,9 +109,16 @@ It's a side project and a possible small business later.
   (`#welcome`: Start a new trip / Join with a code / Just play a round). History is kept.
 - Demo trip: "Not sure yet? See how it works" on the welcome screen, a button in Help, or the link `?demo`
   loads a made-up trip halfway through (`demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
-  every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and sets `tripcup-demo`; a slim strip at the
-  top (`#demo-strip`) has Leave demo (`leaveDemo()` puts the keys back exactly and reloads). Share, join, create
-  a shared trip, Finish trip and Start over are blocked in the demo (`demoBlocked()`).
+  every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and calls `fillDemo()` (also used to start it again, by
+  opening `?demo` twice, or when `DEMO_VERSION` goes up: bump it when the demo's contents change); a slim strip at the top
+  (`#demo-strip`) has Tour, Share and Leave demo (`leaveDemo()` puts the keys back exactly and reloads). Sending the demo:
+  Share on the strip or Send a friend the demo in Help (`shareDemo()`, sends the `?demo` link).
+  Tour (`openTour()`, opens by itself the first time) lists every feature from `DEMO_TOUR` and jumps to it:
+  **a new feature should get a row there and something in the demo to show it**. The demo has every game type (Best ball, Nassau linked
+  to it, Skins linked to the group card, Wolf, a finished Nines), round mode's course and players, reactions, and its own History:
+  `fillDemoHistory()` opens each of `demoPastTrips()` in turn and saves it with the app's own snapshot functions.
+  Share, join, create a shared trip, Finish trip and Start over are blocked in the demo (`demoBlocked()`); buttons that send a
+  picture show it instead (`demoPicture()`).
 
 ## Scoring rules (defaults)
 

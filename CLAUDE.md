@@ -39,7 +39,8 @@ It's a side project and a possible small business later.
   move a trip across with Backup & restore in Edit trip setup.)
 - Mobile-first design. It must look and work great on a phone.
 - Look and feel: tabs fixed at the bottom; top bar (`#app-bar`) with the sun button and LIVE pill on the left,
-  Share and Edit on the right, and the trip name centred below (`#trip-title`, wraps rather than cutting off).
+  Share and Edit on the right, "TRIPCUP" in the middle (a Home button instead whenever you're away from the main screen:
+  `isHome()`, `setHome()`, `body.away`), and the trip name centred below (`#trip-title`, wraps rather than cutting off).
   No browser pop-ups: use the in-app sheet helpers `ask`, `tell`, `askText`, `choose`, `toast`
   (they take callbacks, not return values). One main button per scoring screen (`.sticky-actions`);
   destructive actions are red text links (`.danger-link`). Line icons via `icon()` / `iconBadge()`
@@ -113,7 +114,8 @@ It's a side project and a possible small business later.
   opening `?demo` twice, or when `DEMO_VERSION` goes up: bump it when the demo's contents change); a slim strip at the top
   (`#demo-strip`) has Tour, Share and Leave demo (`leaveDemo()` puts the keys back exactly and reloads). Sending the demo:
   Share on the strip or Send a friend the demo in Help (`shareDemo()`, sends the `?demo` link).
-  Tour (`openTour()`, opens by itself the first time) lists every feature from `DEMO_TOUR` and jumps to it:
+  The first time it opens, a pop-up offers three choices, not the whole list (`openDemoStart()`, `DEMO_START`: A golf trip,
+  A regular round, Just look around). Tour (`openTour()`) lists every feature from `DEMO_TOUR` in four groups and jumps to it:
   **a new feature should get a row there and something in the demo to show it**. The demo has every game type (Best ball, Nassau linked
   to it, Skins linked to the group card, Wolf, a finished Nines), round mode's course and players, reactions, and its own History:
   `fillDemoHistory()` opens each of `demoPastTrips()` in turn and saves it with the app's own snapshot functions.

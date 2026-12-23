@@ -119,6 +119,29 @@
       text-transform: uppercase;
       color: var(--muted);
     }
+    /* Away from the main screen, a Home button takes the place of "TRIPCUP" */
+    #go-home { display: none; }
+    body.playing.away #bar-brand { display: none; }
+    body.playing.away #go-home {
+      grid-area: brand;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 42px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 21px;
+      background: var(--surface);
+      color: var(--accent);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    #go-home .icon { width: 20px; height: 20px; margin: 0; }
+    @media (max-width: 359px) {   /* a small phone: only the house, so LIVE still fits beside it */
+      body.playing.away #go-home { font-size: 0; gap: 0; padding: 0 11px; }
+    }
     body.playing #top-buttons { grid-area: right; justify-self: end; }
     body.playing h1 { grid-area: name; margin: 0; text-align: center; font-size: 28px; line-height: 1.15; }
     body.playing #trip-name { display: none; }
@@ -3415,7 +3438,7 @@
       .nines-card td.stripe-1 { box-shadow: inset 4px 0 #5b86d6; }
       .nines-card td.stripe-2 { box-shadow: inset 4px 0 #e08a4c; }
       .nines-card tr.status-row td.skin-won { color: #e3c46a; }
-      body.playing #sun-toggle, body.playing #share-score, body.playing #edit-toggle { box-shadow: none; }
+      body.playing #sun-toggle, body.playing #share-score, body.playing #edit-toggle, body.playing.away #go-home { box-shadow: none; }
       input, select, textarea { color: inherit; }
     }
 
@@ -3465,7 +3488,7 @@
     body.sunlight .hole-dot.scored::after { background: #000; }
     body.sunlight .hole-dot.here::after { background: var(--accent); border-color: var(--accent); }
     body.sunlight .icon-badge { background: #ececec; color: #000; }
-    body.sunlight #top-buttons button, body.sunlight #sun-toggle { box-shadow: none; border: 2px solid #000; }
+    body.sunlight #top-buttons button, body.sunlight #sun-toggle, body.sunlight #go-home { box-shadow: none; border: 2px solid #000; }
     body.sunlight #sun-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
   </style>
 </head>
@@ -3487,6 +3510,7 @@
       <div id="live-pill" hidden></div>
     </div>
     <div id="bar-brand">TripCup</div>
+    <button id="go-home" data-icon="home" aria-label="Home: back to the main screen">Home</button>
     <h1><input id="trip-name" type="text" placeholder="TripCup" maxlength="40" aria-label="Trip name"><div id="trip-title"></div></h1>
     <!-- In the edit view only the big "Done" button shows -->
     <div id="top-buttons">
@@ -3729,6 +3753,7 @@
         <li><b>Captain PIN:</b> in <b>Live sharing</b> (before or after you start sharing), tap <b>Lock setup with a PIN</b>. Players can still score, but changing team names, players or matches asks for the PIN.</li>
         <li>No signal on the course? Keep scoring. Your taps are saved and sent when you're back online.</li>
         <li>The <b>Live feed</b> at the top of the <b>Leaders</b> tab shows the latest moments, newest first: holes won, birdies typed on group scorecards, matches finished, lead changes and big skins. Nobody types anything extra: it's worked out from the scores.</li>
+        <li>Lost? Tap <span class="btn-name">Home</span> at the top. It shows whenever you're away from the main screen and takes you straight back.</li>
         <li><b>Trip awards</b> sit on the <b>Leaders</b> tab once a match is finished: the score, MVP, biggest win, skins king and side games star. Screenshot it for the group chat.</li>
         <li><b>Backup &amp; restore</b> (bottom of Edit setup) copies the whole trip so you can move it to another phone or into the Home Screen app.</li>
         <li><span class="btn-name">Start over</span> (bottom of Edit setup) clears the current trip and goes back to the first screen: start a new trip, join one, or just play a round. Your History is kept.</li>
@@ -4692,6 +4717,7 @@
       check: "M5 12l5 5L20 7",
       sun: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
       trend: "M4 17l6-6 4 4 6-7M14 8h6v6",
+      home: "M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6",
       flag: "M6 21V4M6 4h11l-3 4 3 4H6",
       trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 21v-2h6v2",
       clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2",
@@ -5099,6 +5125,36 @@
     // ---------- Drawing the page ----------
     // Redraw every round and match from the "rounds" data.
     // Think of it like Excel recalculating: the data changes, then the screen catches up.
+    // ---------- Home button ----------
+    // Home is the matches (or the list of games, in just a round). The button shows everywhere else.
+    // The demo's home is always the cup, even after looking at "Just play a round".
+    function isHome() {
+      if (roundOnly) return !isDemo() && screen === "nines" && !ninesGames[ninesHere.game];
+      return screen === "matches" && !cardHere && !quickHere;
+    }
+
+    function drawHomeButton() {
+      document.body.classList.toggle("away", !editing && !isHome());
+    }
+
+    // Close whatever is open and point at the main screen (the caller redraws).
+    // Scores tapped in but not saved yet stay where they were, like the other back buttons.
+    function setHome() {
+      editing = false;
+      if (isDemo()) roundOnly = false;
+      screen = roundOnly ? "nines" : "matches";
+      cardHere = quickHere = headToHead = null;
+      resultsTrip = gameDetail = allTimePlayer = "";
+      ninesHere = { game: "", hole: 0, setup: false, group: 0 };
+      saveNinesHere();
+    }
+
+    document.getElementById("go-home").addEventListener("click", function () {
+      setHome();
+      drawTrip();
+      window.scrollTo(0, 0);
+    });
+
     function drawTrip() {
       if (editing && setupLocked()) editing = false;   // the captain locked setup with a PIN
       pruneNeeded();
@@ -5130,6 +5186,7 @@
       document.body.classList.toggle("round-only", roundOnly);
       if (roundOnly && !editing && screen === "matches") screen = "nines";   // no Matches tab in a round
       document.getElementById("share-score").setAttribute("aria-label", roundOnly ? "Invite to the round" : "Share the score");
+      drawHomeButton();
       const showBoard = !editing && screen === "leaderboard";
       const showHistory = !editing && screen === "history";
       const showHelp = !editing && screen === "help";
@@ -5207,6 +5264,7 @@
         }
         quickHere = null;   // match removed, or moved onto a group card
       }
+      drawHomeButton();   // again, in case a card or Quick score that was open has gone
 
       // Edit setup for just a round: only the switch (the trip name, sharing and backup are outside)
       if (editing && roundOnly) {
@@ -16006,10 +16064,8 @@
           closeSheet();
           if (!stop[4]) return;
           // Back to the usual view first, whatever was open
-          editing = roundOnly = false;
-          cardHere = cardDraft = quickHere = ninesDraft = bestDraft = headToHead = null;
-          resultsTrip = gameDetail = allTimePlayer = "";
-          ninesHere = { game: "", hole: 0, setup: false, group: 0 };
+          setHome();
+          cardDraft = ninesDraft = bestDraft = null;
           stop[4]();
           localStorage.setItem(VIEW_KEY, editing ? "edit" : "play");
           drawTrip();

@@ -330,6 +330,7 @@
     .sheet .demo-tour button { display: flex; padding: 10px 6px; border-radius: 0; background: none; font-weight: normal; }
     .demo-tour .icon-badge { width: 36px; }
     .help-demo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sheet .demo-tour-title { text-align: left; margin: 16px 0 2px; font-size: 13px; }
     .demo-picture { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 16px; border-radius: 12px; border: 1px solid var(--line); }
 
     .help-demo {
@@ -15582,7 +15583,7 @@
     const DEMO_VERSION = "2";                      // what it's set to. Go up one when the demo's contents change
     const DEMO_STASH_KEY = "tripcup-demo-stash";   // this phone's own TripCup data, kept for Leave demo
 
-    const DEMO_TOUR_KEY = "tripcup-demo-tour";     // "yes" = open the tour once, when the demo first opens
+    const DEMO_TOUR_KEY = "tripcup-demo-tour";     // "yes" = open the first pop-up once, when the demo first opens
 
     function isDemo() {
       return Boolean(localStorage.getItem(DEMO_KEY));
@@ -15918,27 +15919,42 @@
       return true;
     }
 
-    // Everything TripCup does, as a list. Each row jumps to that part of the demo.
+    // Everything TripCup does, in groups. Each row jumps to that part of the demo.
     // [icon, colour, name, one line about it, what to open]
     const DEMO_TOUR = [
-      ["flag", "blue", "The cup", "Two teams, every match, one live score", function () { screen = "matches"; }],
-      ["check", "green", "Quick score", "One tap a hole, from your phone", function () { screen = "matches"; quickHere = { round: 2, match: 0 }; }],
-      ["user", "blue", "Group scorecard", "One person scores for the foursome", function () {
-        screen = "matches";
-        const card = rounds[2] && rounds[2].cards.cdemo1;
-        if (card) cardHere = { round: 2, card: "cdemo1", hole: firstOpenCardHole(card) };
-      }],
-      ["trophy", "gold", "Leaders and Live feed", "Birdies, lead changes, reactions and awards", function () { screen = "leaderboard"; }],
-      ["swords", "red", "Nassau", "Front, back and 18, with presses", function () { openDemoGame("gdemo2"); }],
-      ["coins", "gold", "Skins", "Carryovers, and what each skin is worth", function () { openDemoGame("gdemo3"); }],
-      ["wolf", "green", "Wolf", "Pick a partner, or go alone", function () { openDemoGame("gdemo4"); }],
-      ["nine", "green", "Nines", "5-3-1 points for a threesome", function () { openDemoGame("gdemo5"); }],
-      ["flag", "blue", "Best ball", "Any number of groups, one leaderboard", function () { openDemoGame("gdemo1"); }],
-      ["clock", "blue", "Past trips", "Final results and awards, kept for good", function () { screen = "history"; historyView = "trips"; resultsTrip = "tdemo2"; }],
-      ["medal", "gold", "All-time records", "Who beats who, trip after trip", function () { screen = "history"; historyView = "alltime"; }],
-      ["trend", "green", "Season stats", "Wins and money from every side game", function () { screen = "history"; historyView = "stats"; }],
-      ["nine", "green", "Just play a round", "No teams or cup: only the games", function () { roundOnly = true; screen = "nines"; }],
-      ["edit", "blue", "Captain's setup", "Players, handicaps, courses and pairings", function () { editing = true; rosterOpen = true; }]
+      { title: "Score", stops: [
+        ["flag", "blue", "The cup", "Two teams, every match, one live score", function () { screen = "matches"; }],
+        ["check", "green", "Quick score", "One tap a hole, from your phone", function () { screen = "matches"; quickHere = { round: 2, match: 0 }; }],
+        ["user", "blue", "Group scorecard", "One person scores for the foursome", function () {
+          screen = "matches";
+          const card = rounds[2] && rounds[2].cards.cdemo1;
+          if (card) cardHere = { round: 2, card: "cdemo1", hole: firstOpenCardHole(card) };
+        }]
+      ] },
+      { title: "Side games", stops: [
+        ["swords", "red", "Nassau", "Front, back and 18, with presses", function () { openDemoGame("gdemo2"); }],
+        ["coins", "gold", "Skins", "Carryovers, and what each skin is worth", function () { openDemoGame("gdemo3"); }],
+        ["wolf", "green", "Wolf", "Pick a partner, or go alone", function () { openDemoGame("gdemo4"); }],
+        ["nine", "green", "Nines", "5-3-1 points for a threesome", function () { openDemoGame("gdemo5"); }],
+        ["flag", "blue", "Best ball", "Any number of groups, one leaderboard", function () { openDemoGame("gdemo1"); }],
+        ["nine", "green", "Just play a round", "No teams or cup: only the games", function () { roundOnly = true; screen = "nines"; }]
+      ] },
+      { title: "Results", stops: [
+        ["trophy", "gold", "Leaders and Live feed", "Birdies, lead changes, reactions and awards", function () { screen = "leaderboard"; }],
+        ["clock", "blue", "Past trips", "Final results and awards, kept for good", function () { screen = "history"; historyView = "trips"; resultsTrip = "tdemo2"; }],
+        ["medal", "gold", "All-time records", "Who beats who, trip after trip", function () { screen = "history"; historyView = "alltime"; }],
+        ["trend", "green", "Season stats", "Wins and money from every side game", function () { screen = "history"; historyView = "stats"; }]
+      ] },
+      { title: "Set up", stops: [
+        ["edit", "blue", "Captain's setup", "Players, handicaps, courses and pairings", function () { editing = true; rosterOpen = true; }]
+      ] }
+    ];
+
+    // The first thing a newcomer sees: three choices, not the whole list (that's under Tour)
+    const DEMO_START = [
+      ["trophy", "gold", "A golf trip", "Two teams and a live score", function () { screen = "matches"; }],
+      ["coins", "green", "A regular round", "Skins, Nassau, Wolf and more", function () { screen = "nines"; }],
+      ["target", "blue", "Just look around", "Close this and tap anything", null]
     ];
 
     // Open one of the demo's games on its next hole
@@ -15950,12 +15966,36 @@
       ninesHere = { game: id, hole: Math.min(next, HOLES_PER_MATCH - 1), setup: false, group: 0 };
     }
 
+    // The demo's first pop-up
+    function openDemoStart() {
+      openSheet({ title: "What do you want to see?", text: "This is a made-up trip, halfway through. Nothing here is saved or sent.", no: false });
+      sheetBox.querySelector("p").after(makeTourRows(DEMO_START));
+      // The choices do the job of the OK button, so it goes; the full list is one tap away
+      sheetBox.querySelector(".sheet-yes").remove();
+      const all = addEl(sheetBox.querySelector(".sheet"), "button", "sheet-no", "See everything it does");
+      all.addEventListener("click", openTour);
+    }
+
+    // The full list, from Tour at the top of the demo
     function openTour() {
-      openSheet({ title: "What TripCup can do", text: "A made-up trip, halfway through. Pick something to see, or close this and tap around. Nothing here is saved or sent.",
-        yes: "Look around myself", no: false });
+      openSheet({ title: "What TripCup can do", text: "Pick something to see it in the demo.", yes: "Close", no: false });
+      let last = sheetBox.querySelector("p");
+      for (const group of DEMO_TOUR) {
+        const title = sectionTitle(group.title);
+        title.classList.add("demo-tour-title");
+        last.after(title);
+        last = makeTourRows(group.stops);
+        title.after(last);
+      }
+      const again = addEl(sheetBox.querySelector(".sheet"), "button", "sheet-no", "Start the demo again");
+      again.addEventListener("click", function () { fillDemo(); location.reload(); });
+    }
+
+    // Rows for either pop-up: tapping one closes it and goes there (null = only close it)
+    function makeTourRows(stops) {
       const list = document.createElement("div");
       list.className = "demo-tour";
-      for (const stop of DEMO_TOUR) {
+      for (const stop of stops) {
         const row = addEl(list, "button", "nines-game-row");
         row.appendChild(iconBadge(stop[0], stop[1]));
         const words = addEl(row, "span", "");
@@ -15964,6 +16004,7 @@
         addEl(row, "span", "nines-chevron", "›");
         row.addEventListener("click", function () {
           closeSheet();
+          if (!stop[4]) return;
           // Back to the usual view first, whatever was open
           editing = roundOnly = false;
           cardHere = cardDraft = quickHere = ninesDraft = bestDraft = headToHead = null;
@@ -15975,9 +16016,7 @@
           window.scrollTo(0, 0);
         });
       }
-      sheetBox.querySelector("p").after(list);
-      const again = addEl(sheetBox.querySelector(".sheet"), "button", "sheet-no", "Start the demo again");
-      again.addEventListener("click", function () { fillDemo(); location.reload(); });
+      return list;
     }
 
     // "This is the demo" for things that would share it or change history
@@ -16067,7 +16106,7 @@
     drawTrip();
     if (isDemo() && localStorage.getItem(DEMO_TOUR_KEY) === "yes") {
       localStorage.removeItem(DEMO_TOUR_KEY);   // opens by itself only the first time
-      openTour();
+      openDemoStart();
     }
     joinFromLink();
     window.addEventListener("online", sendPending);

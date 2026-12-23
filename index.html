@@ -305,7 +305,31 @@
       font-weight: bold;
     }
 
-    #welcome-start { border: 0; background: var(--surface); color: var(--accent); }
+    /* The three ways in: icon on the left, then the name with a line under it saying who it's for */
+    #welcome-start, #welcome-join, #welcome-round {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      text-align: left;
+    }
+    #welcome button > .icon { flex: none; margin: 0; }
+    #welcome button small { display: block; margin-top: 2px; font-size: 13px; font-weight: normal; opacity: 0.85; }
+    @media (max-width: 359px) {   /* a narrow phone: keep each line on one row */
+      #welcome { padding: 24px 16px; }
+      #welcome-start, #welcome-join, #welcome-round { gap: 8px; padding: 11px 10px; }
+      #welcome button small { font-size: 12px; }
+    }
+    @media (max-height: 640px) {   /* a short phone: a smaller trophy, so it all fits without scrolling */
+      #welcome img { width: 72px; height: 72px; border-radius: 18px; }
+      #welcome h2 { margin-top: 12px; }
+      #welcome p { margin-bottom: 20px; }
+      #welcome #welcome-demo { margin-top: 12px; }
+      #welcome .welcome-fine { margin-top: 6px; }
+    }
+
+    #welcome-start { border: 0; background: #ffffff; color: #1d5c3a; }   /* white in dark mode too: it's the main button */
     #welcome-join, #welcome-round { border: 2px solid rgba(255, 255, 255, 0.6); background: none; color: white; }
 
     #welcome #welcome-demo {
@@ -3563,9 +3587,9 @@
     <img src="icons/icon-192.png" alt="">
     <h2>TripCup</h2>
     <p>Live golf scoring for your group<br><span class="welcome-uses">Ryder Cup · Skins · Nassau · Best&nbsp;ball&nbsp;·&nbsp;Nines</span></p>
-    <button id="welcome-start" data-icon="plus">Start a new trip</button>
-    <button id="welcome-join" data-icon="link">Join with a code</button>
-    <button id="welcome-round" data-icon="nine">Just play a round</button>
+    <button id="welcome-start" data-icon="plus"><span>Start a new trip<small>You're the captain: teams, matches, a cup</small></span></button>
+    <button id="welcome-join" data-icon="link"><span>Join with a code<small>Your captain sent you a 6-letter code</small></span></button>
+    <button id="welcome-round" data-icon="nine"><span>Just play a round<small>Skins, Nassau and more. No teams needed</small></span></button>
     <button id="welcome-demo">Not sure yet? <b>See how it works ›</b></button>
     <div class="welcome-fine">Free · no accounts · no app store</div>
   </div>

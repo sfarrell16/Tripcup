@@ -17,7 +17,8 @@ const FUNCTIONS = [
   // Handicaps and shots
   "handicapNumber", "roundHalfUp", "wholeHandicap", "cleanShots", "parsReady", "parTotal", "courseNumbers", "courseHandicapExact",
   "courseHandicap", "courseSumText", "niceNumber", "roundingText", "allowanceOf", "pairSharesShots", "playersPerSide", "workOutShots",
-  "strokeIndexReady", "shotsOnHole", "setStrokes", "strokesFromHandicaps",
+  "strokeIndexReady", "shotsOnHole", "strokesOffLowest", "setStrokes", "rosterHandicaps", "bestBallHandicaps", "gameHandicaps", "workedOutStrokes",
+  "followHandicaps", "adoptStrokes", "typeStrokes", "takeListedHandicap", "isLinked", "knownPlayers", "rosterHandicap", "roundPlayerIds", "strokesFromHandicaps",
   "strokesFromBestBall", "strokesFromGameHandicaps",
   // The cup
   "matchInfo", "readPoints", "cupScore", "playerName", "sideNames", "sidePlayers", "nameA", "nameB",
@@ -47,11 +48,11 @@ function findConstant(name) {
 const code = CONSTANTS.map(findConstant).concat(FUNCTIONS.map(findFunction)).join("\n");
 const app = new Function(
   // What the scoring code expects to find around it: an empty trip
-  "let nines = null, ninesGames = {}, rounds = [], roster = { a: [], b: [] };\n" +
+  "let nines = null, ninesGames = {}, rounds = [], roster = { a: [], b: [] }, roundPlayers = {};\n" +
   "const teamAInput = { value: 'Harkin' }, teamBInput = { value: 'Dean' }, pointsToWinInput = { value: '' };\n" +
   code + "\nreturn { " + FUNCTIONS.join(", ") + ",\n" +
   "  setTrip: function (trip) { rounds = trip.rounds || []; roster = trip.roster || { a: [], b: [] };\n" +
-  "    ninesGames = trip.games || {}; pointsToWinInput.value = trip.target || ''; } };"
+  "    roundPlayers = {}; ninesGames = trip.games || {}; pointsToWinInput.value = trip.target || ''; } };"
 )();
 
 // ---------- Helpers ----------
@@ -281,6 +282,77 @@ test("Game strokes: round each handicap, then subtract the lowest, wherever the 
 test("Game strokes with Slope and Rating: the difference between course handicaps", function () {
   // 8.4: 10.04 + 0.8 = 10.84 → 11. 12.6: 15.05 + 0.8 = 15.85 → 16.
   same(strokesEachWay("8.4", "12.6", { slope: "135", rating: "72.8", pars: PAR_72 }), threeTimes("0 and 5"));
+});
+
+// One trip with every kind of game: a Skins on the group card, a Best ball with a Nassau linked to it,
+// and a Skins on its own. Ann is 8.4 and Bob 12.6 on the roster.
+function tripWithGames() {
+  const roster = { a: [{ id: "p1", name: "Ann", handicap: "8.4" }], b: [{ id: "p2", name: "Bob", handicap: "12.6" }] };
+  const blank = function (type, more) { return Object.assign({ type: type, players: [{ name: "Ann", strokes: "" }, { name: "Bob", strokes: "" }] }, more); };
+  const games = {
+    card: blank("skins", { card: "c1" }),
+    ball: { type: "bestball", allowance: 100, teams: { t1: { players: [{ name: "Ann", hcp: "8.4", shots: "" }, { name: "Bob", hcp: "12.6", shots: "" }] } } },
+    linked: blank("nassau", { bb: { game: "ball", group: 1 } }),
+    alone: blank("skins")
+  };
+  games.card.players[0].key = "a:p1"; games.card.players[1].key = "b:p2";
+  games.linked.players[0].key = "t1:0"; games.linked.players[1].key = "t1:1";
+  games.alone.players[0].hcp = "8.4"; games.alone.players[1].hcp = "12.6";
+  app.setTrip({ roster: roster, games: games });
+  return { games: games, bob: roster.b[0],
+    strokes: function () { return ["card", "linked", "alone"].map(function (id) { return games[id].players.map(function (p) { return p.strokes; }).join("-"); }); } };
+}
+test("Every game gives the same strokes, and they all follow when a handicap changes", function () {
+  const trip = tripWithGames();
+  app.followHandicaps(true);
+  same(trip.strokes(), threeTimes("0-5"));
+  trip.bob.handicap = "15";
+  app.followHandicaps(false);
+  same(trip.strokes(), threeTimes("0-7"));   // 15 − 8
+  same(trip.games.ball.teams.t1.players[1].hcp, "15");
+});
+test("Games filled in under the older sum catch up", function () {
+  const trip = tripWithGames();
+  for (const id of ["card", "linked", "alone"]) { trip.games[id].players[0].strokes = "0"; trip.games[id].players[1].strokes = "4"; }   // 4.2 → 4
+  app.followHandicaps(true);
+  same(trip.strokes(), threeTimes("0-5"));
+});
+test("Typed strokes stay; emptying the box goes back to the handicaps", function () {
+  const trip = tripWithGames();
+  const bob = trip.games.alone.players[1];
+  app.followHandicaps(true);
+  app.typeStrokes(bob, "3");
+  trip.bob.handicap = "20";
+  app.followHandicaps(true);
+  same(trip.strokes(), ["0-12", "0-12", "0-3"]);
+  app.typeStrokes(bob, "");
+  app.followHandicaps(true);
+  same(trip.strokes(), threeTimes("0-12"));
+});
+test("A game started on its own looks its players up on the trip by name", function () {
+  const trip = tripWithGames();
+  for (const p of trip.games.alone.players) delete p.hcp;
+  app.followHandicaps(true);
+  same(trip.strokes(), threeTimes("0-5"));
+});
+test("A finished game's strokes don't move", function () {
+  const trip = tripWithGames();
+  app.followHandicaps(true);
+  trip.games.card.finished = 1;
+  trip.bob.handicap = "20";
+  app.followHandicaps(true);
+  same(trip.strokes(), ["0-5", "0-12", "0-12"]);
+});
+test("Swapping a player in a game takes the new player's handicap", function () {
+  const trip = tripWithGames();
+  app.followHandicaps(true);
+  const second = trip.games.alone.players[1];
+  second.name = "Ann";
+  app.takeListedHandicap(second);
+  same(second.hcp, "8.4");
+  second.name = "A guest";
+  app.takeListedHandicap(second);
+  same(second.hcp, "");
 });
 
 // Ann 12 & Bob 8 against Cal 15 & Dee 6

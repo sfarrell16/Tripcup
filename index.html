@@ -3700,7 +3700,7 @@
       <h3>Games: Nines, Skins, Nassau and Wolf</h3>
       <ol>
         <li>Open the <b>Games</b> tab and pick <b>Nines</b>, <b>Skins</b> or <b>Nassau</b>. Each is a one-round game, kept separate from the team matches and the cup score.</li>
-        <li>Type the 3 names and each player's <b>strokes</b>: their handicap minus the lowest handicap in the group (the lowest player gets 0).</li>
+        <li>Type the 3 names and each player's <b>strokes</b>: their handicap minus the lowest handicap in the group (the lowest player gets 0). Players from the trip get theirs filled in, and if a handicap changes later, every unfinished game follows. Type over one to keep your own number; <span class="btn-name">Use worked out</span> goes back.</li>
         <li>Open <b>Scorecard</b> and fill in the pars and stroke index (or pick a saved course), then tap <span class="btn-name">Start Nines</span>.</li>
         <li>On each hole, tap each player's score (eagle, birdie, par, bogey, or More) and tap <span class="btn-name">Save &amp; next hole</span>. Points work out by themselves: 5-3-1, ties 4-4-1, 5-2-2 or 3-3-3.</li>
         <li><b>Sweep:</b> beat both others by 2 or more (net) and take all 9 points. It can be turned off in Setup.</li>
@@ -4634,6 +4634,7 @@
 
     function refreshShotHints() {
       applyAutoShots();   // a handicap may have changed
+      followHandicaps(false);   // ...and the games' strokes with it
       for (const line of liveLines) {
         if (line.update) line.update();
         else line.element.textContent = line.text();
@@ -5196,6 +5197,7 @@
       syncAllCards();   // matches scored on a group card get their holes from the card
       syncLinkedGames();   // ...and so do side games linked to a card
       syncRoundCourse();   // just a round: games not started yet take the round's course
+      followHandicaps(true);   // every game's strokes match the handicaps (after the games have their Slope and Rating)
       stampHoleTimes();   // note when each new hole was scored, for the live feed
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
@@ -5631,25 +5633,113 @@
       return rows;
     }
 
+    // ----- Strokes in the games -----
     // Every game's strokes, the official way: round each handicap (halves up), then take off the lowest.
     // e.g. 8.4 and 12.6 are 8 and 13, so 5 strokes
-    function setStrokes(players, handicaps) {
+    function strokesOffLowest(handicaps) {
       const whole = handicaps.map(roundHalfUp);
       const lowest = Math.min.apply(null, whole);
-      players.forEach(function (p, i) { p.strokes = String(whole[i] - lowest); });
+      return whole.map(function (n) { return String(n - lowest); });
     }
 
-    // Strokes from the handicaps typed on Best ball: each one minus the lowest (left as they are if any is missing).
-    // course: the side game (it carries Best ball's Slope and Rating)
-    function strokesFromBestBall(players, course, bb) {
-      const handicaps = players.map(function (p) {
+    // Fill in everyone's strokes. auto: worked out, so they follow the handicaps from now on (false = typed by hand)
+    function setStrokes(players, handicaps) {
+      const worked = strokesOffLowest(handicaps);
+      players.forEach(function (p, i) { p.strokes = worked[i]; p.auto = true; });
+    }
+
+    function rosterHandicaps(players, course) {
+      return players.map(function (p) {
+        const side = (p.key || "").slice(0, 1), id = (p.key || "").slice(2);
+        const player = roster[side] && roster[side].find(function (x) { return x.id === id; });
+        return player ? courseHandicap(handicapNumber(player.handicap), course) : NaN;
+      });
+    }
+
+    function bestBallHandicaps(players, course, bb) {
+      return players.map(function (p) {
         const parts = (p.key || "").split(":");
         const team = bb.teams[parts[0]];
         const player = team && team.players[parseInt(parts[1], 10)];
         return player ? courseHandicap(handicapNumber(player.hcp), course) : NaN;
       });
-      if (handicaps.some(isNaN)) return;
-      setStrokes(players, handicaps);
+    }
+
+    // Each player's handicap for a game, from wherever that game gets them: its Best ball group,
+    // its group card's roster, or its own list. NaN = not known
+    function gameHandicaps(game) {
+      if (game.bb && ninesGames[game.bb.game]) return bestBallHandicaps(game.players, game, ninesGames[game.bb.game]);
+      if (game.card) return rosterHandicaps(game.players, game);
+      return game.players.map(function (p) { return courseHandicap(handicapNumber(p.hcp), game); });
+    }
+
+    // The strokes a game should have, or null while a handicap is missing
+    function workedOutStrokes(game) {
+      const handicaps = gameHandicaps(game);
+      return handicaps.length && !handicaps.some(isNaN) ? strokesOffLowest(handicaps) : null;
+    }
+
+    // Before every redraw: keep every game's strokes in step with the handicaps, like the cup's shots.
+    // Left alone: finished games (they're settled), and strokes somebody typed.
+    // adopt: also look at games from before this was kept track of. false while someone is typing a handicap,
+    // so a half-typed number can't match by accident.
+    function followHandicaps(adopt) {
+      for (const game of Object.values(ninesGames)) {
+        if (game.finished) continue;
+        // Handicaps copied from the trip's players (or Who's playing) follow that list
+        const people = game.type === "bestball"
+          ? Object.values(game.teams).reduce(function (list, team) { return list.concat(team.players); }, [])
+          : isLinked(game) ? [] : game.players;
+        for (const p of people) {
+          const now = rosterHandicap(p.name);
+          if (!now) continue;
+          if (adopt && (!p.hcp || p.hcp === now)) p.listed = true;
+          if (p.listed) p.hcp = now;
+        }
+      }
+      for (const game of Object.values(ninesGames)) {
+        if (game.finished || game.type === "bestball") continue;   // best ball works its shots out as it goes
+        const worked = workedOutStrokes(game);
+        if (!worked) continue;
+        if (adopt) adoptStrokes(game, worked);
+        game.players.forEach(function (p, i) { if (p.auto) p.strokes = worked[i]; });
+      }
+    }
+
+    // Strokes nobody has marked as typed or worked out: a game waiting for a handicap (all blank), or one from
+    // before this was kept track of. They count as worked out if they're what TripCup would have filled in,
+    // now or under its older sum (subtract, then round).
+    function adoptStrokes(game, worked) {
+      const handicaps = gameHandicaps(game);
+      const lowest = Math.min.apply(null, handicaps);
+      const unmarked = game.players.map(function (p, i) { return i; }).filter(function (i) { return typeof game.players[i].auto !== "boolean"; });
+      const all = function (fits) { return unmarked.every(function (i) { return fits(game.players[i].strokes, i); }); };
+      if (all(function (strokes) { return strokes === ""; }) ||
+          all(function (strokes, i) { return strokes === worked[i]; }) ||
+          all(function (strokes, i) { return strokes === String(roundHalfUp(handicaps[i] - lowest)); })) {
+        for (const i of unmarked) game.players[i].auto = true;
+      }
+    }
+
+    // Someone typed a player's strokes: keep them. Emptying the box goes back to the worked-out number.
+    function typeStrokes(player, text) {
+      player.strokes = text.trim();
+      if (player.strokes) player.auto = false;
+      else delete player.auto;
+    }
+
+    // A name picked in a game's setup: take that player's handicap (and drop the last player's)
+    function takeListedHandicap(player) {
+      const hcp = rosterHandicap(player.name);
+      if (hcp) { player.hcp = hcp; player.listed = true; }
+      else if (player.listed) { player.hcp = ""; delete player.listed; }
+    }
+
+    // Strokes from the handicaps typed on Best ball: each one minus the lowest (left as they are if any is missing).
+    // course: the side game (it carries Best ball's Slope and Rating)
+    function strokesFromBestBall(players, course, bb) {
+      const handicaps = bestBallHandicaps(players, course, bb);
+      if (!handicaps.some(isNaN)) setStrokes(players, handicaps);
     }
 
     // The side games linked to one Best ball group, oldest first
@@ -5803,39 +5893,30 @@
         .sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
     }
 
-    // After a round's or game's Slope, Rating or course changes: refill the strokes of side games
-    // that come from handicaps (linked to that round's cards, or the game itself), so they use the new numbers
+    // After a round's or game's Slope, Rating or course changes: pass them on to the side games linked
+    // to it, then work out the strokes again (typed ones stay)
     function courseNumbersChanged(obj) {
       for (const id of Object.keys(ninesGames)) {
         const game = ninesGames[id];
-        if (game.type === "bestball") continue;   // best ball works its shots out as it goes
-        if (game === obj) {
-          strokesFromGameHandicaps(id);   // only when every player has a pasted handicap
-        } else if (game.bb && ninesGames[game.bb.game] === obj) {
+        if (game.bb && ninesGames[game.bb.game] === obj) {
           syncBestBallLink(game);
-          strokesFromBestBall(game.players, game, obj);
         } else if (game.card) {
           const found = findCard(game.card);
           if (found && found.round === obj) {
             game.slope = obj.slope;
             game.rating = obj.rating;
             game.pars = obj.pars.slice();
-            strokesFromHandicaps(game.players, obj);
           }
         }
       }
+      followHandicaps(false);
     }
 
     // Strokes from the roster handicaps: each handicap minus the lowest (blank if any is missing).
     // course: the round or game, so Slope and Rating (if filled in) turn them into course handicaps
     function strokesFromHandicaps(players, course) {
-      const handicaps = players.map(function (p) {
-        const side = p.key.slice(0, 1), id = p.key.slice(2);
-        const player = roster[side] && roster[side].find(function (x) { return x.id === id; });
-        return player ? courseHandicap(handicapNumber(player.handicap), course) : NaN;
-      });
-      if (handicaps.some(isNaN)) return;
-      setStrokes(players, handicaps);
+      const handicaps = rosterHandicaps(players, course);
+      if (!handicaps.some(isNaN)) setStrokes(players, handicaps);
     }
 
     // Start a side game that uses a card's players and scores, then open its setup on the Games tab
@@ -10122,6 +10203,8 @@
           if (typeof p.strokes === "string") game.players[i].strokes = p.strokes;
           if (typeof p.hcp === "string" && p.hcp) game.players[i].hcp = p.hcp;   // pasted from GHIN
           if (typeof p.key === "string") game.players[i].key = p.key;   // a linked game's row on the card
+          if (typeof p.auto === "boolean") game.players[i].auto = p.auto;   // strokes: true = worked out, false = typed
+          if (p.listed === true) game.players[i].listed = true;   // the handicap follows the trip's players
         }
       }
       if (typeof saved.card === "string" && /^c[a-z0-9]+$/.test(saved.card)) game.card = saved.card;
@@ -10574,6 +10657,7 @@
         handicapBox.setAttribute("aria-label", "Handicap for " + (player.name || "player"));
         handicapBox.addEventListener("input", function () {
           player.hcp = handicapBox.value.trim();
+          followHandicaps(false);
           saveTrip();
         });
         row.appendChild(handicapBox);
@@ -10974,6 +11058,7 @@
         team.players.forEach(function (p, i) {
           const s = Array.isArray(t.players) && t.players[i] ? t.players[i] : {};
           for (const key of ["name", "hcp", "shots"]) if (typeof s[key] === "string") p[key] = s[key];
+          if (s.listed === true) p.listed = true;   // the handicap follows the trip's players
         });
         if (Array.isArray(t.scores)) {
           team.scores = t.scores.slice(0, HOLES_PER_MATCH).map(function (s) {
@@ -11304,18 +11389,19 @@
             name.addEventListener("input", function () { player.name = name.value; saveNines(); });
             // Picking someone from the trip's players fills in their handicap
             name.addEventListener("change", function () {
-              const hcp = rosterHandicap(name.value);
-              if (hcp && !player.hcp) {
-                player.hcp = hcp;
+              const before = player.hcp;
+              takeListedHandicap(player);
+              const hcp = player.hcp;
+              if (hcp !== before) {
                 if (!typed) number.value = hcp;
-                if (typed && !player.shots) { player.shots = String(Math.max(0, roundHalfUp(handicapNumber(hcp)))); number.value = player.shots; }
+                if (typed && hcp && !player.shots) { player.shots = String(Math.max(0, roundHalfUp(handicapNumber(hcp)))); number.value = player.shots; }
                 showShots();
                 saveNines();
               }
             });
             number.addEventListener("input", function () {
               if (typed) player.shots = number.value.trim();
-              else player.hcp = number.value.trim();
+              else { player.hcp = number.value.trim(); delete player.listed; }   // typed here: this game keeps it
               showShots();
               saveNines();
             });
@@ -11785,7 +11871,8 @@
         strokes.value = chosen ? chosen.strokes : "";
         strokes.disabled = !chosen;
         strokes.setAttribute("aria-label", row.name + " strokes");
-        strokes.addEventListener("input", function () { chosen.strokes = strokes.value.trim(); saveNines(); });
+        strokes.addEventListener("input", function () { typeStrokes(chosen, strokes.value); refreshShotHints(); saveNines(); });
+        strokes.addEventListener("blur", function () { drawStrokesAgain(strokes, chosen); });
         const strokesLabel = document.createElement("span");
         strokesLabel.className = "nines-strokes-label";
         strokesLabel.textContent = "strokes";
@@ -11814,6 +11901,40 @@
     }
 
     // Setup: the players and their strokes, the rules and the course
+    // An emptied strokes box shows the worked-out number once you leave it
+    function drawStrokesAgain(box, player) {
+      if (!player || box.value.trim()) return;
+      followHandicaps(true);
+      box.value = player.strokes;
+      refreshShotHints();
+      saveNines();
+    }
+
+    // When a game's strokes aren't what the handicaps give: say so, with a way back (like the cup's shots)
+    function makeStrokesNote(game) {
+      const note = document.createElement("div");
+      note.className = "typed-note";
+      note.style.margin = "10px 4px 0";
+      const words = document.createElement("span");
+      const back = document.createElement("button");
+      back.textContent = "Use worked out";
+      back.addEventListener("click", function () {
+        setStrokes(game.players, gameHandicaps(game));
+        drawTrip();
+      });
+      note.appendChild(words);
+      note.appendChild(back);
+      const show = function () {
+        const worked = workedOutStrokes(game);
+        note.hidden = !worked || game.players.every(function (p, i) { return (p.strokes || "0") === worked[i]; });
+        if (!note.hidden) words.textContent = "From the handicaps: " +
+          game.players.map(function (p, i) { return (p.name.trim() || "Player " + (i + 1)) + " " + worked[i]; }).join(", ") + ".";
+      };
+      show();
+      liveLines.push({ element: note, update: show });
+      return note;
+    }
+
     function makeNinesSetup() {
       const box = document.createElement("div");
       box.className = "nines";
@@ -11868,10 +11989,8 @@
           // Picking someone from the trip's players (or the round's list) fills in their handicap;
           // once everyone has one, the strokes are worked out
           name.addEventListener("change", function () {
-            const hcp = rosterHandicap(name.value);
-            if (!hcp || nines.players[i].hcp) return;
-            nines.players[i].hcp = hcp;
-            strokesFromGameHandicaps(ninesHere.game);
+            takeListedHandicap(nines.players[i]);
+            followHandicaps(true);
             saveNines();
             refreshShotHints();
           });
@@ -11883,7 +12002,8 @@
           strokes.value = nines.players[i].strokes;
           strokes.className = "nines-strokes";
           strokes.setAttribute("aria-label", "Player " + (i + 1) + " strokes");
-          strokes.addEventListener("input", function () { nines.players[i].strokes = strokes.value.trim(); saveNines(); });
+          strokes.addEventListener("input", function () { typeStrokes(nines.players[i], strokes.value); refreshShotHints(); saveNines(); });
+          strokes.addEventListener("blur", function () { drawStrokesAgain(strokes, nines.players[i]); });
           // Slope or Rating typed below: the strokes are worked out again from pasted handicaps
           liveLines.push({ element: strokes, update: function () {
             if (document.activeElement !== strokes) strokes.value = nines.players[i].strokes;
@@ -11898,9 +12018,10 @@
         }
         box.appendChild(group);
       }
+      box.appendChild(makeStrokesNote(nines));
       box.appendChild(makeGameGhinButton(ninesHere.game));
       box.appendChild(ninesNote("Strokes: your handicap minus the lowest handicap in the group. The lowest player gets 0. " +
-        "Strokes go on the hardest holes first (stroke index 1, 2, 3 …)."));
+        "They follow the handicaps; type over one to keep your own number. Strokes go on the hardest holes first (stroke index 1, 2, 3 …)."));
       if (type === "nassau") {
         box.appendChild(ninesNote(playerCount() === 4
           ? "Teams: players 1 & 2 against players 3 & 4, best net ball on each hole."
@@ -13512,6 +13633,7 @@
                 const player = g && g.teams[teamId] && g.teams[teamId].players[i];
                 if (!player) return;
                 player.hcp = golfer.index;
+                delete player.listed;
                 // Typing shots instead? Fill those in too (full handicap)
                 if (g.allowance === 0) player.shots = String(Math.max(0, wholeHandicap(golfer.index) || 0));
               } });
@@ -13522,7 +13644,7 @@
           list.push({ key: "p" + i, name: p.name, current: p.hcp || "",
             apply: function (golfer) {
               const g = ninesGames[gameId];
-              if (g && g.players[i]) g.players[i].hcp = golfer.index;
+              if (g && g.players[i]) { g.players[i].hcp = golfer.index; delete g.players[i].listed; }
             } });
         });
       }

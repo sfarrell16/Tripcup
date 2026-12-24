@@ -129,6 +129,13 @@ It's a side project and a possible small business later.
   `fillDemoHistory()` opens each of `demoPastTrips()` in turn and saves it with the app's own snapshot functions.
   Share, join, create a shared trip, Finish trip and Start over are blocked in the demo (`demoBlocked()`); buttons that send a
   picture show it instead (`demoPicture()`).
+- TV leaderboard: `?tv` (type the trip code), `?tv=CODE`, or `?tv=DEMO`; on the phone it's Share › Show on a TV (`showOnTv()`), and a Tour row.
+  View only: `tvMode` (top of the script) swaps `localStorage` for a blank copy in memory, so it can't touch the trip saved on that device,
+  and `syncLocalChanges()`/`sendPending()` stop at once. `drawTrip()` hands over to `drawTv()` before drawing any phone screens.
+  `tvRounds()` picks the rounds to show (being played; else last results and who's next, taking turns every 15 seconds), `tvPips()` the
+  points bar, `drawTvGames()` replaces the cup in Just a round. Laid out at 1920 x 1080 and scaled (`fitTv()`, long names shrink).
+  Lettering is Barlow Condensed from Google Fonts, loaded only on the TV. No flex `gap` there: TV browsers can be old.
+  Never shows money. Not built yet: choosing what it shows. The mockup came first (Claude artifact "TripCup TV leaderboard").
 
 ## Scoring rules (defaults)
 

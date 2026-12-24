@@ -3514,6 +3514,78 @@
     body.sunlight .icon-badge { background: #ececec; color: #000; }
     body.sunlight #top-buttons button, body.sunlight #sun-toggle, body.sunlight #go-home { box-shadow: none; border: 2px solid #000; }
     body.sunlight #sun-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ---------- The TV leaderboard (…/Tripcup/?tv) ----------
+       Laid out once at 1920 × 1080 and scaled to fit whatever screen it's on, like zooming a sheet to fit.
+       TV browsers can be old, so spacing uses margins rather than flex "gap". */
+    #tv { display: none; }
+    body.tv #celebration .trophy { font-size: 13vh; line-height: 1; }
+    body.tv #celebration h2 { margin: 0; font-size: 10vh; line-height: 1.1; }
+    body.tv #celebration .final-score { font-size: 6vh; }
+    body.tv #celebration img { width: auto; max-width: 80vw; height: 42vh; }
+    body.tv { overflow: hidden; background: #0f1f18; padding: 0; margin: 0; }
+    body.tv > :not(#tv):not(#celebration) { display: none !important; }
+    body.tv #tv { display: block; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 90; overflow: hidden; background: #0f1f18; color: #fff; }
+    #tv-stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; box-sizing: border-box;
+      padding: 44px 64px; display: flex; flex-direction: column; justify-content: space-between;
+      font-family: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+    .tv-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-size: 44px; color: #c9d6ce; }
+    .tv-title { margin: 0 30px; font-size: 60px; font-weight: 700; color: #fff; white-space: nowrap; }
+    .tv-live { display: flex; align-items: center; justify-content: flex-end; }
+    .tv-live i { width: 20px; height: 20px; margin-right: 16px; border-radius: 50%; background: #5fd38a; }
+    .tv-live.off { color: #f2c94c; }
+    .tv-live.off i { background: #f2c94c; }
+    .tv-cup { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 12px; }
+    .tv-team { height: 264px; box-sizing: border-box; padding: 0 160px 0 44px; border-radius: 20px 0 0 20px; display: flex; align-items: center; justify-content: space-between; }
+    .tv-team.b { padding: 0 44px 0 160px; border-radius: 0 20px 20px 0; flex-direction: row-reverse; text-align: right; }
+    .tv-name { width: 370px; max-height: 176px; font-size: 92px; font-weight: 700; }
+    .tv-now { white-space: nowrap; height: 42px; margin-top: 14px; font-size: 42px; color: rgba(255, 255, 255, 0.88); }
+    .tv-points { font-size: 250px; line-height: 0.9; font-weight: 700; white-space: nowrap; }
+    .tv-target { position: absolute; left: 50%; top: 50%; width: 176px; height: 176px; margin: -88px 0 0 -88px; border-radius: 50%; background: #0f1f18;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 34px; color: #c9d6ce; }
+    .tv-target b { font-size: 84px; font-weight: 700; color: #f2c94c; }
+    .tv-pips { display: flex; height: 26px; margin: 18px -3px 0; }
+    .tv-pips span { flex: 1; margin: 0 3px; border-radius: 5px; box-sizing: border-box; border: 4px solid transparent; }
+    .tv-rows { height: 440px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 16px; align-content: center; }
+    .tv-row { box-sizing: border-box; padding: 0 32px; border-radius: 16px; background: #1b3027; display: grid; grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr); grid-column-gap: 20px; align-items: center; }
+    .tv-who { font-size: 62px; font-weight: 500; color: #b4c3ba; white-space: nowrap; }
+    .tv-who.two { font-size: 48px; line-height: 1.08; }
+    .tv-who.ahead { font-weight: 700; color: #fff; }
+    .tv-who.waiting { color: #fff; }
+    .tv-who.b { text-align: right; }
+    .tv-state { text-align: center; font-size: 32px; color: #c9d6ce; white-space: nowrap; }
+    .tv-state b { display: block; padding: 8px 0; border-radius: 12px; font-size: 56px; font-weight: 700; color: #fff; background: #34493f; }
+    .tv-state b.words { font-size: 40px; }
+    .tv-state b + span { display: block; margin-top: 8px; }
+    .tv-rows.tight .tv-who { font-size: 44px; }
+    .tv-rows.tight .tv-state { display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .tv-rows.tight .tv-state b { min-width: 104px; padding: 6px 10px; font-size: 38px; }
+    .tv-rows.tight .tv-state b.words { font-size: 30px; }
+    .tv-rows.tight .tv-state b + span { margin: 0 0 0 12px; }
+    .tv-rows.games { height: 770px; }
+    .tv-rows.games .tv-row { display: block; height: 220px; padding: 30px 36px; }
+    .tv-game-type { font-size: 42px; color: #f2c94c; }
+    .tv-game-lead { margin-top: 14px; font-size: 62px; font-weight: 700; white-space: nowrap; }
+    .tv-game-who { margin-top: 14px; font-size: 38px; color: #b4c3ba; white-space: nowrap; }
+    .tv-foot { height: 46px; display: flex; justify-content: space-between; font-size: 42px; white-space: nowrap; }
+    .tv-foot span span { margin-right: 16px; color: #f2c94c; }
+    .tv-note { align-self: center; margin: auto; max-width: 1300px; text-align: center; font-size: 52px; line-height: 1.3; color: #c9d6ce; }
+    .tv-big { margin: 0 0 24px; font-size: 110px; line-height: 1; font-weight: 700; color: #fff; }
+    .tv-note input { display: block; width: 640px; height: 150px; margin: 48px auto 28px; box-sizing: border-box; border: 0; border-radius: 20px; background: #fff; color: #10281a;
+      font: inherit; font-size: 110px; font-weight: 700; letter-spacing: 12px; text-align: center; text-transform: uppercase; }
+    .tv-note button { width: 640px; height: 110px; border: 0; border-radius: 20px; background: #f2c94c; color: #10281a; font: inherit; font-size: 56px; font-weight: 700; }
+    .tv-note input:focus, .tv-note button:focus, #tv-tools button:focus { outline: 8px solid #7fb2ff; }
+    .tv-problem { min-height: 68px; color: #ffb4ab; }
+    /* Full screen and Close: only after a tap or a mouse move, so they aren't on show all day */
+    #tv-tools { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; }
+    #tv.awake #tv-tools { display: block; }
+    #tv-tools button { min-height: 48px; margin: 0 6px; padding: 0 20px; border: 0; border-radius: 24px; background: #fff; color: #10281a; font-size: 17px; font-weight: 700; }
+    #tv-tools button[hidden] { display: none; }
+    .tv-steps { margin: 4px 0 16px; padding: 4px 16px; border-radius: 12px; background: var(--field); text-align: left; }
+    .tv-steps div { padding: 12px 0; font-size: 15px; color: var(--muted); }
+    .tv-steps div + div { border-top: 1px solid var(--line-strong); }
+    .tv-steps b { display: block; margin-top: 4px; font-size: 17px; color: var(--ink); overflow-wrap: anywhere; }
+    .tv-steps .tv-code { font-size: 34px; letter-spacing: 4px; color: var(--accent-ink); }
   </style>
 </head>
 
@@ -3594,6 +3666,9 @@
     <div class="welcome-fine">Free · no accounts · no app store</div>
   </div>
   <div id="sync-status"></div>
+
+  <!-- The TV leaderboard fills the whole screen when the address ends in ?tv. Drawn by drawTv() -->
+  <div id="tv"></div>
 
   <!-- Scoring view only: switch between the match cards and the leaderboard -->
   <div id="tabs">
@@ -3692,6 +3767,7 @@
         <li>Tap a match to jump to it and score it.</li>
         <li>Bright sun? Tap the <b>sun button</b> at the top for Sunlight mode: black and white with bold outlines, easier to read outdoors. Tap it again to turn it off. (Dark mode follows your phone's own setting.)</li>
         <li>Tap the share button at the top right (next to the pencil) to send the score to your group chat: <b>Picture + link</b> sends a picture of the scoreboard (with the join code if the trip is shared), <b>Just the text</b> sends every match's status as a message.</li>
+        <li><b>Show on a TV</b> (also under the share button) puts a big live scoreboard on the TV at the house. Open the address it shows in the TV's web browser and type the trip code. No browser on the TV? Plug in a laptop, or open it on a phone and mirror it. The TV only shows scores: nobody can change anything from it.</li>
         <li><b>Player records</b> show each player's Won-Lost-Halved from finished matches, like "2-1-0 · 2 pts". Partners both get the result.</li>
       </ul>
     </section>
@@ -3827,6 +3903,21 @@
   <button id="start-over">Start over (clear everything)</button>
 
   <script>
+    // ---------- TV leaderboard: the first step ----------
+    // …/Tripcup/?tv shows the big-screen scoreboard. A TV only looks: it works from a blank scratch copy of
+    // the storage, kept in memory, so it can't change the trip saved on this device, and it never sends anything.
+    const tvMode = new URLSearchParams(location.search).has("tv");
+    if (tvMode) {
+      const scratch = {};
+      Object.defineProperty(window, "localStorage", { configurable: true, value: {
+        getItem: function (key) { return key in scratch ? scratch[key] : null; },
+        setItem: function (key, value) { scratch[key] = String(value); },
+        removeItem: function (key) { delete scratch[key]; },
+        key: function (i) { return Object.keys(scratch)[i] || null; },
+        get length() { return Object.keys(scratch).length; }
+      } });
+    }
+
     // How many holes in a match.
     const HOLES_PER_MATCH = 18;
 
@@ -5199,6 +5290,12 @@
       syncRoundCourse();   // just a round: games not started yet take the round's course
       followHandicaps(true);   // every game's strokes match the handicaps (after the games have their Slope and Rating)
       stampHoleTimes();   // note when each new hole was scored, for the live feed
+      if (tvMode) {   // the TV has one screen of its own, and nothing to save
+        applyColours(document.documentElement, teamColours.a, teamColours.b);
+        drawTotals();   // (starts the celebration when the cup is won)
+        drawTv();
+        return;
+      }
       // The page's look switches between the two views with one class on <body>
       document.body.classList.toggle("editing", editing);
       document.body.classList.toggle("playing", !editing);
@@ -13982,6 +14079,7 @@
         layer.appendChild(piece);
       }
       layer.hidden = false;
+      if (tvMode) setTimeout(function () { layer.hidden = true; }, 45000);   // nobody's there to close it on a TV
     }
 
     document.getElementById("celebration-close").addEventListener("click", function () {
@@ -14176,23 +14274,31 @@
     }
 
     document.getElementById("share-score").addEventListener("click", function () {
-      if (roundOnly) { shareRoundLink(); return; }
-      if (demoPicture(drawScorePicture)) return;
-      const text = scoreMessage();
-      // Phones that can share a picture get a choice: the score picture, or the text as before
-      const picture = scorePictureFile();
-      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
-        choose({ title: "Share the score", icon: "share", choices: [
-          { label: "Picture + link", run: function () {
-            // Made again on the tap, so the phone counts the share as the person's own action
-            navigator.share({ files: [scorePictureFile()], text: pictureCaption() }).catch(function () {});
-          } },
-          { label: "Just the text", run: function () {
-            navigator.share({ text: text }).catch(function () {});
-          } }
-        ] });
+      const tv = { label: "Show on a TV", run: showOnTv };
+      if (roundOnly) {
+        choose({ title: "Share this round", icon: "share", choices: [{ label: "Invite players", run: shareRoundLink }, tv] });
         return;
       }
+      if (isDemo()) {
+        choose({ title: "Share the score", icon: "share", choices: [
+          { label: "Picture for the group", run: function () { demoPicture(drawScorePicture); } }, tv] });
+        return;
+      }
+      // Phones that can share a picture get a choice: the score picture, or the text as before
+      const picture = scorePictureFile();
+      const choices = [];
+      if (picture && navigator.canShare && navigator.canShare({ files: [picture] })) {
+        choices.push({ label: "Picture + link", run: function () {
+          // Made again on the tap, so the phone counts the share as the person's own action
+          navigator.share({ files: [scorePictureFile()], text: pictureCaption() }).catch(function () {});
+        } });
+      }
+      choices.push({ label: "Just the text", run: shareScoreText }, tv);
+      choose({ title: "Share the score", icon: "share", choices: choices });
+    });
+
+    function shareScoreText() {
+      const text = scoreMessage();
       // Phones have a built-in share sheet (Messages, WhatsApp...). Use it if there is one.
       if (navigator.share) {
         navigator.share({ text: text }).catch(function () {});   // tapping Cancel is fine
@@ -14208,7 +14314,7 @@
       } else {
         showToCopy("Copy the score", text);
       }
-    });
+    }
 
     // ---------- Score picture ----------
     // A picture of the scoreboard for the group chat, drawn on the phone (an HTML "canvas"
@@ -15160,7 +15266,7 @@
 
     // Called by saveTrip(): work out which cells changed on this phone and queue them up
     function syncLocalChanges(trip) {
-      if (!sharedCode) return;
+      if (!sharedCode || tvMode) return;   // a TV only looks
       const now = toCells(encodeForServer(trip));
       const changed = [];
       for (const address of new Set(Object.keys(now).concat(Object.keys(localCells)))) {
@@ -15186,7 +15292,7 @@
 
     // Send queued changes to the database (one "PATCH" with every changed cell)
     function sendPending() {
-      if (!sharedCode || sending) return;
+      if (!sharedCode || sending || tvMode) return;
       const toSend = Object.keys(pending).filter(function (a) { return !pending[a].sent; });
       if (toSend.length === 0) return;
       const patch = {};
@@ -15228,6 +15334,10 @@
         for (const key of Object.keys(data || {})) setCell(serverCells, base ? base + "/" + key : key, data[key]);
       } else if (base === "") {
         // The full copy (when we first connect, or reconnect after losing signal)
+        if (tvMode && !serverReady) {
+          if (data === null) { tvNoTrip(); return; }
+          lastWinner = undefined;   // a cup that's already won: no celebration just for switching the TV on
+        }
         serverCells = toCells(data || {});
         serverReady = true;
         // Changes we'd already sent are in the database's copy now (or were replaced since)
@@ -15527,6 +15637,7 @@
       // The short label in the top bar
       pill.className = state;
       pill.innerHTML = '<span class="status-dot ' + state + '"></span>';
+      if (tvMode) drawTvLive();
       pill.append({ live: "LIVE", sending: "SENDING", offline: "OFFLINE", error: "PROBLEM" }[state]);
     }
 
@@ -16181,7 +16292,8 @@
         ["trophy", "gold", "Leaders and Live feed", "Birdies, lead changes, reactions and awards", function () { screen = "leaderboard"; }],
         ["clock", "blue", "Past trips", "Final results and awards, kept for good", function () { screen = "history"; historyView = "trips"; resultsTrip = "tdemo2"; }],
         ["medal", "gold", "All-time records", "Who beats who, trip after trip", function () { screen = "history"; historyView = "alltime"; }],
-        ["trend", "green", "Season stats", "Wins and money from every side game", function () { screen = "history"; historyView = "stats"; }]
+        ["trend", "green", "Season stats", "Wins and money from every side game", function () { screen = "history"; historyView = "stats"; }],
+        ["broadcast", "blue", "TV leaderboard", "A big live scoreboard for the house", function () { openTv("DEMO"); }]
       ] },
       { title: "Set up", stops: [
         ["edit", "blue", "Captain's setup", "Players, handicaps, courses and pairings", function () { editing = true; rosterOpen = true; }]
@@ -16289,6 +16401,347 @@
     // A demo left open from before its contents changed: swap in the new one
     if (isDemo() && localStorage.getItem(DEMO_KEY) !== DEMO_VERSION) fillDemo();
     document.getElementById("demo-strip").hidden = !isDemo();
+
+    // ---------- TV leaderboard ----------
+    // A big scoreboard for the TV at the house: …/Tripcup/?tv, then the trip code. It's the same app and the same
+    // live connection as the phones, drawn differently. See tvMode at the top of the script: it only looks.
+    let tvTurn = 0;          // which page is showing (they take turns when there's more than one)
+    let tvProblem = "";      // why we're back at the code screen
+
+    // The rounds worth showing: everything being played now. Nothing being played? The last round's
+    // results take turns with who plays next.
+    function tvRounds() {
+      const withMatches = rounds.filter(function (round) { return round.matches.length > 0; });
+      const started = withMatches.filter(function (round) { return round.matches.some(function (m) { return m.holes.length > 0; }); });
+      const live = started.filter(function (round) { return !roundFinished(round); });
+      if (live.length) return live;
+      return started.slice(-1).concat(withMatches.filter(function (round) { return !started.includes(round); }).slice(0, 1));
+    }
+
+    // The points bar, one box per point, as two halves each (a halved match is half a box):
+    // "A" won, "a" leading now, "-" open, "b", "B". From the left for Team A, from the right for Team B.
+    function tvPips(total, won, now) {
+      const halves = [];
+      for (let i = 0; i < total * 2; i++) {
+        const x = (i + 0.5) / 2;
+        halves.push(x < won.a ? "A" : x > total - won.b ? "B" : x < now.a ? "a" : x > total - now.b ? "b" : "-");
+      }
+      const pips = [];
+      for (let i = 0; i < halves.length; i += 2) pips.push(halves[i] + halves[i + 1]);
+      return pips;
+    }
+
+    function drawTv() {
+      const box = document.getElementById("tv");
+      let stage = document.getElementById("tv-stage");
+      if (!stage) {
+        box.innerHTML = '<div id="tv-stage"></div><div id="tv-tools"></div>';
+        stage = document.getElementById("tv-stage");
+        makeTvTools();
+      }
+      if (!sharedCode && !isDemo()) { drawTvCode(stage); return; }
+      stage.innerHTML = "";
+      if (!serverReady && !isDemo()) {
+        const note = addEl(stage, "div", "tv-note");
+        addEl(note, "div", "tv-big", "Connecting…");
+        addEl(note, "div", "", "If this stays here, check the TV's Wi-Fi.");
+        return;
+      }
+
+      const pages = roundOnly ? [] : tvRounds();
+      const round = pages.length ? pages[tvTurn % pages.length] : null;
+      const top = addEl(stage, "div", "tv-top");
+      const started = round && round.matches.some(function (m) { return m.holes.length > 0; });
+      addEl(top, "div", "", round ? (started ? "" : "Up next: ") + (round.name || round.format) : "");
+      addEl(top, "div", "tv-title", tripNameInput.value.trim() || "TripCup");
+      addEl(top, "div", "tv-live").id = "tv-live";
+      drawTvLive();
+
+      if (roundOnly) drawTvGames(stage);
+      else {
+        drawTvCup(stage);
+        drawTvMatches(stage, round);
+        drawTvFoot(stage);
+      }
+      fitTv(stage);
+    }
+
+    // The cup: both teams, the target, and the points bar
+    function drawTvCup(stage) {
+      const score = cupScore(), now = projectedPoints();
+      const total = rounds.reduce(function (sum, round) { return sum + round.matches.length; }, 0);
+      const wrap = addEl(stage, "div", "");
+      const cup = addEl(wrap, "div", "tv-cup");
+      const colours = {};
+      for (const side of ["a", "b"]) {
+        colours[side] = tvColour(side);
+        const team = addEl(cup, "div", "tv-team " + side);
+        team.style.background = colours[side];
+        const words = addEl(team, "div", "");
+        addEl(words, "div", "tv-name tv-fit", side === "a" ? nameA() : nameB());
+        const extra = now[side] - score[side];
+        addEl(words, "div", "tv-now", score.winner === side ? "Win the cup!" : !score.winner && now.live && extra > 0 ? "+" + formatPoints(extra) + " if it ended now" : "");
+        // 3 and 14 are big; 3½ and 20½ get smaller so they stay clear of the middle
+        const points = addEl(team, "div", "tv-points", formatPoints(score[side]));
+        points.style.fontSize = [250, 220, 160][Math.min(points.textContent.length, 3) - 1] + "px";
+      }
+      const target = addEl(cup, "div", "tv-target");
+      target.append("First to");
+      addEl(target, "b", "", formatPoints(score.target));
+
+      if (total < 1 || total > 60) return;
+      const paint = { A: mixColours(colours.a, "#ffffff", 0.3), B: mixColours(colours.b, "#ffffff", 0.3), "-": "#2a4237" };
+      const bar = addEl(wrap, "div", "tv-pips");
+      for (const pip of tvPips(total, score, now)) {
+        const el = addEl(bar, "span", "");
+        const left = pip[0], right = pip[1];
+        if (left === right && (left === "a" || left === "b")) {
+          el.style.borderColor = paint[left.toUpperCase()];   // leading, not won yet: an outline
+        } else {
+          // Leading by half a box: a darker shade of the team's colour, as an outline wouldn't fit
+          const fill = function (x) { return paint[x] || mixColours(paint[x.toUpperCase()], "#0f1f18", 0.55); };
+          el.style.background = left === right ? fill(left) : "linear-gradient(90deg, " + fill(left) + " 50%, " + fill(right) + " 50%)";
+          el.style.borderWidth = "0";
+        }
+      }
+    }
+
+    function tvColour(side) {
+      const key = teamColours[side];
+      const found = TEAM_COLOURS.find(function (c) { return c.key === key; });
+      return found ? found.main : side === "a" ? "#1f4e9c" : "#b3261e";
+    }
+
+    // One round's matches, two to a line
+    function drawTvMatches(stage, round) {
+      const lines = round ? Math.ceil(round.matches.length / 2) : 0;
+      const tight = lines > 3;   // 7 or more matches: thinner rows, and partners on one line
+      const list = addEl(stage, "div", "tv-rows" + (tight ? " tight" : ""));
+      if (!round) return;
+      const height = Math.min(146, Math.floor((440 - 16 * (lines - 1)) / lines));
+      for (const match of round.matches) {
+        const m = matchInfo(match);
+        const ahead = m.lead > 0 ? "a" : m.lead < 0 ? "b" : "";
+        const row = addEl(list, "div", "tv-row");
+        row.style.height = height + "px";
+        const who = {};
+        for (const side of ["a", "b"]) {
+          const names = sidePlayers(round, match, side);
+          if (!names.length) names.push(side === "a" ? nameA() : nameB());
+          const shown = tight ? [names.join(" & ")] : names;
+          who[side] = document.createElement("div");
+          who[side].className = "tv-who " + side + (shown.length > 1 ? " two" : "") + (ahead === side ? " ahead" : m.played ? "" : " waiting");
+          for (const name of shown) addEl(who[side], "div", "tv-fit", name);
+        }
+        const state = document.createElement("div");
+        state.className = "tv-state";
+        const by = Math.abs(m.lead);
+        const text = !m.played ? "v" : m.finished ? shortStatus(match) : by ? by + " UP" : "AS";
+        const tag = addEl(state, "b", text === "Halved" ? "words" : "", text);
+        if (ahead) tag.style.background = tvColour(ahead);
+        if (m.played) addEl(state, "span", "", m.finished ? "Final" : "thru " + m.played);
+        row.appendChild(who.a);
+        row.appendChild(state);
+        row.appendChild(who.b);
+      }
+    }
+
+    // The unfinished side games that have scores
+    function tvGames() {
+      return Object.keys(ninesGames).filter(function (id) {
+        return !ninesGames[id].finished && ninesSummary(ninesGames[id]) !== "Not started";
+      }).sort(function (x, y) { return ninesGames[x].created - ninesGames[y].created; });
+    }
+
+    // Along the bottom: the latest thing that happened, and two side games (they take turns)
+    function drawTvFoot(stage) {
+      const foot = addEl(stage, "div", "tv-foot");
+      const add = function (label, text) {
+        const item = addEl(foot, "span", "");
+        addEl(item, "span", "", label);
+        item.append(text);
+      };
+      const latest = feedMoments()[0];
+      if (latest) add("Latest", latest.parts.map(function (part) { return typeof part === "string" ? part : part.text; }).join(""));
+      const games = tvGames();
+      for (let k = 0; k < Math.min(2, games.length); k++) {
+        const game = ninesGames[games[(tvTurn * 2 + k) % games.length]];
+        add(GAME_TYPES[game.type].name, ninesSummary(game).split(" · thru ")[0]);
+      }
+    }
+
+    // Just a round (no cup): the side games fill the screen, six at a time
+    function drawTvGames(stage) {
+      const games = tvGames();
+      const pages = Math.max(1, Math.ceil(games.length / 6));
+      if (!games.length) {
+        const note = addEl(stage, "div", "tv-note");
+        addEl(note, "div", "tv-big", "No scores yet");
+        addEl(note, "div", "", "Games show up here after the first hole.");
+        return;
+      }
+      const list = addEl(stage, "div", "tv-rows games");
+      const page = tvTurn % pages;
+      for (const id of games.slice(page * 6, page * 6 + 6)) {
+        const game = ninesGames[id];
+        const row = addEl(list, "div", "tv-row");
+        addEl(row, "div", "tv-game-type", GAME_TYPES[game.type].name);
+        addEl(row, "div", "tv-game-lead tv-fit", ninesSummary(game));
+        const who = game.type === "bestball"
+          ? bestTeamIds(game).map(function (t) { return bestTeamName(game, t); })
+          : withGame(game, function () { return everyone().map(ninesName); });
+        addEl(row, "div", "tv-game-who tv-fit", who.join(" · "));
+      }
+      drawTvFoot(stage);
+      // The games are already on screen, so the bottom line keeps only the latest news
+      const foot = stage.lastChild;
+      const news = feedMoments().length ? 1 : 0;
+      while (foot.children.length > news) foot.lastChild.remove();
+    }
+
+    // Long names shrink until they fit, and the whole screen is scaled to the TV
+    function fitTv(stage) {
+      stage.querySelectorAll(".tv-fit").forEach(function (el) {
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        // (team names may also take two lines)
+        while ((el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 14) && size > 22) { size -= 2; el.style.fontSize = size + "px"; }
+      });
+      const foot = stage.querySelector(".tv-foot");
+      if (foot) {
+        const room = foot.clientWidth - 60 * (foot.children.length - 1);
+        const used = function () { return Array.from(foot.children).reduce(function (sum, el) { return sum + el.offsetWidth; }, 0); };
+        while (foot.children.length > 1 && used() > room) foot.lastChild.remove();
+      }
+      scaleTv();
+    }
+
+    function scaleTv() {
+      const stage = document.getElementById("tv-stage");
+      if (stage) stage.style.transform = "scale(" + Math.min(window.innerWidth / 1920, window.innerHeight / 1080) + ")";
+    }
+
+    // Top right: Live, or a warning that the scores may be behind
+    function drawTvLive() {
+      const el = document.getElementById("tv-live");
+      if (!el) return;
+      const off = !isDemo() && (syncProblem || (stream && stream.readyState !== 1));
+      el.className = "tv-live" + (off ? " off" : "");
+      el.innerHTML = "<i></i>";
+      el.append(isDemo() ? "Demo" : off ? "Reconnecting" : "Live");
+    }
+
+    // The first screen: type the trip code
+    function drawTvCode(stage) {
+      if (stage.querySelector("input")) return;   // already there: don't wipe what's being typed
+      stage.innerHTML = "";
+      const note = addEl(stage, "form", "tv-note");
+      addEl(note, "div", "tv-big", "TripCup");
+      addEl(note, "div", "", "Type your trip code. It's on the captain's phone, under Share › Show on a TV.");
+      const input = document.createElement("input");
+      input.maxLength = 6;
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", "Trip code");
+      note.appendChild(input);
+      addEl(note, "button", "", "Show the scores").type = "submit";
+      const problem = addEl(note, "div", "tv-problem", tvProblem);
+      note.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const code = cleanCode(input.value);
+        if (code !== "DEMO" && code.length !== 6) { problem.textContent = "Trip codes are 6 letters and numbers."; return; }
+        tvProblem = "";
+        openTv(code);
+      });
+      scaleTv();
+      input.focus();
+    }
+
+    // No trip has this code: back to the code screen
+    function tvNoTrip() {
+      const code = sharedCode;
+      stopSharing();
+      tvProblem = "No trip has the code " + code + ". Check it and try again.";
+      history.replaceState(null, "", location.pathname + "?tv");
+      drawTv();
+    }
+
+    // The code stays in the address, so a refresh (or a TV that restarts) comes straight back to the scores
+    function openTv(code) {
+      location.assign(location.pathname + "?tv" + (code ? "=" + code : ""));
+    }
+
+    // Full screen and Close, shown for a few seconds after a tap or a mouse move
+    function makeTvTools() {
+      const box = document.getElementById("tv"), tools = document.getElementById("tv-tools");
+      const full = addEl(tools, "button", "", "Full screen");
+      full.hidden = !document.documentElement.requestFullscreen;
+      full.addEventListener("click", function () {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen().catch(function () {});
+      });
+      addEl(tools, "button", "", "Close").addEventListener("click", function () { location.assign(location.pathname); });
+      let hide = null;
+      const wake = function () {
+        box.classList.add("awake");
+        clearTimeout(hide);
+        hide = setTimeout(function () { box.classList.remove("awake"); }, 5000);
+      };
+      for (const kind of ["click", "mousemove", "touchstart", "keydown"]) document.addEventListener(kind, wake);
+    }
+
+    // Runs once when the page opens as a TV
+    function startTv() {
+      document.body.classList.add("tv");
+      // The scoreboard lettering. If it can't load, the TV's own narrow letters are used
+      const font = document.createElement("link");
+      font.rel = "stylesheet";
+      font.href = "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap";
+      document.head.appendChild(font);
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { drawTv(); });
+      window.addEventListener("resize", scaleTv);
+      // Pages take turns, and this also keeps the screen fresh
+      setInterval(function () {
+        tvTurn++;
+        if (sharedCode || isDemo()) drawTv();
+      }, 15000);
+      // Ask the screen to stay on (phones and laptops; most TVs ignore it)
+      const stayOn = function () {
+        if (navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").catch(function () {});
+      };
+      stayOn();
+      document.addEventListener("visibilitychange", stayOn);
+    }
+
+    // The phone's side: Share › Show on a TV
+    function showOnTv() {
+      if (isDemo()) { openTv("DEMO"); return; }
+      if (!sharedCode) {
+        ask({ title: "Share this trip first?", text: "The TV gets its scores live, so the trip has to be shared. Anyone with the code can see and score it.",
+          yes: "Share the trip", icon: "broadcast" }, async function () {
+          await createSharedTrip();
+          if (sharedCode) showOnTv();   // no signal: createSharedTrip has said so
+        });
+        return;
+      }
+      openSheet({ title: "Show on a TV", text: "A big live scoreboard. It only shows scores, so nobody can change anything from the TV.",
+        icon: "broadcast", yes: "Open it on this phone", no: "Done", onYes: function () { openTv(sharedCode); } });
+      const steps = document.createElement("div");
+      steps.className = "tv-steps";
+      const step = function (text, value, className) { addEl(addEl(steps, "div", "", text), "b", className || "", value); };
+      step("1. In the TV's web browser, go to", location.host + location.pathname + "?tv");
+      step("2. Type your trip code", sharedCode, "tv-code");
+      addEl(steps, "div", "", "No browser on the TV? Open it here, turn the phone sideways and mirror it, or plug in a laptop.");
+      sheetBox.querySelector("p").after(steps);
+    }
+
+    if (tvMode) {
+      const code = cleanCode(new URLSearchParams(location.search).get("tv") || "");
+      startTv();
+      localStorage.setItem(VIEW_KEY, "play");   // the scoring view, never setup
+      if (code === "DEMO") {
+        fillDemo();
+        localStorage.removeItem(DEMO_TOUR_KEY);   // no pop-ups on a TV
+      } else if (code) sharedCode = code;
+    }
 
     // ---------- Welcome screen ----------
     // A brand-new phone (nothing saved, not sharing, not opened from a join link) sees this first.

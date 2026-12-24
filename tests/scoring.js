@@ -16,7 +16,7 @@ const page = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const FUNCTIONS = [
   // Handicaps and shots
   "handicapNumber", "roundHalfUp", "wholeHandicap", "cleanShots", "parsReady", "parTotal", "courseNumbers", "courseHandicapExact",
-  "courseHandicap", "courseSumText", "niceNumber", "allowanceOf", "pairSharesShots", "playersPerSide", "workOutShots",
+  "courseHandicap", "courseSumText", "niceNumber", "roundingText", "allowanceOf", "pairSharesShots", "playersPerSide", "workOutShots",
   "strokeIndexReady", "shotsOnHole", "setStrokes", "strokesFromHandicaps",
   "strokesFromBestBall", "strokesFromGameHandicaps",
   // The cup
@@ -249,8 +249,8 @@ test("Reading a handicap: 8.4, plus handicaps, blank", function () {
 });
 test("Course handicap: Index × Slope ÷ 113 + (Rating − Par)", function () {
   const course = { slope: "135", rating: "72.8", pars: PAR_72 };
-  same(app.courseHandicap(12.4, course), 16);   // 14.81 + 0.8 = 15.61 → 16
-  same(app.courseHandicap(-2, course), -2);   // +2: −2.39 + 0.8 = −1.59 → −2
+  close(app.courseHandicap(12.4, course), 15.614, "12.4");   // 14.814 + 0.8, not rounded yet
+  close(app.courseHandicap(-2, course), -1.589, "+2");       // −2.389 + 0.8
 });
 test("No Slope or Rating: the handicap is used as typed", function () {
   same(app.courseHandicap(12.4, { slope: "", rating: "", pars: PAR_72 }), 12.4);
@@ -273,10 +273,10 @@ function strokesEachWay(first, second, course) {
 }
 function threeTimes(text) { return [text, text, text]; }   // roster, Best ball, and pasted or typed
 
-test("Game strokes: subtract the lowest first, then round, wherever the handicaps came from", function () {
-  same(strokesEachWay("8.4", "12.6", {}), threeTimes("0 and 4"));    // 4.2 → 4 (not 13 − 8 = 5)
-  same(strokesEachWay("8.4", "12.9", {}), threeTimes("0 and 5"));    // 4.5 → 5: halves round up
-  same(strokesEachWay("+1.2", "10", {}), threeTimes("0 and 11"));    // 10 + 1.2 = 11.2 → 11
+test("Game strokes: round each handicap, then subtract the lowest, wherever the handicaps came from", function () {
+  same(strokesEachWay("8.4", "12.6", {}), threeTimes("0 and 5"));     // 13 − 8
+  same(strokesEachWay("8.4", "12.5", {}), threeTimes("0 and 5"));     // halves round up: 13 − 8
+  same(strokesEachWay("+1.2", "10", {}), threeTimes("0 and 11"));     // 10 − (−1)
 });
 test("Game strokes with Slope and Rating: the difference between course handicaps", function () {
   // 8.4: 10.04 + 0.8 = 10.84 → 11. 12.6: 15.05 + 0.8 = 15.85 → 16.
@@ -297,25 +297,34 @@ test("Singles: full difference", function () {
   same(cupShots("Singles", ["p1", ""], ["p4", ""]), { a: [6, 0], b: [0, 0] });
 });
 test("Four-ball: 90%, off the lowest", function () {
-  // 10.8, 7.2, 13.5 and 5.4. Dee plays off 0; the others are 5.4, 1.8 and 8.1 above her.
-  same(cupShots("Four-ball", ["p1", "p2"], ["p3", "p4"]), { a: [5, 2], b: [8, 0] });
+  // 10.8 → 11, 7.2 → 7, 13.5 → 14, 5.4 → 5. Dee plays off 0.
+  same(cupShots("Four-ball", ["p1", "p2"], ["p3", "p4"]), { a: [6, 2], b: [9, 0] });
 });
 test("Foursomes: half of each pair's total", function () {
-  // (12 + 8) ÷ 2 = 10, (15 + 6) ÷ 2 = 10.5: ½ apart, which rounds up to 1
+  // (12 + 8) ÷ 2 = 10, (15 + 6) ÷ 2 = 10.5 → 11
   same(cupShots("Foursomes", ["p1", "p2"], ["p3", "p4"]), { a: [0, 0], b: [1, 0] });
 });
 test("Scramble: 35% of the lower + 15% of the higher", function () {
-  // 2.8 + 1.8 = 4.6 against 2.1 + 2.25 = 4.35: only 0.25 apart, so no shots
-  same(cupShots("Scramble", ["p1", "p2"], ["p3", "p4"]), { a: [0, 0], b: [0, 0] });
-  // Handicaps 20 and 10 against 12 and 8: 3.5 + 3 = 6.5 against 4.6 = 1.9 → 2
-  same(cupShots("Scramble", ["p5", "p6"], ["p1", "p2"], {
-    a: [{ id: "p5", name: "Eve", handicap: "20" }, { id: "p6", name: "Fay", handicap: "10" }], b: ROSTER.a }), { a: [2, 0], b: [0, 0] });
+  // 2.8 + 1.8 = 4.6 → 5, 2.1 + 2.25 = 4.35 → 4
+  same(cupShots("Scramble", ["p1", "p2"], ["p3", "p4"]), { a: [1, 0], b: [0, 0] });
+});
+test("Course handicaps aren't rounded before the format's % (no double rounding)", function () {
+  // The USGA's own example (Rule 6.2a/1): course handicaps 9.5132 and 11.3938 at 85% are 8.09 → 8 and 9.68 → 10.
+  // Rounding them to 10 and 11 first would give 8.5 → 9 and 9.35 → 9.
+  // Slope 113 and Rating = Par leaves the Index as the course handicap, so they can be typed straight in.
+  const course = { slope: "113", rating: "72", pars: PAR_72, allowance: 85 };
+  const teams = { a: [{ id: "p1", name: "Ann", handicap: "9.5132" }], b: [{ id: "p2", name: "Bob", handicap: "11.3938" }] };
+  same(cupShots("Singles", ["p1", ""], ["p2", ""], teams, course), { a: [0, 0], b: [2, 0] });
+  same(["9.5132", "11.3938"].map(function (h) { return app.bestShots(course, { hcp: h }); }), [8, 10]);
+});
+test("Rounding shown in words", function () {
+  same([10.8, 10.5, 11, 15.48, -1.2].map(app.roundingText), ["10.8 → 11", "10½ → 11", "11", "15.48 → 15", "+1.2 → +1"]);
 });
 test("Cup singles and side games give the same two players the same shots", function () {
   const teams = { a: [{ id: "p1", name: "Ann", handicap: "8.4" }], b: [{ id: "p2", name: "Bob", handicap: "12.6" }] };
-  same(cupShots("Singles", ["p1", ""], ["p2", ""], teams), { a: [0, 0], b: [4, 0] });   // 4.2 → 4
-  same(strokesEachWay("8.4", "12.6", {}), threeTimes("0 and 4"));
-  // With Slope and Rating the course handicaps are whole numbers: 11 and 16
+  same(cupShots("Singles", ["p1", ""], ["p2", ""], teams), { a: [0, 0], b: [5, 0] });   // 13 − 8
+  same(strokesEachWay("8.4", "12.6", {}), threeTimes("0 and 5"));
+  // With Slope and Rating: 10.84 → 11 and 15.85 → 16
   const course = { slope: "135", rating: "72.8", pars: PAR_72 };
   same(cupShots("Singles", ["p1", ""], ["p2", ""], teams, course), { a: [0, 0], b: [5, 0] });
 });

@@ -3653,16 +3653,16 @@
             <li><b>Scramble:</b> 35% of the pair's lower handicap plus 15% of the higher one.</li>
           </ul>
         </li>
+        <li><b>Round it.</b> Halves round up: 10½ becomes 11, 10.4 becomes 10.</li>
         <li><b>The lowest plays off 0.</b> Everyone else gets the difference between their number and the lowest.</li>
-        <li><b>Then round it.</b> Halves round up: 5½ becomes 6, 5.4 becomes 5.</li>
       </ol>
-      <p><b>Four-ball example:</b> Simmo 12, CP3 8 v Bolding 15, Mike 6. 90% makes them 10.8, 7.2, 13.5 and 5.4. Mike is lowest and gets 0. The others are 5.4, 1.8 and 8.1 above him, so Simmo gets 5, CP3 2 and Bolding 8.</p>
-      <p><b>Foursomes example:</b> Simmo &amp; CP3 (12 + 8) × 50% = 10. Bolding &amp; Mike (15 + 6) × 50% = 10½. The difference is ½, which rounds up, so Bolding &amp; Mike get 1.</p>
+      <p><b>Four-ball example:</b> Simmo 12, CP3 8 v Bolding 15, Mike 6. 90% makes them 10.8, 7.2, 13.5 and 5.4, which round to 11, 7, 14 and 5. Mike is lowest and gets 0; Simmo gets 6, CP3 2 and Bolding 9.</p>
+      <p><b>Foursomes example:</b> Simmo &amp; CP3 (12 + 8) × 50% = 10. Bolding &amp; Mike (15 + 6) × 50% = 10½, which rounds to 11. So Bolding &amp; Mike get 1.</p>
       <p>The shots then go on the hardest holes first, using the round's stroke index (SI): 3 shots means one shot on the holes with SI 1, 2 and 3. More than 18 shots means a second shot on the hardest holes. A plus handicap is typed with a + (like +2) and counts as below zero.</p>
       <h3>Course handicaps (Slope and Rating)</h3>
       <p>The handicap under Players is a GHIN <b>Index</b>. A hard course from the back tees gives more shots than that, an easy one fewer. To allow for it, open the round's <b>Scorecard</b> and fill in <b>Slope</b> and <b>Course Rating</b> for the tees you're playing (they're on the scorecard, or in GHIN). It only switches on with both filled in and all 18 pars.</p>
-      <p>Then each Index becomes a <b>course handicap</b> before the three steps above: Index × Slope ÷ 113 + (Rating − Par), to the nearest whole number.</p>
-      <p><b>Example:</b> Slope 135, Rating 72.8, Par 72. Simmo 12.4 × 135 ÷ 113 + 0.8 = 15.6, so 16. Mike 7.6 becomes 9.9, so 10. In Singles Simmo gets 6 shots (only 5 without Slope and Rating).</p>
+      <p>Then each Index becomes a <b>course handicap</b> before the three steps above: Index × Slope ÷ 113 + (Rating − Par). It keeps its decimals until step 2, so nothing is rounded twice. That's how the official Rules of Handicapping do it.</p>
+      <p><b>Example:</b> Slope 135, Rating 72.8, Par 72. Simmo 12.4 × 135 ÷ 113 + 0.8 = 15.6. Mike 7.6 becomes 9.9. In Singles they round to 16 and 10, so Simmo gets 6 shots (only 4 without Slope and Rating).</p>
       <p>Games use it too: Best ball, Nines, Skins and Nassau have the same boxes in their Scorecard (a game on a group card takes them from its round). Leave them blank and handicaps are used just as typed. Saved courses keep their Slope and Rating.</p>
     </section>
 
@@ -3725,7 +3725,7 @@
         <li>Open the screenshot in <b>Photos</b>, press and hold a name, tap <b>Select All</b>, then <b>Copy</b>. (iPhone Live Text reads the words in the picture.)</li>
         <li>In TripCup, open <b>Edit setup</b> → <b>Players</b> → <span class="btn-name">Paste handicaps from GHIN</span> and paste. More golfers than fit on one screen? Scroll in GHIN, screenshot again and tap <span class="btn-name">Paste another screenshot</span>.</li>
         <li>Check the matches. Names are matched by full name, first name or surname; for a nickname (or two players with the same surname) pick who they are once and this phone remembers it. Untick anything you don't want changed, then tap <span class="btn-name">Update</span>. Undo puts them back.</li>
-        <li>Each game on the <b>Games</b> tab has the same button in its Setup. Best ball fills in each player's handicap (and shots follow); Nines, Skins and Nassau work out everyone's strokes from the handicaps (minus the lowest, then rounded) once all the players have one.</li>
+        <li>Each game on the <b>Games</b> tab has the same button in its Setup. Best ball fills in each player's handicap (and shots follow); Nines, Skins and Nassau work out everyone's strokes from the handicaps (rounded, minus the lowest) once all the players have one.</li>
         <li>GHIN gives a Handicap Index (like 12.4). TripCup uses it as the handicap, and shots are worked out from it as usual. Updated players show "GHIN" and the date under their name until the handicap is typed over.</li>
       </ol>
       <h3>Games: Best ball</h3>
@@ -4108,8 +4108,9 @@
 
     // Slope and Course Rating, for the tees being played (typed in the Scorecard of a round or game).
     // With both filled in, and all 18 pars, each handicap index becomes a course handicap:
-    //   Index × Slope ÷ 113 + (Rating − Par), to the nearest whole number
-    // e.g. 12.4 × 135 ÷ 113 + (72.8 − 72) = 15.6 → 16. Left blank, handicaps are used as typed.
+    //   Index × Slope ÷ 113 + (Rating − Par), e.g. 12.4 × 135 ÷ 113 + (72.8 − 72) = 15.6
+    // It keeps its decimals: they're rounded once, after the format's % (Rules of Handicapping, 6.1 and 6.2).
+    // Left blank, handicaps are used as typed.
     function courseNumbers(obj) {
       if (!obj || !obj.slope || !obj.rating) return null;
       const slope = Number(String(obj.slope).trim());
@@ -4124,11 +4125,11 @@
       return index * course.slope / 113 + (course.rating - course.par);
     }
 
-    // A handicap index as a course handicap (or unchanged when Slope and Rating aren't filled in)
+    // A handicap index as a course handicap, not rounded yet (or unchanged when Slope and Rating aren't filled in)
     function courseHandicap(index, obj) {
       const course = courseNumbers(obj);
       if (!course || !Number.isFinite(index)) return index;
-      return roundHalfUp(courseHandicapExact(index, course));
+      return courseHandicapExact(index, course);
     }
 
     // The sum in words, e.g. "Index × 135 ÷ 113 + 0.8"
@@ -4153,6 +4154,15 @@
       return String(tenths);
     }
 
+    // The same, with what it rounds to: 10.8 -> "10.8 → 11", 11 -> "11"
+    function roundingText(x) {
+      const whole = roundHalfUp(x);
+      if (Math.abs(x - whole) < 0.001) return niceNumber(whole);
+      // 15.48 would read "15½ → 15", which looks wrong, so show a second decimal when that happens
+      const close = roundHalfUp(Math.round(x * 10) / 10) !== whole;
+      return (close ? (x < 0 ? "+" : "") + Math.trunc(Math.abs(x) * 100) / 100 : niceNumber(x)) + " → " + niceNumber(whole);
+    }
+
     // Work out a match's shots from the roster handicaps.
     // Gives back { shots: { a: [n, n], b: [n, n] }, why: "the working, in words" },
     // or { shots: null, why: "what's missing" } when it can't be worked out yet.
@@ -4173,10 +4183,9 @@
           let h = handicapNumber(player.handicap);
           if (course && !isNaN(h)) {
             const exact = courseHandicapExact(h, course);
-            const whole = roundHalfUp(exact);
-            courseParts.push(name + " " + niceNumber(h) + " → " + niceNumber(Math.round(exact * 10) / 10) +
-              (Math.round(exact * 10) / 10 !== whole ? " → " + niceNumber(whole) : ""));
-            h = whole;
+            // The official way keeps the decimals here: rounding waits until after the format's %
+            courseParts.push(name + " " + niceNumber(h) + " → " + (!pairs && pct === 100 ? roundingText(exact) : niceNumber(exact)));
+            h = exact;
           }
           players.push({ slot: k, name: name, h: h });
         }
@@ -4198,39 +4207,38 @@
         return { shots: null, why: pairs ? "Pick both players on each side to work out the shots." : "" };
       }
 
-      // Each entry's playing handicap, not rounded yet: that comes last, after taking off the lowest
+      // Each entry's playing handicap: the format's share, then rounded (before taking off the lowest)
       const parts = [];
       for (const e of entries) {
         if (round.format === "Scramble") {
           const low = Math.min(e.players[0].h, e.players[1].h);
           const high = Math.max(e.players[0].h, e.players[1].h);
-          e.playing = low * 0.35 + high * 0.15;
+          const exact = low * 0.35 + high * 0.15;
+          e.playing = roundHalfUp(exact);
           e.name = e.players[0].name + " & " + e.players[1].name;
-          parts.push(e.name + " " + niceNumber(e.playing));
+          parts.push(e.name + " " + roundingText(exact));
         } else if (pairs) {
           const total = e.players[0].h + e.players[1].h;
-          e.playing = total * pct / 100;
+          const exact = total * pct / 100;
+          e.playing = roundHalfUp(exact);
           e.name = e.players[0].name + " & " + e.players[1].name;
           parts.push(e.name + " (" + niceNumber(e.players[0].h) + " + " + niceNumber(e.players[1].h) + ") × " + pct + "% = " +
-            niceNumber(e.playing));
+            roundingText(exact));
         } else {
-          e.playing = e.h * pct / 100;
-          parts.push(e.name + " " + niceNumber(e.playing));
+          const exact = e.h * pct / 100;
+          e.playing = roundHalfUp(exact);
+          parts.push(e.name + " " + roundingText(exact));
         }
       }
 
       const lowest = Math.min.apply(null, entries.map(function (e) { return e.playing; }));
       const shots = { a: [0, 0], b: [0, 0] };
       const getting = [];
-      const lowName = entries.find(function (e) { return e.playing === lowest; }).name;
-      let allSame = true;
+      let lowName = "";
       for (const e of entries) {
-        // Take off the lowest first, then round: 10.8 − 5.4 = 5.4 → 5
-        const exact = e.playing - lowest;
-        const whole = cleanShots(roundHalfUp(exact));
-        shots[e.side][e.slot] = whole;
-        if (exact > 0.001) allSame = false;
-        if (whole > 0) getting.push(e.name + " " + (Math.abs(exact - whole) > 0.001 ? niceNumber(exact) + " → " : "") + whole);
+        shots[e.side][e.slot] = cleanShots(e.playing - lowest);
+        if (shots[e.side][e.slot] > 0) getting.push(e.name + " " + shots[e.side][e.slot]);
+        else if (!lowName) lowName = e.name;
       }
 
       let intro;
@@ -4244,7 +4252,7 @@
         why = "Course handicaps (" + courseSumText(course) + "): " + courseParts.join(", ") + ". " +
           (intro === "Handicaps: " ? "" : why);
       }
-      if (getting.length === 0) why += allSame ? "All the same, so no shots." : "Less than half a shot apart, so no shots.";
+      if (getting.length === 0) why += "All the same, so no shots.";
       else why += lowName + (pairs ? " play" : " plays") + " off 0, so the shots are: " + getting.join(", ") + ".";
       return { shots: shots, why: why };
     }
@@ -5623,11 +5631,12 @@
       return rows;
     }
 
-    // Every game's strokes: each handicap minus the lowest, and only then rounded (halves up).
-    // e.g. 8.4 and 12.6: 12.6 − 8.4 = 4.2 → 4 strokes
+    // Every game's strokes, the official way: round each handicap (halves up), then take off the lowest.
+    // e.g. 8.4 and 12.6 are 8 and 13, so 5 strokes
     function setStrokes(players, handicaps) {
-      const lowest = Math.min.apply(null, handicaps);
-      players.forEach(function (p, i) { p.strokes = String(roundHalfUp(handicaps[i] - lowest)); });
+      const whole = handicaps.map(roundHalfUp);
+      const lowest = Math.min.apply(null, whole);
+      players.forEach(function (p, i) { p.strokes = String(whole[i] - lowest); });
     }
 
     // Strokes from the handicaps typed on Best ball: each one minus the lowest (left as they are if any is missing).
@@ -13520,7 +13529,7 @@
       return list;
     }
 
-    // Nines, Skins and Nassau: strokes = each handicap minus the lowest (then rounded), once everyone has one
+    // Nines, Skins and Nassau: strokes = each handicap (rounded) minus the lowest, once everyone has one
     function strokesFromGameHandicaps(gameId) {
       const game = ninesGames[gameId];
       if (!game || game.type === "bestball") return "";

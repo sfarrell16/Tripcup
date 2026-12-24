@@ -159,12 +159,13 @@ Build in this order. Check items off as they're done.
 - [x] Handicaps entered manually per player; apply strokes in matches (stroke index per round). Shots are worked out
       from the roster handicaps (`workOutShots()`, `applyAutoShots()` before every redraw): each round has `shotsMode`
       ("auto", "manual" = captain types, "none") and `allowance` (0 = usual for the format: Singles 100%, Four-ball 90%,
-      Foursomes 50% of the pair's total, Scramble 35% low + 15% high); the lowest plays off 0 and the difference is rounded last,
-      halves up (Stephen's choice, same as the games: `setStrokes()`). The captain
+      Foursomes 50% of the pair's total, Scramble 35% low + 15% high); each number is rounded (halves up), then the lowest plays off 0.
+      This is the official order (Rules of Handicapping 6.1, 6.2): course handicap with its decimals × %, round once, subtract last;
+      games do the same (`setStrokes()`). Stephen decided on it, so don't change the order. The captain
       can type over any box (`match.typed`, outlined; "Use worked out" goes back). Rounds saved before this stay "manual".
       Explained in Help ("How shots are worked out"). Course handicaps: rounds and games can have `slope` and `rating`
       (typed in the Scorecard, `makeStrokeIndex()`; kept in saved courses; a linked game copies its round's). With both valid
-      and all 18 pars (`courseNumbers()`), each Index becomes Index × Slope ÷ 113 + (Rating − Par), rounded (`courseHandicap()`),
+      and all 18 pars (`courseNumbers()`), each Index becomes Index × Slope ÷ 113 + (Rating − Par), decimals kept (`courseHandicap()`),
       before the allowance: in `workOutShots`, `strokesFromHandicaps`, `bestShots` and `strokesFromGameHandicaps`. Blank = as typed
 - [x] Hole-by-hole match play scoring ("2 up thru 7") — done early, before Phase 1 saving
 
@@ -186,7 +187,7 @@ Build in this order. Check items off as they're done.
       (`ghinTargets`: `rosterTargets()` or `gameTargets(id)`, each with `apply()`). Best ball sets each player's `hcp`
       (and `shots` when typing shots); Nines/Skins/Nassau keep a pasted `hcp` per player and set strokes once
       everyone has one (`strokesFromGameHandicaps()`; otherwise a note says who's missing).
-      Every game subtracts the lowest handicap first and rounds after (`setStrokes()`, Stephen's choice: 12.6 − 8.4 = 4.2 → 4).
+      Every game rounds each handicap, then takes off the lowest (`setStrokes()`: 12.6 and 8.4 are 13 and 8, so 5).
 - [x] Side games: closest to the pin, long drive and custom contests per round (winners only, tally on the Leaderboard, no money). Skins per round: pick each hole's skin winner or a tie; ties carry over; totals on the Leaderboard (no score entry needed)
 - [x] Group scorecard: "Score as a group" on a round picks the matches playing together; gross scores are typed once per hole (`round.cards/<id>.scores`, keyed by player "a:p1", or "m0a" per side in Foursomes/Scramble) and each match's `holes` string is worked out from them before every redraw. Tap buttons stay for matches not on a card. Side games can be linked to a card (+ Skins / + Nassau / + Nines on the card): the game keeps `card` and each player's `key`, and `syncLinkedGames()` copies the card's scores, stroke index and pars into it before every redraw; strokes start from roster handicaps (minus the lowest). Not offered on Foursomes/Scramble cards (one score per side). If the card is stopped, its games keep their scores
 - [ ] Course data / scorecards (started: each round has pars, stroke index, Slope and Course Rating, filled by typing or by pasting a row copied from a scorecard photo with iPhone Live Text; saved courses keep them on the phone; built-in courses for every phone go in `BUILT_IN_COURSES` (one entry per tees, read from scorecard photos; shown first in the picker via `allCourses()`, can't be deleted); yardages not yet)

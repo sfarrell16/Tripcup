@@ -3653,16 +3653,16 @@
             <li><b>Scramble:</b> 35% of the pair's lower handicap plus 15% of the higher one.</li>
           </ul>
         </li>
-        <li><b>Round it.</b> Halves round up: 10½ becomes 11, 10.4 becomes 10.</li>
         <li><b>The lowest plays off 0.</b> Everyone else gets the difference between their number and the lowest.</li>
+        <li><b>Then round it.</b> Halves round up: 5½ becomes 6, 5.4 becomes 5.</li>
       </ol>
-      <p><b>Four-ball example:</b> Simmo 12, CP3 8 v Bolding 15, Mike 6. 90% makes them 10.8, 7.2, 13.5 and 5.4, which round to 11, 7, 14 and 5. Mike is lowest and gets 0; Simmo gets 6, CP3 2 and Bolding 9.</p>
-      <p><b>Foursomes example:</b> Simmo &amp; CP3 (12 + 8) × 50% = 10. Bolding &amp; Mike (15 + 6) × 50% = 10½, which rounds to 11. So Bolding &amp; Mike get 1.</p>
+      <p><b>Four-ball example:</b> Simmo 12, CP3 8 v Bolding 15, Mike 6. 90% makes them 10.8, 7.2, 13.5 and 5.4. Mike is lowest and gets 0. The others are 5.4, 1.8 and 8.1 above him, so Simmo gets 5, CP3 2 and Bolding 8.</p>
+      <p><b>Foursomes example:</b> Simmo &amp; CP3 (12 + 8) × 50% = 10. Bolding &amp; Mike (15 + 6) × 50% = 10½. The difference is ½, which rounds up, so Bolding &amp; Mike get 1.</p>
       <p>The shots then go on the hardest holes first, using the round's stroke index (SI): 3 shots means one shot on the holes with SI 1, 2 and 3. More than 18 shots means a second shot on the hardest holes. A plus handicap is typed with a + (like +2) and counts as below zero.</p>
       <h3>Course handicaps (Slope and Rating)</h3>
       <p>The handicap under Players is a GHIN <b>Index</b>. A hard course from the back tees gives more shots than that, an easy one fewer. To allow for it, open the round's <b>Scorecard</b> and fill in <b>Slope</b> and <b>Course Rating</b> for the tees you're playing (they're on the scorecard, or in GHIN). It only switches on with both filled in and all 18 pars.</p>
       <p>Then each Index becomes a <b>course handicap</b> before the three steps above: Index × Slope ÷ 113 + (Rating − Par), to the nearest whole number.</p>
-      <p><b>Example:</b> Slope 135, Rating 72.8, Par 72. Simmo 12.4 × 135 ÷ 113 + 0.8 = 15.6, so 16. Mike 7.6 becomes 9.9, so 10. In Singles Simmo gets 6 shots (only 4 without Slope and Rating).</p>
+      <p><b>Example:</b> Slope 135, Rating 72.8, Par 72. Simmo 12.4 × 135 ÷ 113 + 0.8 = 15.6, so 16. Mike 7.6 becomes 9.9, so 10. In Singles Simmo gets 6 shots (only 5 without Slope and Rating).</p>
       <p>Games use it too: Best ball, Nines, Skins and Nassau have the same boxes in their Scorecard (a game on a group card takes them from its round). Leave them blank and handicaps are used just as typed. Saved courses keep their Slope and Rating.</p>
     </section>
 
@@ -4198,38 +4198,39 @@
         return { shots: null, why: pairs ? "Pick both players on each side to work out the shots." : "" };
       }
 
-      // Each entry's playing handicap
+      // Each entry's playing handicap, not rounded yet: that comes last, after taking off the lowest
       const parts = [];
       for (const e of entries) {
         if (round.format === "Scramble") {
           const low = Math.min(e.players[0].h, e.players[1].h);
           const high = Math.max(e.players[0].h, e.players[1].h);
-          const exact = low * 0.35 + high * 0.15;
-          e.playing = roundHalfUp(exact);
+          e.playing = low * 0.35 + high * 0.15;
           e.name = e.players[0].name + " & " + e.players[1].name;
-          parts.push(e.name + " " + niceNumber(exact) + (exact !== e.playing ? " → " + e.playing : ""));
+          parts.push(e.name + " " + niceNumber(e.playing));
         } else if (pairs) {
           const total = e.players[0].h + e.players[1].h;
-          const exact = total * pct / 100;
-          e.playing = roundHalfUp(exact);
+          e.playing = total * pct / 100;
           e.name = e.players[0].name + " & " + e.players[1].name;
           parts.push(e.name + " (" + niceNumber(e.players[0].h) + " + " + niceNumber(e.players[1].h) + ") × " + pct + "% = " +
-            niceNumber(exact) + (exact !== e.playing ? " → " + e.playing : ""));
+            niceNumber(e.playing));
         } else {
-          const exact = e.h * pct / 100;
-          e.playing = roundHalfUp(exact);
-          parts.push(e.name + " " + niceNumber(exact) + (exact !== e.playing ? " → " + e.playing : ""));
+          e.playing = e.h * pct / 100;
+          parts.push(e.name + " " + niceNumber(e.playing));
         }
       }
 
       const lowest = Math.min.apply(null, entries.map(function (e) { return e.playing; }));
       const shots = { a: [0, 0], b: [0, 0] };
       const getting = [];
-      let lowName = "";
+      const lowName = entries.find(function (e) { return e.playing === lowest; }).name;
+      let allSame = true;
       for (const e of entries) {
-        shots[e.side][e.slot] = cleanShots(e.playing - lowest);
-        if (shots[e.side][e.slot] > 0) getting.push(e.name + " " + shots[e.side][e.slot]);
-        else if (!lowName) lowName = e.name;
+        // Take off the lowest first, then round: 10.8 − 5.4 = 5.4 → 5
+        const exact = e.playing - lowest;
+        const whole = cleanShots(roundHalfUp(exact));
+        shots[e.side][e.slot] = whole;
+        if (exact > 0.001) allSame = false;
+        if (whole > 0) getting.push(e.name + " " + (Math.abs(exact - whole) > 0.001 ? niceNumber(exact) + " → " : "") + whole);
       }
 
       let intro;
@@ -4243,7 +4244,7 @@
         why = "Course handicaps (" + courseSumText(course) + "): " + courseParts.join(", ") + ". " +
           (intro === "Handicaps: " ? "" : why);
       }
-      if (getting.length === 0) why += "All the same, so no shots.";
+      if (getting.length === 0) why += allSame ? "All the same, so no shots." : "Less than half a shot apart, so no shots.";
       else why += lowName + (pairs ? " play" : " plays") + " off 0, so the shots are: " + getting.join(", ") + ".";
       return { shots: shots, why: why };
     }

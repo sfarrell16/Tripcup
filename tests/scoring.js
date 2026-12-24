@@ -28,6 +28,8 @@ const FUNCTIONS = [
   "ninesMultiplier", "ninesSplit", "ninesHolePoints", "skinBase", "skinWinner", "skinsResults", "wolfHole", "wolfResults",
   "nassauMatches", "nassauHole", "betStatus", "nineEnd", "nassauBets", "nassauUnits", "holesPlayed", "gameTotals",
   "bestTeamIds", "bestShots", "bestShotsOnHole", "bestHole", "bestStanding", "bestBoard",
+  // TV leaderboard
+  "roundFinished", "projectedPoints", "tvRounds", "tvPips",
   // Money
   "unitValue", "moneyFor", "moneyText", "settleUp", "settlePayments", "roundMoney"
 ];
@@ -476,6 +478,25 @@ test("Best ball: best net score to par, 85% shots, and tied places", function ()
   same(app.bestBoard(game).map(function (s) { return s.place + " " + s.toPar; }), ["T1 -1", "T1 -1", "3 1"]);
   game.count = 2;   // both scores count, against double par
   same(app.bestStanding(game, "t3").toPar, 3);    // 9 + 12 = 21 against 8 + 10
+});
+
+// ---------- TV leaderboard ----------
+group("TV leaderboard");
+
+test("The TV shows the rounds being played; between rounds, the last results and who's next", function () {
+  const round = function (name) { return { name: name, matches: Array.from(arguments).slice(1).map(function (holes) { return { holes: holes }; }) }; };
+  const shown = function (rounds) { app.setTrip({ rounds: rounds }); return app.tvRounds().map(function (r) { return r.name; }); };
+  const done = "A".repeat(10);
+  same(shown([round("1", done), round("2", "AH", ""), round("3", "")]), ["2"]);
+  same(shown([round("1", done), round("2", done), round("3", ""), round("4", "")]), ["2", "3"]);
+  same(shown([round("1", ""), round("2", "")]), ["1"]);
+  same(shown([round("1", done)]), ["1"]);
+  same(shown([]), []);
+});
+test("The points bar: won, leading and halved points from each end", function () {
+  // 6 points: Harkin 1½ won and leading 1 more, Dean ½ won
+  same(app.tvPips(6, { a: 1.5, b: 0.5 }, { a: 2.5, b: 0.5 }), ["AA", "Aa", "a-", "--", "--", "-B"]);
+  same(app.tvPips(1, { a: 0.5, b: 0.5 }, { a: 0.5, b: 0.5 }), ["AB"]);
 });
 
 // ---------- The verdict ----------

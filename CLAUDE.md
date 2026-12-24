@@ -159,7 +159,8 @@ Build in this order. Check items off as they're done.
 - [x] Handicaps entered manually per player; apply strokes in matches (stroke index per round). Shots are worked out
       from the roster handicaps (`workOutShots()`, `applyAutoShots()` before every redraw): each round has `shotsMode`
       ("auto", "manual" = captain types, "none") and `allowance` (0 = usual for the format: Singles 100%, Four-ball 90%,
-      Foursomes 50% of the pair's total, Scramble 35% low + 15% high); halves round up, lowest plays off 0. The captain
+      Foursomes 50% of the pair's total, Scramble 35% low + 15% high); the lowest plays off 0 and the difference is rounded last,
+      halves up (Stephen's choice, same as the games: `setStrokes()`). The captain
       can type over any box (`match.typed`, outlined; "Use worked out" goes back). Rounds saved before this stay "manual".
       Explained in Help ("How shots are worked out"). Course handicaps: rounds and games can have `slope` and `rating`
       (typed in the Scorecard, `makeStrokeIndex()`; kept in saved courses; a linked game copies its round's). With both valid

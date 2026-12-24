@@ -288,24 +288,36 @@ const ROSTER = {
   a: [{ id: "p1", name: "Ann", handicap: "12" }, { id: "p2", name: "Bob", handicap: "8" }],
   b: [{ id: "p3", name: "Cal", handicap: "15" }, { id: "p4", name: "Dee", handicap: "6" }]
 };
-function cupShots(format, a, b) {
-  app.setTrip({ roster: ROSTER });
-  return app.workOutShots({ format: format, allowance: 0, pars: PAR_72, slope: "", rating: "" }, { a: a, b: b }).shots;
+function cupShots(format, a, b, teams, course) {
+  app.setTrip({ roster: teams || ROSTER });
+  const round = Object.assign({ format: format, allowance: 0, pars: PAR_72, slope: "", rating: "" }, course);
+  return app.workOutShots(round, { a: a, b: b }).shots;
 }
 test("Singles: full difference", function () {
   same(cupShots("Singles", ["p1", ""], ["p4", ""]), { a: [6, 0], b: [0, 0] });
 });
 test("Four-ball: 90%, off the lowest", function () {
-  // 10.8 → 11, 7.2 → 7, 13.5 → 14, 5.4 → 5. Dee plays off 0.
-  same(cupShots("Four-ball", ["p1", "p2"], ["p3", "p4"]), { a: [6, 2], b: [9, 0] });
+  // 10.8, 7.2, 13.5 and 5.4. Dee plays off 0; the others are 5.4, 1.8 and 8.1 above her.
+  same(cupShots("Four-ball", ["p1", "p2"], ["p3", "p4"]), { a: [5, 2], b: [8, 0] });
 });
 test("Foursomes: half of each pair's total", function () {
-  // (12 + 8) ÷ 2 = 10, (15 + 6) ÷ 2 = 10.5 → 11
+  // (12 + 8) ÷ 2 = 10, (15 + 6) ÷ 2 = 10.5: ½ apart, which rounds up to 1
   same(cupShots("Foursomes", ["p1", "p2"], ["p3", "p4"]), { a: [0, 0], b: [1, 0] });
 });
 test("Scramble: 35% of the lower + 15% of the higher", function () {
-  // 2.8 + 1.8 = 4.6 → 5, 2.1 + 2.25 = 4.35 → 4
-  same(cupShots("Scramble", ["p1", "p2"], ["p3", "p4"]), { a: [1, 0], b: [0, 0] });
+  // 2.8 + 1.8 = 4.6 against 2.1 + 2.25 = 4.35: only 0.25 apart, so no shots
+  same(cupShots("Scramble", ["p1", "p2"], ["p3", "p4"]), { a: [0, 0], b: [0, 0] });
+  // Handicaps 20 and 10 against 12 and 8: 3.5 + 3 = 6.5 against 4.6 = 1.9 → 2
+  same(cupShots("Scramble", ["p5", "p6"], ["p1", "p2"], {
+    a: [{ id: "p5", name: "Eve", handicap: "20" }, { id: "p6", name: "Fay", handicap: "10" }], b: ROSTER.a }), { a: [2, 0], b: [0, 0] });
+});
+test("Cup singles and side games give the same two players the same shots", function () {
+  const teams = { a: [{ id: "p1", name: "Ann", handicap: "8.4" }], b: [{ id: "p2", name: "Bob", handicap: "12.6" }] };
+  same(cupShots("Singles", ["p1", ""], ["p2", ""], teams), { a: [0, 0], b: [4, 0] });   // 4.2 → 4
+  same(strokesEachWay("8.4", "12.6", {}), threeTimes("0 and 4"));
+  // With Slope and Rating the course handicaps are whole numbers: 11 and 16
+  const course = { slope: "135", rating: "72.8", pars: PAR_72 };
+  same(cupShots("Singles", ["p1", ""], ["p2", ""], teams, course), { a: [0, 0], b: [5, 0] });
 });
 
 // ---------- The cup ----------

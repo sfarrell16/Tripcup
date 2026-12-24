@@ -24,6 +24,8 @@ It's a side project and a possible small business later.
 - Explain what you changed and why in plain English. Excel analogies help.
 - Keep the code simple and readable over clever.
 - When something breaks, explain the error before fixing it.
+- Run the scoring tests before every push: `node tests/scoring.js` (needs nothing installed). Don't push if one fails.
+  If a scoring rule changes on purpose, work out the new answer by hand and update its test. A new game or bet needs tests too.
 - Commit and push after each working change with a clear commit message.
 - Don't add frameworks, build tools or paid services unless I ask.
 - Ask before deleting or rewriting large pieces of existing code.
@@ -62,6 +64,10 @@ It's a side project and a possible small business later.
   and swipe left/right to change hole (`addSwipe()`). Edit setup opens with the captain's checklist
   (`drawChecklist()`, worked out from the trip; hidden per phone with `tripcup-checklist`). Text sizes come
   from a fixed scale: 11, 12, 13, 15, 17, 20, 22, 28, 34, 48 (72 for the big total); numbers use tabular figures.
+- Scoring tests (`tests/scoring.js`): like check cells in a spreadsheet. Hand-worked scorecards for Nassau, skins, settling up,
+  handicaps, the cup, Nines, Wolf and Best ball, run against the scoring functions read straight out of `index.html`
+  (listed by name in `FUNCTIONS`: add new scoring functions there). They don't check the screens or live sharing. Keep it a
+  command, not a page on the site: `sw.js` saves any page opened there as the phone's offline copy of the app.
 - Hosted free on GitHub Pages (repo is public).
 - Data saved in the browser (localStorage). Live sharing uses a free Firebase
   Realtime Database (project `tripcup-f81dd`), talked to directly with fetch + EventSource

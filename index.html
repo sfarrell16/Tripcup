@@ -15662,7 +15662,7 @@
     // Like opening a copy of a spreadsheet to play with: this phone's own TripCup data is copied aside
     // first (DEMO_STASH_KEY) and put back exactly as it was by Leave demo. The demo is never shared.
     const DEMO_KEY = "tripcup-demo";               // set while this phone shows the demo trip
-    const DEMO_VERSION = "2";                      // what it's set to. Go up one when the demo's contents change
+    const DEMO_VERSION = "3";                      // what it's set to. Go up one when the demo's contents change
     const DEMO_STASH_KEY = "tripcup-demo-stash";   // this phone's own TripCup data, kept for Leave demo
 
     const DEMO_TOUR_KEY = "tripcup-demo-tour";     // "yes" = open the first pop-up once, when the demo first opens
@@ -15708,8 +15708,8 @@
       }
       return {
         tripName: "Demo Cup",
-        teamA: "Stars",
-        teamB: "Eagles",
+        teamA: "Harkin",
+        teamB: "Dean",
         pointsToWin: "",
         colours: { a: "navy", b: "red" },
         roster: demoRoster(),
@@ -15849,7 +15849,7 @@
         return Object.assign({ name: name, format: format, shotsMode: "auto", pars: DEMO_PARS, strokeIndex: DEMO_STROKE_INDEX, matches: matches }, more);
       };
       const trip = function (id, place, day, rounds, nines) {
-        return { id: id, day: day, trip: { tripName: place + " " + new Date(day).getFullYear(), teamA: "Stars", teamB: "Eagles", pointsToWin: "",
+        return { id: id, day: day, trip: { tripName: place + " " + new Date(day).getFullYear(), teamA: "Harkin", teamB: "Dean", pointsToWin: "",
           colours: { a: "navy", b: "red" }, roster: demoRoster(), rounds: rounds, nines: nines } };
       };
       const finished = function (game, more) {

@@ -15662,7 +15662,7 @@
     // Like opening a copy of a spreadsheet to play with: this phone's own TripCup data is copied aside
     // first (DEMO_STASH_KEY) and put back exactly as it was by Leave demo. The demo is never shared.
     const DEMO_KEY = "tripcup-demo";               // set while this phone shows the demo trip
-    const DEMO_VERSION = "3";                      // what it's set to. Go up one when the demo's contents change
+    const DEMO_VERSION = "4";                      // what it's set to. Go up one when the demo's contents change
     const DEMO_STASH_KEY = "tripcup-demo-stash";   // this phone's own TripCup data, kept for Leave demo
 
     const DEMO_TOUR_KEY = "tripcup-demo-tour";     // "yes" = open the first pop-up once, when the demo first opens
@@ -15677,9 +15677,11 @@
     function demoRoster() {
       return {
         a: [{ id: "da1", name: "Simmo", handicap: "12" }, { id: "da2", name: "CP3", handicap: "8" },
-            { id: "da3", name: "Dougie", handicap: "18" }, { id: "da4", name: "Robbo", handicap: "4" }],
+            { id: "da3", name: "Dougie", handicap: "18" }, { id: "da4", name: "Robbo", handicap: "4" },
+            { id: "da5", name: "Murph", handicap: "14" }, { id: "da6", name: "Dutch", handicap: "9" }],
         b: [{ id: "db1", name: "Bolding", handicap: "15" }, { id: "db2", name: "Mike", handicap: "6" },
-            { id: "db3", name: "Fitzy", handicap: "10" }, { id: "db4", name: "Ollie", handicap: "22" }]
+            { id: "db3", name: "Fitzy", handicap: "10" }, { id: "db4", name: "Ollie", handicap: "22" },
+            { id: "db5", name: "Sully", handicap: "13" }, { id: "db6", name: "Tank", handicap: "17" }]
       };
     }
 
@@ -15697,6 +15699,11 @@
         return { holes: holes, times: timesFor(holes.length, endMinutesAgo), a: a, b: b };
       };
       const pars = DEMO_PARS, strokeIndex = DEMO_STROKE_INDEX;
+      // A round still to come: its pairings are set, but nothing is scored
+      const toCome = function (name, format, pairings) {
+        return { name: name, format: format, shotsMode: "auto", pars: pars, strokeIndex: strokeIndex,
+          matches: pairings.map(function (p) { return { holes: "", a: p[0], b: p[1] }; }) };
+      };
       // The group card's gross scores for the first 9 holes (Dougie v Fitzy, Robbo v Ollie)
       const gross = { "a:da3": [5, 6, 4, 6, 5, 4, 5, 6, 5], "b:db3": [4, 5, 3, 5, 5, 3, 5, 6, 4],
         "a:da4": [4, 4, 3, 4, 4, 2, 4, 5, 4], "b:db4": [6, 7, 4, 5, 6, 4, 5, 7, 5] };
@@ -15710,25 +15717,35 @@
         tripName: "Demo Cup",
         teamA: "Harkin",
         teamB: "Dean",
-        pointsToWin: "",
+        // 6 v 6 over four days: 3 + 3 + 6 + 3 + 3 + 3 + 6 = 27 points, so the first to 14 wins
+        pointsToWin: "14",
         colours: { a: "navy", b: "red" },
         roster: demoRoster(),
         rounds: [
           { name: "Day 1 · Four-ball", format: "Four-ball", shotsMode: "auto", pars: pars, strokeIndex: strokeIndex,
             matches: [match("AHABHAAHBAHBBHAHA", ["da1", "da2"], ["db1", "db2"], 1500),
-                      match("HBAHBBAHABHBAHBHB", ["da3", "da4"], ["db3", "db4"], 1490)],
+                      match("HBAHBBAHABHBAHBHB", ["da3", "da4"], ["db3", "db4"], 1490),
+                      match("BHAHBHABHHBAHBHAHB", ["da5", "da6"], ["db5", "db6"], 1480)],
             contests: [{ id: "kdemo1", type: "ctp", hole: "3", winner: "a:da4" },
                        { id: "kdemo2", type: "ld", hole: "10", winner: "b:db3" }] },
           { name: "Day 1 · Foursomes", format: "Foursomes", shotsMode: "auto", pars: pars, strokeIndex: strokeIndex,
             matches: [match("AHBBHAAHBHABHHABAB", ["da1", "da3"], ["db1", "db3"], 1240),
-                      match("HAHBAHHABBAHBHBHAA", ["da2", "da4"], ["db2", "db4"], 1230)] },
+                      match("HAHBAHHABBAHBHBHAA", ["da2", "da4"], ["db2", "db4"], 1230),
+                      match("HAHBAHBHABHHAHBHBA", ["da5", "da6"], ["db5", "db6"], 1220)] },
           { name: "Day 2 · Singles", format: "Singles", shotsMode: "auto", pars: pars, strokeIndex: strokeIndex,
             matches: [match("AHBAHBAHAA", ["da1", ""], ["db2", ""], 6),
                       match("BHABBAH", ["da2", ""], ["db1", ""], 9),
                       { holes: "", a: ["da3", ""], b: ["db3", ""] },
-                      { holes: "", a: ["da4", ""], b: ["db4", ""] }],
+                      { holes: "", a: ["da4", ""], b: ["db4", ""] },
+                      match("HBAHB", ["da5", ""], ["db5", ""], 12),
+                      match("AHHAB", ["da6", ""], ["db6", ""], 10)],
             cards: { cdemo1: { created: now - 120 * minute, matches: [2, 3], scores: cardScores, times: timesFor(9, 3) } },
-            skins: ["tie", "a:da1", "tie", "tie", "b:db2", "a:da4", "tie", "b:db4", "a:da2"] }
+            skins: ["tie", "a:da1", "tie", "tie", "b:db2", "a:da4", "tie", "b:db4", "a:da2"] },
+          toCome("Day 3 · Four-ball", "Four-ball", [[["da1", "da5"], ["db2", "db6"]], [["da2", "da3"], ["db1", "db4"]], [["da4", "da6"], ["db3", "db5"]]]),
+          toCome("Day 3 · Scramble", "Scramble", [[["da1", "da6"], ["db1", "db5"]], [["da2", "da5"], ["db3", "db6"]], [["da3", "da4"], ["db2", "db4"]]]),
+          toCome("Day 4 · Foursomes", "Foursomes", [[["da1", "da4"], ["db1", "db6"]], [["da2", "da6"], ["db4", "db5"]], [["da3", "da5"], ["db2", "db3"]]]),
+          toCome("Day 4 · Singles", "Singles", [[["da1", ""], ["db1", ""]], [["da2", ""], ["db2", ""]], [["da3", ""], ["db5", ""]],
+            [["da4", ""], ["db3", ""]], [["da5", ""], ["db6", ""]], [["da6", ""], ["db4", ""]]])
         ],
         nines: { gdemo1: demoBestBall(now, pars, strokeIndex, timesFor), gdemo2: demoNassau(now),
           gdemo3: demoSkins(now, cardScores, timesFor(9, 3)), gdemo4: demoWolf(now), gdemo5: demoNines(now) },
@@ -15862,12 +15879,15 @@
       return [
         trip("tdemo1", "Pinehurst", day1, [
           round("Day 1 · Four-ball", "Four-ball", [match("HBAHBHABBHAHBHBH", ["da1", "da4"], ["db1", "db3"], day1),
-            match("AHBAHABHAHHBAHAH", ["da2", "da3"], ["db2", "db4"], day1)],
+            match("AHBAHABHAHHBAHAH", ["da2", "da3"], ["db2", "db4"], day1),
+            match("HAHBAHHABHAHBHHAHB", ["da5", "da6"], ["db5", "db6"], day1)],
             { contests: [{ id: "kpast1", type: "ctp", hole: "6", winner: "b:db2" }, { id: "kpast2", type: "ld", hole: "8", winner: "b:db3" }] }),
           round("Day 2 · Singles", "Singles", [match("BHBABHHBBHABHB", ["da1", ""], ["db2", ""], day2),
             match("AHBHABHAHBHAHBHBAH", ["da2", ""], ["db3", ""], day2),
             match("BHAHBBHABHBHBHHB", ["da3", ""], ["db1", ""], day2),
-            match("AAHABAHAAHBAHHAB", ["da4", ""], ["db4", ""], day2)],
+            match("AAHABAHAAHBAHHAB", ["da4", ""], ["db4", ""], day2),
+            match("BHHABHBHAHBHHBHAHB", ["da5", ""], ["db5", ""], day2),
+            match("BHAHBHBAHHBHAHBHHB", ["da6", ""], ["db6", ""], day2)],
             { skins: ["tie", "b:db2", "tie", "tie", "a:da4", "b:db1", "tie", "a:da4"] })
         ], {
           gpast1: finished(demoGame("skins", day1, four, ["554554555536554455", "453543454436443465", "564554565546554565", "443454454435453454"]),
@@ -15875,12 +15895,15 @@
         }),
         trip("tdemo2", "Myrtle Beach", day3, [
           round("Day 1 · Four-ball", "Four-ball", [match("AHABHAAHBAHAHHBHAH", ["da1", "da2"], ["db1", "db2"], day3),
-            match("HBAHBAHBHABHAHHBAH", ["da3", "da4"], ["db3", "db4"], day3)],
+            match("HBAHBAHBHABHAHHBAH", ["da3", "da4"], ["db3", "db4"], day3),
+            match("BHAHBHHBAHBHAHHBHA", ["da5", "da6"], ["db5", "db6"], day3)],
             { contests: [{ id: "kpast3", type: "ctp", hole: "3", winner: "a:da2" }, { id: "kpast4", type: "ld", hole: "17", winner: "a:da1" }] }),
           round("Day 2 · Singles", "Singles", [match("AHABAHAHHAHABA", ["da1", ""], ["db1", ""], day4),
             match("BHABHBAHBHBAHBHB", ["da2", ""], ["db2", ""], day4),
             match("HABAHHABAHHAHBAA", ["da3", ""], ["db4", ""], day4),
-            match("BAHABHAHBAHHBAHBHA", ["da4", ""], ["db3", ""], day4)],
+            match("BAHABHAHBAHHBAHBHA", ["da4", ""], ["db3", ""], day4),
+            match("AHHBAHAHBHHAHBHAHA", ["da5", ""], ["db6", ""], day4),
+            match("HBHAHBAHHBHAHHBHAH", ["da6", ""], ["db5", ""], day4)],
             { skins: ["a:da1", "tie", "tie", "a:da4", "tie", "b:db2", "a:da1", "tie", "b:db3"] })
         ], {
           gpast2: finished(demoGame("nassau", day3, four, ["454554455536454455", "443553454435544354", "564454565546555565", "454443554436443464"]),

@@ -17,7 +17,8 @@ const FUNCTIONS = [
   // Handicaps and shots
   "handicapNumber", "roundHalfUp", "wholeHandicap", "cleanShots", "parsReady", "parTotal", "courseNumbers", "courseHandicapExact",
   "courseHandicap", "courseSumText", "niceNumber", "allowanceOf", "pairSharesShots", "playersPerSide", "workOutShots",
-  "strokeIndexReady", "shotsOnHole", "strokesFromHandicaps", "strokesFromGameHandicaps",
+  "strokeIndexReady", "shotsOnHole", "setStrokes", "strokesFromHandicaps",
+  "strokesFromBestBall", "strokesFromGameHandicaps",
   // The cup
   "matchInfo", "readPoints", "cupScore", "playerName", "sideNames", "sidePlayers", "nameA", "nameB",
   "cardMatches", "cardRows", "rowShots", "cardHoleResult", "cardMatchHoles", "skinsTally",
@@ -257,6 +258,29 @@ test("No Slope or Rating: the handicap is used as typed", function () {
 test("Shots go on the hardest holes first, and start again after 18", function () {
   same([1, 2, 3, 18].map(function (si) { return app.shotsOnHole(2, si); }), [1, 1, 0, 0]);
   same([1, 2, 3, 18].map(function (si) { return app.shotsOnHole(20, si); }), [2, 2, 1, 1]);
+});
+
+// The strokes a game gives two players, by each way a game can get its handicaps
+function strokesEachWay(first, second, course) {
+  const roster = [{ key: "a:p1" }, { key: "b:p2" }];
+  const bestBall = [{ key: "t1:0" }, { key: "t1:1" }];
+  const typed = Object.assign({ type: "skins", players: [{ hcp: first }, { hcp: second }] }, course);
+  app.setTrip({ games: { g1: typed }, roster: { a: [{ id: "p1", handicap: first }], b: [{ id: "p2", handicap: second }] } });
+  app.strokesFromHandicaps(roster, course);
+  app.strokesFromBestBall(bestBall, course, { teams: { t1: { players: [{ hcp: first }, { hcp: second }] } } });
+  app.strokesFromGameHandicaps("g1");
+  return [roster, bestBall, typed.players].map(function (list) { return list.map(function (p) { return p.strokes; }).join(" and "); });
+}
+function threeTimes(text) { return [text, text, text]; }   // roster, Best ball, and pasted or typed
+
+test("Game strokes: subtract the lowest first, then round, wherever the handicaps came from", function () {
+  same(strokesEachWay("8.4", "12.6", {}), threeTimes("0 and 4"));    // 4.2 → 4 (not 13 − 8 = 5)
+  same(strokesEachWay("8.4", "12.9", {}), threeTimes("0 and 5"));    // 4.5 → 5: halves round up
+  same(strokesEachWay("+1.2", "10", {}), threeTimes("0 and 11"));    // 10 + 1.2 = 11.2 → 11
+});
+test("Game strokes with Slope and Rating: the difference between course handicaps", function () {
+  // 8.4: 10.04 + 0.8 = 10.84 → 11. 12.6: 15.05 + 0.8 = 15.85 → 16.
+  same(strokesEachWay("8.4", "12.6", { slope: "135", rating: "72.8", pars: PAR_72 }), threeTimes("0 and 5"));
 });
 
 // Ann 12 & Bob 8 against Cal 15 & Dee 6

@@ -3725,7 +3725,7 @@
         <li>Open the screenshot in <b>Photos</b>, press and hold a name, tap <b>Select All</b>, then <b>Copy</b>. (iPhone Live Text reads the words in the picture.)</li>
         <li>In TripCup, open <b>Edit setup</b> → <b>Players</b> → <span class="btn-name">Paste handicaps from GHIN</span> and paste. More golfers than fit on one screen? Scroll in GHIN, screenshot again and tap <span class="btn-name">Paste another screenshot</span>.</li>
         <li>Check the matches. Names are matched by full name, first name or surname; for a nickname (or two players with the same surname) pick who they are once and this phone remembers it. Untick anything you don't want changed, then tap <span class="btn-name">Update</span>. Undo puts them back.</li>
-        <li>Each game on the <b>Games</b> tab has the same button in its Setup. Best ball fills in each player's handicap (and shots follow); Nines, Skins and Nassau work out everyone's strokes from the handicaps (rounded, minus the lowest) once all the players have one.</li>
+        <li>Each game on the <b>Games</b> tab has the same button in its Setup. Best ball fills in each player's handicap (and shots follow); Nines, Skins and Nassau work out everyone's strokes from the handicaps (minus the lowest, then rounded) once all the players have one.</li>
         <li>GHIN gives a Handicap Index (like 12.4). TripCup uses it as the handicap, and shots are worked out from it as usual. Updated players show "GHIN" and the date under their name until the handicap is typed over.</li>
       </ol>
       <h3>Games: Best ball</h3>
@@ -5622,6 +5622,13 @@
       return rows;
     }
 
+    // Every game's strokes: each handicap minus the lowest, and only then rounded (halves up).
+    // e.g. 8.4 and 12.6: 12.6 − 8.4 = 4.2 → 4 strokes
+    function setStrokes(players, handicaps) {
+      const lowest = Math.min.apply(null, handicaps);
+      players.forEach(function (p, i) { p.strokes = String(roundHalfUp(handicaps[i] - lowest)); });
+    }
+
     // Strokes from the handicaps typed on Best ball: each one minus the lowest (left as they are if any is missing).
     // course: the side game (it carries Best ball's Slope and Rating)
     function strokesFromBestBall(players, course, bb) {
@@ -5632,8 +5639,7 @@
         return player ? courseHandicap(handicapNumber(player.hcp), course) : NaN;
       });
       if (handicaps.some(isNaN)) return;
-      const lowest = Math.min.apply(null, handicaps);
-      players.forEach(function (p, i) { p.strokes = String(Math.round(handicaps[i] - lowest)); });
+      setStrokes(players, handicaps);
     }
 
     // The side games linked to one Best ball group, oldest first
@@ -5819,8 +5825,7 @@
         return player ? courseHandicap(handicapNumber(player.handicap), course) : NaN;
       });
       if (handicaps.some(isNaN)) return;
-      const lowest = Math.min.apply(null, handicaps);
-      players.forEach(function (p, i) { p.strokes = String(Math.round(handicaps[i] - lowest)); });
+      setStrokes(players, handicaps);
     }
 
     // Start a side game that uses a card's players and scores, then open its setup on the Games tab
@@ -13514,21 +13519,17 @@
       return list;
     }
 
-    // Nines, Skins and Nassau: strokes = each handicap (rounded) minus the lowest, once everyone has one
+    // Nines, Skins and Nassau: strokes = each handicap minus the lowest (then rounded), once everyone has one
     function strokesFromGameHandicaps(gameId) {
       const game = ninesGames[gameId];
       if (!game || game.type === "bestball") return "";
-      const whole = game.players.map(function (p) { return wholeHandicap(p.hcp); });
-      const missing = game.players.filter(function (p, i) { return whole[i] === null; });
+      const handicaps = game.players.map(function (p) { return courseHandicap(handicapNumber(p.hcp), game); });
+      const missing = game.players.filter(function (p, i) { return isNaN(handicaps[i]); });
       if (missing.length) {
         return "Strokes not worked out yet: " + missing.map(function (p) { return p.name || "a player"; }).join(", ") +
           (missing.length === 1 ? " wasn't" : " weren't") + " in the paste. Type their strokes in Setup, or paste again.";
       }
-      if (courseNumbers(game)) {
-        game.players.forEach(function (p, i) { whole[i] = courseHandicap(handicapNumber(p.hcp), game); });
-      }
-      const lowest = Math.min.apply(null, whole);
-      game.players.forEach(function (p, i) { p.strokes = String(whole[i] - lowest); });
+      setStrokes(game.players, handicaps);
       return "";
     }
 

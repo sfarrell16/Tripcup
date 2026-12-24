@@ -111,7 +111,7 @@ It's a side project and a possible small business later.
 - Start over (bottom of Edit setup) clears the trip (round mode, course and reactions too) and shows the welcome screen again
   (`#welcome`: Start a new trip / Join with a code / Just play a round). History is kept.
 - Demo trip: "Not sure yet? See how it works" on the welcome screen, a button in Help, or the link `?demo`
-  loads a made-up trip halfway through (`demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
+  loads a made-up trip partway through (6 v 6, 27 points over four days, first to 14; `demoTrip()`, built fresh so feed times are recent). `enterDemo()` copies
   every `tripcup*` key into `tripcup-demo-stash`, stops live sharing and calls `fillDemo()` (also used to start it again, by
   opening `?demo` twice, or when `DEMO_VERSION` goes up: bump it when the demo's contents change); a slim strip at the top
   (`#demo-strip`) has Tour, Share and Leave demo (`leaveDemo()` puts the keys back exactly and reloads). Sending the demo:
